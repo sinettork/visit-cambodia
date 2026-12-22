@@ -3,6 +3,7 @@ import Button from "../components/ui/Button.astro";
 import SearchField from "../components/ui/SearchField.astro";
 import "../styles/public.css";
 import { T, type Lang } from "../lib/i18n";
+import { siteName } from "../lib/site";
 
 interface Props {
   lang: Lang;
@@ -28,8 +29,19 @@ if (!Astro.isPrerendered && !Astro.url.search && variant !== "error" &&
 const langHref = (locale: Lang) => "/" + locale + path;
 const otherLang = km ? "en" : "km";
 const savedCurrent = path === "/saved" ? "page" : undefined;
-const pageTitle = title ? title + " | Visit Cambodia" : "Visit Cambodia";
+const pageTitle = !title ? siteName : variant === "home" ? siteName + " | " + title : title + " | " + siteName;
 const pageDescription = description ?? t.homeIntro;
+const publicUrl = (locale: Lang) => {
+  const url = new URL(langHref(locale), Astro.site);
+  if (path === "/explore") {
+    for (const key of ["q", "province", "category", "type", "page"]) {
+      const value = Astro.url.searchParams.get(key);
+      if (value) url.searchParams.set(key, value);
+    }
+  }
+  return url.href;
+};
+const canonical = publicUrl(lang);
 
 const explore = [
   [t.destinations, "/explore"],
@@ -85,9 +97,22 @@ const footer = [
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
     <meta name="description" content={pageDescription} />
+    <meta name="application-name" content={siteName} />
     <meta name="robots" content={variant === "error" ? "noindex" : "index,follow"} />
     <meta name="theme-color" content="#ffffff" />
     <title>{pageTitle}</title>
+    {variant !== "error" && (
+      <>
+        <link rel="canonical" href={canonical} />
+        <link rel="alternate" hreflang="en" href={publicUrl("en")} />
+        <link rel="alternate" hreflang="km" href={publicUrl("km")} />
+        <meta property="og:site_name" content={siteName} />
+        <meta property="og:title" content={pageTitle} />
+        <meta property="og:description" content={pageDescription} />
+        <meta property="og:url" content={canonical} />
+        <meta property="og:type" content="website" />
+      </>
+    )}
     <style is:inline>
       /* The browser needs the opt-in before it reveals the incoming document. */
       @media (prefers-reduced-motion: no-preference) {
@@ -136,14 +161,12 @@ const footer = [
     <link rel="preload" href="/fonts/HuaweiSans-Regular.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
     <link rel="preload" href="/fonts/HuaweiSans-Bold.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
     <link rel="icon" type="image/svg+xml" href="/images/temple.svg" />
-    <link rel="alternate" hreflang="en" href={langHref("en")} />
-    <link rel="alternate" hreflang="km" href={langHref("km")} />
   </head>
   <body id="top" class={"site-" + variant}>
     <a class="skip-link" href="#main-content">{km ? "រំលងទៅមាតិកា" : "Skip to content"}</a>
     <header class="masthead">
       <div class="masthead-row">
-        <a href={base} class="wordmark"><img src="/images/temple.svg" width="48" height="35" alt="" />Visit Cambodia</a>
+        <a href={base} class="wordmark"><img src="/images/temple.svg" width="48" height="35" alt="" />{siteName}</a>
         <nav id="site-navigation" aria-label={km ? "ការរុករកចម្បង" : "Main navigation"}>
           {links.map(link => link.items ? (
             <details class:list={["menu", { current: link.selected }]} name="header-panel">
@@ -220,7 +243,7 @@ const footer = [
           ))}
         </div>
         <div class="footer-bottom">
-          <span data-reveal="row">© {new Date().getFullYear()} Visit Cambodia</span>
+          <span data-reveal="row">© {new Date().getFullYear()} {siteName}</span>
           <span data-reveal="row">{km ? "សូមបញ្ជាក់ព័ត៌មានជាមួយប្រភពមូលដ្ឋានមុនចេញដំណើរ។" : "Confirm local details before travelling."}</span>
         </div>
       </div>

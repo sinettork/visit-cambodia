@@ -1,6 +1,6 @@
 # Province research and source policy
 
-Visit Cambodia is intended for real trip planning, so province guidance must be based on sources that can be checked and should avoid invented operational details.
+CamboQuest is intended for real trip planning, so province guidance must use verifiable sources and avoid invented operational details.
 
 ## Source hierarchy
 

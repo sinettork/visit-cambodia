@@ -1,8 +1,10 @@
 import { defineConfig } from "astro/config";
 import vercel from "@astrojs/vercel";
 import { preparePhotos } from "./scripts/responsive-photos.mjs";
+import { siteOrigin } from "./src/lib/site.ts";
 
 export default defineConfig({
+  site: siteOrigin,
   output: "server",
   adapter: vercel(),
   // Inline the small per-page styles. The larger shared stylesheet stays cacheable.

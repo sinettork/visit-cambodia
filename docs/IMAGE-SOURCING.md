@@ -1,6 +1,6 @@
 # Image Sourcing Policy
 
-Visit Cambodia uses real photographic imagery only.
+CamboQuest uses real photographic imagery only.
 
 ## Approved sources
 

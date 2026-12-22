@@ -2,18 +2,19 @@
 import "bootstrap/dist/css/bootstrap.min.css";
 import "../../styles/admin.css";
 import { createServerSupabase } from "../../lib/supabase";
+import { siteName } from "../../lib/site";
 const supabase = createServerSupabase({ request: Astro.request, cookies: Astro.cookies });
 const { data: { user } } = await supabase.auth.getUser();
 if (user) return Astro.redirect("/admin");
 const error = Astro.url.searchParams.get("error");
 ---
 <html lang="en">
-<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width" /><title>Admin sign in | Visit Cambodia</title></head>
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width" /><title>Admin sign in | {siteName}</title></head>
 <body class="admin-login-page bg-body-tertiary">
   <main class="container min-vh-100 d-flex align-items-center py-5">
     <section class="col-md-6 col-lg-4 mx-auto">
       <div class="card p-4 p-md-5">
-        <a class="navbar-brand d-inline-block mb-3" href="/en">Visit Cambodia <span class="text-body-secondary">Admin</span></a>
+        <a class="navbar-brand d-inline-block mb-3" href="/en">{siteName} <span class="text-body-secondary">Admin</span></a>
         <h1 class="h3 mb-3">Admin sign in</h1>
         {error && <div class="alert alert-danger" role="alert">{error}</div>}
         <form method="post" action="/api/admin/signin">
@@ -27,7 +28,7 @@ const error = Astro.url.searchParams.get("error");
           </div>
           <button class="btn btn-primary w-100" type="submit">Sign in</button>
         </form>
-        <a href="/en" class="link-secondary d-inline-block mt-3">← Back to Visit Cambodia</a>
+        <a href="/en" class="link-secondary d-inline-block mt-3">← Back to {siteName}</a>
       </div>
     </section>
   </main>

@@ -2,6 +2,7 @@
 import ActionLink from "../components/ui/ActionLink.astro";
 import GuideHeader from "../components/GuideHeader.astro";
 import SiteLayout from "../layouts/SiteLayout.astro";
+import { siteName } from "../lib/site";
 const lang = Astro.originPathname.startsWith("/en") ? "en" : "km";
 const title = lang === "km" ? "រកមិនឃើញទំព័រ" : "Page not found";
 Astro.response.status = 404;
@@ -10,6 +11,6 @@ Astro.response.status = 404;
   <GuideHeader slot="banner" title={title} photo="mondulkiri" layout="center" />
   <div class="guide-more" data-reveal="intro">
     <p>{lang === "km" ? "ទំព័រដែលអ្នកកំពុងស្វែងរកមិនមានទៀតទេ។" : "The page you’re looking for is unavailable."}</p>
-    <ActionLink href={"/" + lang} variant="primary">{lang === "km" ? "ត្រឡប់ទៅទំព័រដើម" : "Back to Visit Cambodia"}</ActionLink>
+    <ActionLink href={"/" + lang} variant="primary">{lang === "km" ? "ត្រឡប់ទៅទំព័រដើម" : "Back to " + siteName}</ActionLink>
   </div>
 </SiteLayout>

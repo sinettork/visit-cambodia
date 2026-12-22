@@ -9,6 +9,7 @@ import { sampleEvents } from "../../data/events-data";
 import { T, type Lang } from "../../lib/i18n";
 import { legacyTarget } from "../../lib/legacyRoutes";
 import { responsivePhoto } from "../../lib/responsivePhoto";
+import { nameParts } from "../../lib/site";
 import "../../styles/home.css";
 
 if (Astro.params.lang !== "en" && Astro.params.lang !== "km") {
@@ -26,7 +27,7 @@ const festivals = ["khmer-new-year", "pchum-ben-festival", "water-festival-bon-o
   <header class="panorama">
     <img {...responsivePhoto("/images/travel/angkor-dawn.webp", "100vw")} fetchpriority="high"
       alt={km ? "ថ្ងៃរះនៅប្រាសាទអង្គរវត្ត ខេត្តសៀមរាប" : "Sunrise at Angkor Wat, Siem Reap"} />
-    <h1>{km ? t.discover : <><strong>VISIT</strong> Cambodia</>}</h1>
+    <h1><strong>{nameParts[0]}</strong>{nameParts[1]}</h1>
     <p>{km ? "ព្រះរាជាណាចក្រអច្ឆរិយៈ" : "Kingdom of Wonder"}</p>
     <ActionLink href={`/${lang}/explore`}>{km ? "ស្វែងរកគោលដៅទេសចរណ៍" : "Explore destinations"}</ActionLink>
   </header>

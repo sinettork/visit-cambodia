@@ -1,6 +1,6 @@
-# Visit Cambodia
+# CamboQuest
 
-Lightweight bilingual Cambodia tourism platform built with Astro 7 + Supabase + Vercel.
+[CamboQuest](https://camboquest.vercel.app/) is a bilingual Cambodia travel guide built with Astro 7, Supabase and Vercel.
 
 ## Stack
 

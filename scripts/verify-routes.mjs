@@ -1,3 +1,5 @@
+import { siteName, siteOrigin } from "../src/lib/site.ts";
+
 const base = process.env.BASE_URL || "http://127.0.0.1:4321";
 const routes = [
   "/",
@@ -27,6 +29,16 @@ const routes = [
 function checkPublicUI(route, html) {
   const problems = [];
   if ((html.match(/<h1\b/g) ?? []).length !== 1) problems.push("expected one page heading");
+  const title = html.match(/<title>(.*?)<\/title>/)?.[1];
+  const wordmark = html.match(/<a\b[^>]*class="wordmark"[^>]*>(.*?)<\/a>/s)?.[1].replace(/<[^>]+>/g, "").trim();
+  if (!title?.includes(siteName) || wordmark !== siteName || !html.includes(`property="og:site_name" content="${siteName}"`)) {
+    problems.push("site branding missing");
+  }
+  if (!html.includes(`rel="canonical" href="${siteOrigin}${route}"`)) problems.push("unexpected canonical URL");
+  if (/^\/(en|km)$/.test(route)) {
+    const heading = html.match(/<h1\b[^>]*>(.*?)<\/h1>/s)?.[1].replace(/<[^>]+>/g, "").trim();
+    if (heading !== siteName) problems.push("unexpected homepage name");
+  }
   const fields = html.match(/<input\b[^>]*type="search"[^>]*>/g) ?? [];
   const expected = /\/(explore|tools|khmer-language-culture)$/.test(route) ? 3 : 2;
   if (fields.length !== expected || fields.some(tag => !/aria-label="[^"]+"/.test(tag))) {

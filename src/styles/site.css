@@ -92,7 +92,7 @@ button { border: 0; background: transparent; padding: 0; }
   height: var(--header); width: min(92%, 1640px); margin-inline: auto;
 }
 .wordmark {
-  display: inline-flex; align-items: center; gap: 9px; width: max-content; text-transform: uppercase;
+  display: inline-flex; align-items: center; gap: 9px; width: max-content;
   font-weight: 700; font-size: 18px; line-height: 1; color: #161616;
 }
 .wordmark:hover { color: #161616; }
