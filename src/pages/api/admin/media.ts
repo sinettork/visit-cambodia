@@ -1,3 +1,4 @@
+import { isAdminForm } from "../../../lib/admin-request";
 import type { APIRoute } from "astro";
 import sharp from "sharp";
 import { encodeWebp } from "../../../lib/webp";
@@ -23,16 +24,9 @@ const isValidImage = (type: string, bytes: Uint8Array) => {
 };
 
 export const POST: APIRoute = async ({ request, cookies, redirect }) => {
+  if (!isAdminForm(request)) return new Response("Forbidden", { status: 403 });
   const context = await getAdminContext(request, cookies);
   if (!context.user || !context.admin) return redirect("/admin/login", 303);
-
-  const origin = request.headers.get("origin") ?? request.headers.get("referer");
-  if (!origin) return new Response("Forbidden", { status: 403 });
-  try {
-    if (new URL(origin).origin !== new URL(request.url).origin) return new Response("Forbidden", { status: 403 });
-  } catch {
-    return new Response("Forbidden", { status: 403 });
-  }
 
   const requestSize = Number(request.headers.get("content-length"));
   if (Number.isFinite(requestSize) && requestSize > maxFileSize + 256 * 1024) {

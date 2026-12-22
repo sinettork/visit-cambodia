@@ -1,5 +1,6 @@
 ---
 import AdminLayout from "../../../../layouts/AdminLayout.astro";
+import { governmentSources } from "../../../../lib/content-links";
 import { getAdminContext } from "../../../../lib/admin";
 import { responsivePhoto } from "../../../../lib/responsivePhoto";
 
@@ -13,7 +14,7 @@ const [{ data: place }, { data: guide }] = await Promise.all([
 if (!place) return Astro.redirect("/admin/places");
 const province = place.province?.name_en ?? "";
 const title = place.name_en;
-const sourceUrls = Array.isArray(place.source_urls) ? place.source_urls.filter((value): value is string => typeof value === "string") : [];
+const sourceUrls = governmentSources([place.source_urls]);
 ---
 
 <AdminLayout email={context.user.email ?? ""} displayName={context.admin.display_name} role={context.admin.role}>

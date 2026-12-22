@@ -68,7 +68,6 @@ body:is(.site-results, .site-place) main {
 .place-facts dd { margin: 0; }
 .place-facts dd :is(small, .ticket-purchase-link) { display: block; font-size: 14px; }
 .place-facts small { color: var(--muted); }
-.schedule-link { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
 .place-plan-links { display: flex; flex-wrap: wrap; gap: 12px 24px; padding-bottom: 20px; }
 .place-overview > .travel-link { min-height: 36px; }
 .place-reading {

@@ -74,12 +74,12 @@ test("guide markup uses the visible breadcrumb, listing type, location and optio
 test("regional copy preserves Khmer sentences and avoids incomplete location or image data", () => {
   const guide = { kind: "region", name: "កំពត", introduction: "កំពតល្បីខាងម្រេច។ ទៅលេងបូកគោ។",
     links: [{ label: "គោលដៅ", href: "/km/explore" }], image: "javascript:void(0)", lat: 10.6, lng: null };
-  const page = graph(metadata("km", "/regions/kampot", { guide }))[1];
+  const page = graph(metadata("km", "/regions/other", { guide }))[1];
   assert.equal(page.mainEntity["@type"], "TouristDestination");
   assert.equal(page.description, guide.introduction);
   assert.equal(page.mainEntity.geo, undefined);
   assert.equal(page.image, undefined);
-  assert.match(metadata("km", "/regions/kampot", { guide: { ...guide, introduction: "" } }).pageDescription, /កំពត/);
+  assert.match(metadata("km", "/regions/other", { guide: { ...guide, introduction: "" } }).pageDescription, /កំពត/);
 });
 
 test("an access advisory takes priority over ordinary visitor details", () => {

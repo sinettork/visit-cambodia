@@ -47,15 +47,31 @@ function guideMetadata(guide: Guide, lang: Lang, path: string) {
       title: name + (km ? " និងការរឹតត្បិតការចូលទស្សនា" : " – Access Restrictions"),
       description: km
         ? `សូមអានព័ត៌មានអំពីការរឹតត្បិតការចូលទស្សនា${name} និងពិនិត្យសេចក្តីណែនាំថ្មីៗមុនរៀបចំដំណើរ។`
-        : `Check access restrictions and the linked travel advisory for ${name}. Read about the temple’s history and see its location on the map.`,
+        : `Check access restrictions and the dated travel advisory for ${name}. Find the temple on the map and confirm access with the tourist police.`,
+    };
+  }
+  if (path === "/regions/siem-reap") {
+    return {
+      title: km ? "គម្រោងដំណើរ ៣ ថ្ងៃនៅសៀមរាប និងអង្គរ" : "Siem Reap in 3 Days – Angkor, Crafts & Tonlé Sap",
+      description: km
+        ? "រៀបចំដំណើរ ៣ ថ្ងៃនៅសៀមរាប ចាប់ពីថ្ងៃរះនៅអង្គរវត្ត រហូតដល់សិប្បកម្មខ្មែរ និងកំពង់ភ្លុក។ ជ្រើសរើសផ្លូវតាមសំបុត្រអង្គររបស់អ្នក។"
+        : "Plan three days in Siem Reap with a one-day or multi-day Angkor pass. Pair Bayon and Ta Prohm with local crafts and a visit to Kampong Phluk.",
+    };
+  }
+  if (path === "/regions/kampot") {
+    return {
+      title: km ? "ដំណើរ ២ ថ្ងៃនៅកំពត មាត់ព្រែក និងចម្ការម្រេច" : "Kampot in 2 Days – Pepper Farms, River & Mangroves",
+      description: km
+        ? "ដើរលេងមាត់ព្រែកកំពត ភ្លក្សនំបញ្ចុកទឹកម្ហិច និងជ្រើសទៅចម្ការម្រេច ឬព្រៃកោងកាងត្រពាំងសង្កែ។ ស្វែងរកកន្លែងស្នាក់នៅ និងម្ហូបក្នុងតំបន់។"
+        : "Spend two days in Kampot exploring the riverside and a pepper farm or Trapeang Sangke mangroves. See when to add Kep or Bokor Mountain.",
     };
   }
   if (path === "/destinations/angkor-wat") {
     return {
-      title: name + (km ? " ម៉ោងបើក និងសំបុត្រចូលទស្សនា" : " Opening Hours, Tickets & Visitor Guide"),
+      title: name + (km ? " ម៉ោងបើក និងសំបុត្រចូលទស្សនា" : " Sunrise, Opening Hours & Pass Prices"),
       description: km
         ? "ពិនិត្យម៉ោងបើក និងតម្លៃសំបុត្រចូលទស្សនាប្រាសាទអង្គរវត្ត។ រៀបចំដំណើរទៅអង្គរធំ និងប្រាសាទនៅក្បែរគ្នាក្នុងខេត្តសៀមរាប។"
-        : "Check Angkor Wat opening hours and admission, find the temple on the map and plan a day visiting Angkor Thom and nearby temples in Siem Reap.",
+        : "Plan sunrise at Angkor Wat, compare one-day and multi-day pass prices, and check the separate opening hours for the Bakan sanctuary.",
     };
   }
   if (path === "/destinations/koh-rong") {
@@ -63,7 +79,7 @@ function guideMetadata(guide: Guide, lang: Lang, path: string) {
       title: name + (km ? " ឆ្នេរ និងការធ្វើដំណើរតាមទូក" : " Beaches & Ferry Guide"),
       description: km
         ? "ជ្រើសរើសឆ្នេរ និងតំបន់ស្នាក់នៅលើកោះរ៉ុង។ ពិនិត្យទីតាំងផែ កាលវិភាគទូក និងម៉ោងត្រឡប់មកវិញមុនចេញដំណើរ។"
-        : "Choose a beach and an area to stay on Koh Rong. Check ferry times, confirm the departure pier and plan your return to Sihanoukville.",
+        : "Compare Koh Touch and Sok San on Koh Rong, check your ferry pier in Sihanoukville and estimate the cost of a return speedboat ticket.",
     };
   }
   const summary = excerpt(introduction, lang, region);

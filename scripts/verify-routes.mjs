@@ -1,3 +1,4 @@
+import { isGovernmentLink } from "../src/lib/content-links.ts";
 import { siteName, siteOrigin } from "../src/lib/site.ts";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:4321";
@@ -23,7 +24,7 @@ const routes = [
   "/plan?lang=en",
   "/en/destinations/prasat-preah-vihear",
   "/km/regions/oddar-meanchey",
-  ...["itineraries", "khmer-language-culture", "events", "map", "food", "discover", "laws", "laws/road-traffic"]
+  ...["travel-budget", "itineraries", "khmer-language-culture", "events", "map", "food", "discover", "laws", "laws/road-traffic"]
     .flatMap(path => ["/en/" + path, "/km/" + path]),
   "/en/saved",
   "/km/saved",
@@ -33,6 +34,15 @@ const routes = [
 
 function checkPublicUI(route, html) {
   const problems = [];
+  for (const [, url] of html.matchAll(/<(?:a|iframe)\b[^>]*?\s(?:href|src)="([^"]+)"/gi)) {
+    if (!/^(?:\/(?![\/\\])|#|mailto:|tel:)/.test(url) && !isGovernmentLink(url)) {
+      problems.push("unapproved public link " + url);
+    }
+  }
+  if (/\b(?:example rate|lorem ipsum|demo content|coming soon|localhost|wider trip through)\b/i.test(
+    html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "").replace(/<[^>]*>/g, " ")
+  )) problems.push("unfinished public copy");
+  if (route.endsWith("/travel-budget") && !html.includes('id="budget-results"')) problems.push("missing budget calculator");
   if (!html.includes('name="robots" content="index,follow"')) problems.push("public indexing disabled");
   if ((html.match(/<h1\b/g) ?? []).length !== 1) problems.push("expected one page heading");
   const title = html.match(/<title>(.*?)<\/title>/)?.[1];
@@ -136,7 +146,7 @@ for (const route of routes) {
     if (route.endsWith("/plan")) {
       required.push('id="checklist"', 'id="print-trip"', 'href="https://arrival.gov.kh/', 'href="https://www.evisa.gov.kh/');
     } else {
-      required.push('id="bank-rate"', 'id="example-rate"', 'id="custom-rate"', 'id="reset-rate"', 'href="https://data.mef.gov.kh/datasets/');
+      required.push('id="bank-rate"', 'id="rate-status"', 'id="custom-rate"', 'id="reset-rate"', 'href="https://data.mef.gov.kh/datasets/');
     }
     const missing = required.filter(fragment => !html.includes(fragment));
     if (missing.length) console.error(route, "missing visitor information", missing);

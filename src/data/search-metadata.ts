@@ -6,6 +6,16 @@ type Copy = { title: string; description: string };
 
 // Keep navigation labels short. Search titles can explain what travelers will find.
 const pages = {
+  "/travel-budget": {
+    en: {
+      title: "Cambodia Travel Budget Calculator & Daily Costs",
+      description: "Estimate what a trip to Cambodia costs per person and per day. Split room costs, budget for Angkor passes and Koh Rong ferries, and adjust your plans in USD.",
+    },
+    km: {
+      title: "គណនាថវិកាដំណើរកម្សាន្តនៅកម្ពុជា និងចំណាយប្រចាំថ្ងៃ",
+      description: "គណនាថ្លៃបន្ទប់ អាហារ ការធ្វើដំណើរ និងសំបុត្រសម្រាប់ដំណើរកម្សាន្តនៅកម្ពុជា។ មើលចំណាយសរុប ចំណាយក្នុងម្នាក់ និងចំណាយប្រចាំថ្ងៃ។",
+    },
+  },
   "": {
     en: {
       title: "Cambodia Travel Guide, Destinations & Itineraries",

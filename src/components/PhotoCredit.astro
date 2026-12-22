@@ -10,10 +10,15 @@ const { photo, lang } = Astro.props;
 const { attribution } = photo;
 ---
 {attribution ? (
-  <>
-    <a href={attribution.source} title={attribution.title} target="_blank" rel="noreferrer">{attribution.author}</a>
-    {" · "}
-    <a href={attribution.licenseUrl} target="_blank" rel="license noreferrer">{attribution.license}</a>
-    {attribution.license !== "Unsplash" && (lang === "km" ? " · ប្តូរទំហំ និងទ្រង់ទ្រាយ" : " · Resized for web")}
-  </>
+  <details class="photo-credit">
+    <summary>{attribution.author} · {attribution.license}</summary>
+    <span>{attribution.title}{attribution.license !== "Unsplash" && (lang === "km" ? " · ប្តូរទំហំ និងទ្រង់ទ្រាយ" : " · Resized for web")}</span>
+    <span>{attribution.source}</span>
+    <span>{attribution.licenseUrl}</span>
+  </details>
 ) : photo.credit}
+<style>
+  .photo-credit { display: inline-block; max-width: 100%; vertical-align: top; overflow-wrap: anywhere; }
+  summary { cursor: pointer; }
+  span { display: block; user-select: text; }
+</style>

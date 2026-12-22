@@ -16,7 +16,7 @@ export function buildSitemap(provinces: SitemapRecord[], places: SitemapPlace[])
   const now = Date.now();
   function add(path: string, ...dates: (string | undefined)[]) {
     let latest = paths.get(path);
-    for (const date of dates) {
+    for (const date of [pageRevisions[path], ...dates]) {
       if (!date) continue;
       const time = Date.parse(date);
       if (Number.isFinite(time) && time <= now && (latest === undefined || time > latest)) latest = time;
@@ -25,7 +25,7 @@ export function buildSitemap(provinces: SitemapRecord[], places: SitemapPlace[])
   }
 
   const sections = ["", ...publicSections.map(slug => "/" + slug), ...travelLawSlugs.map(slug => "/laws/" + slug)];
-  for (const path of sections) add(path, pageRevisions[path]);
+  for (const path of sections) add(path);
   for (const province of provinces) {
     add("/regions/" + encodeURIComponent(province.slug), province.updated_at, province.guide?.updated_at);
   }

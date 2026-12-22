@@ -58,7 +58,7 @@ const provinces = [...new Map(places.flatMap(({ province }) =>
       aria-label={km ? "ផែនទីកន្លែងទេសចរណ៍" : "Cambodia places map"}></div>
     <ul id="map-list">
       {places.map(place => (
-        <li data-reveal="row" data-lat={place.lat} data-lng={place.lng} data-type={place.listing_type} data-province={place.province?.slug}>
+        <li data-reveal="row" data-slug={place.slug} data-lat={place.lat} data-lng={place.lng} data-type={place.listing_type} data-province={place.province?.slug}>
           <a class="map-place" href={`/${lang}/destinations/${place.slug}`}>
             <strong>{pick(place, "name", lang)}</strong>
             <span>{[place.province && pick(place.province, "name", lang), t.placeFilters[place.listing_type]].filter(Boolean).join(" · ")}</span>

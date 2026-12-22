@@ -4,7 +4,7 @@ export const siteName = nameParts.join("");
 
 export const publicSections = [
   "explore", "discover", "events", "food", "itineraries", "khmer-language-culture",
-  "laws", "map", "plan", "saved", "tools",
+  "laws", "map", "plan", "saved", "tools", "travel-budget",
 ] as const;
 export const travelLawSlugs = ["road-traffic", "tourism-law", "ministry-instruments"] as const;
 export const explorePageSize = 12;

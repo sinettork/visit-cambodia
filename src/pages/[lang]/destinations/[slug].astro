@@ -1,11 +1,14 @@
 ---
+import { guideCopy } from "../../../lib/guide-copy";
+import { governmentSources, isGovernmentLink } from "../../../lib/content-links";
+import TripGuide from "../../../components/TripGuide.astro";
 import Breadcrumb from "../../../components/ui/Breadcrumb.astro";
 import ActionLink from "../../../components/ui/ActionLink.astro";
 import SectionTitle from "../../../components/ui/SectionTitle.astro";
 import Topic from "../../../components/ui/Topic.astro";
 import SiteLayout from "../../../layouts/SiteLayout.astro";
 import BorderAdvice from "../../../components/BorderAdvice.astro";
-import { restrictedTemples, sources as travelSources } from "../../../data/travel-essentials";
+import { restrictedTemples } from "../../../data/travel-essentials";
 import { unconfirmedHours, verifiedHours, visitNotes } from "../../../data/visit-notes";
 import { placeHighlight } from "../../../data/cambodia-guides";
 import PlaceCard from "../../../components/PlaceCard.astro";
@@ -35,8 +38,7 @@ const regionUrl = place.province && `/${lang}/regions/${place.province.slug}`;
 const photo = destinationPhoto(place);
 const coordinates = place.lat != null && place.lng != null
   ? `${Number(place.lat).toFixed(4)}, ${Number(place.lng).toFixed(4)}` : "";
-const mapUrl = coordinates
-  ? `https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=15/${place.lat}/${place.lng}` : "";
+const mapUrl = coordinates ? `/${lang}/map?place=${encodeURIComponent(place.slug)}` : "";
 
 const amount = place.ticket_usd == null ? null : Number(place.ticket_usd);
 const restricted = restrictedTemples.has(place.slug);
@@ -51,23 +53,22 @@ if (hours === "24/7" && place.listing_type === "accommodation") {
   hoursText = km ? "សូមបញ្ជាក់ម៉ោងទូក" : "Confirm ferry times with the operator";
 }
 const access = !restricted && (pick(place, "access", lang) || note?.access[lang]);
-const plan = !restricted && ((guide && pick(guide, "visit_plan", lang)) || note?.plan?.[lang]);
+const copy = guideCopy(name, province ?? "", summary);
+const plan = !restricted && ((guide && copy(pick(guide, "visit_plan", lang))) || note?.plan?.[lang]);
 const admission = place.ticket_status === "free" ? t.ticketFree
   : amount != null && Number.isFinite(amount) ? "$" + amount.toLocaleString("en-US", { maximumFractionDigits: 2 })
   : place.ticket_status === "unknown" ? t.ticketUnknown : t.ticketCheck;
-const showTicket = place.ticket_status || place.ticket_url || (place.listing_type === "attraction" && amount != null);
-const about = guide && pick(guide, "about", lang);
+const ticketUrl = isGovernmentLink(place.ticket_url) ? place.ticket_url : undefined;
+const showTicket = place.ticket_status || ticketUrl || (place.listing_type === "attraction" && amount != null);
+const about = guide && copy(pick(guide, "about", lang));
 const highlight = restricted ? undefined : placeHighlight(place.slug, lang, guide && pick(guide, "highlights", lang));
 const sections = [
   { id: "place-history", title: t.destinationHistory, text: guide && pick(guide, "history", lang) },
   { id: "place-highlights", title: t.destinationHighlights, text: highlight?.text ?? (guide && pick(guide, "highlights", lang)) },
   { id: "place-access", title: t.access, text: about && access },
   { id: "place-tips", title: t.travelerTips, text: guide && pick(guide, "tips", lang) },
-].filter(section => section.text);
-const sources = [daily?.source, note?.source, highlight?.source, restricted && travelSources.advisory, place.source_urls, guide?.source_urls].flat();
-const sourceUrls = [...new Set(sources.filter((url): url is string =>
-  typeof url === "string" && /^https?:\/\//i.test(url) && URL.canParse(url)
-))];
+].filter(section => section.text && copy(section.text));
+const sourceUrls = governmentSources([daily?.source, note?.source, highlight?.source, place.source_urls, guide?.source_urls]);
 const links = [
   { href: `/${lang}/explore`, label: t.destinations },
   ...(regionUrl && province ? [{ href: regionUrl, label: province }] : []),
@@ -113,13 +114,7 @@ const links = [
                 {schedule || hours === "24/7" ? (km ? "ពេលវេលា" : "Times") : t.hours}
               </dt>
               <dd>
-                {daily ? (
-                  <a class="schedule-link" href={daily.source} target="_blank" rel="noopener noreferrer">
-                    {km ? "រាល់ថ្ងៃ" : "Daily"} {daily.hours} ↗
-                  </a>
-                ) : schedule && note ? (
-                  <a class="schedule-link" href={note.source} target="_blank" rel="noopener noreferrer">{schedule} ↗</a>
-                ) : hoursText}
+                {daily ? <>{km ? "រាល់ថ្ងៃ" : "Daily"} {daily.hours}</> : schedule || hoursText}
               </dd>
             </div>
           )}
@@ -131,8 +126,8 @@ const links = [
               </dt>
               <dd>
                 {admission}
-                {place.ticket_url ? (
-                  <a class="ticket-purchase-link" href={place.ticket_url} target="_blank" rel="noopener noreferrer">
+                {ticketUrl ? (
+                  <a class="ticket-purchase-link" href={ticketUrl} target="_blank" rel="noopener noreferrer">
                     {km ? "ព័ត៌មានសំបុត្រ ↗" : "Ticket information ↗"}
                   </a>
                 ) : amount != null && place.ticket_status !== "free" && <small>{km ? t.ticketCheck : "Confirm before visiting"}</small>}
@@ -140,9 +135,10 @@ const links = [
             </div>
           )}
         </dl>
-        {mapUrl && <ActionLink title={coordinates} href={mapUrl} target="_blank" rel="noreferrer">{t.map}</ActionLink>}
+        {mapUrl && <ActionLink title={coordinates} href={mapUrl}>{t.map}</ActionLink>}
       </div>
     </header>
+    {!restricted && <TripGuide path={"/destinations/" + place.slug} lang={lang} />}
 
     {(about || access || plan || sections.length > 0 || sourceUrls.length > 0) && (
       <section class="place-reading" aria-label={t.aboutPlace} data-reveal>

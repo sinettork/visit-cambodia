@@ -1,3 +1,4 @@
+import { isAdminForm } from "../../../../lib/admin-request";
 import type { APIRoute } from "astro";
 import { getAdminContext, isAdminRole } from "../../../../lib/admin";
 
@@ -32,6 +33,7 @@ const urlsFromText = (value: FormDataEntryValue | null) =>
   String(value ?? "").split(/\r?\n/).map((part) => part.trim()).filter(Boolean);
 
 export const POST: APIRoute = async ({ request, cookies, params, redirect }) => {
+  if (!isAdminForm(request)) return new Response("Forbidden", { status: 403 });
   const context = await getAdminContext(request, cookies);
   if (!context.user || !context.admin) return redirect("/admin/login", 303);
 

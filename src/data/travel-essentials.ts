@@ -7,12 +7,7 @@ export const reviewLabel = (lang: Lang) =>
 export const sources = {
   visa: "https://www.evisa.gov.kh/",
   arrival: "https://arrival.gov.kh/",
-  entry: "https://www.aircambodia.com/en/page/earrival-application",
-  advisory: "https://www.gov.uk/foreign-travel-advice/cambodia",
-  weather: "https://www.cambodiameteo.com/detailwarning?lang=en&menu=116",
-  trains: "https://royalrailway.com.kh/passenger_train",
   temples: "https://apsaraauthority.gov.kh/our-work/tourism-info/",
-  health: "https://www.gov.uk/foreign-travel-advice/cambodia/health",
   police: "https://ctp.gov.kh/direct/contacts.php",
   tourism: "https://ctb.gov.kh/travel-tips/49",
 };
@@ -41,7 +36,7 @@ export function travelTopics(lang: Lang) {
       body: km
         ? "ជាទូទៅ រដូវប្រាំងចាប់ពីខែវិច្ឆិកាដល់ខែមេសា។ គួរទៅទស្សនាប្រាសាទនៅពេលព្រឹកដើម្បីគេចពីកម្ដៅ។ នៅរដូវវស្សាពីខែឧសភាដល់ខែតុលា សូមទុកពេលបន្ថែមសម្រាប់ធ្វើដំណើរ ហើយពិនិត្យការព្រមានអាកាសធាតុមុនជិះទូក ឬទៅទឹកជ្រោះ។"
         : "November to April is generally dry. Visit temples early to avoid the midday heat. In the wetter months from May to October, allow extra travel time and check weather warnings before boat trips or waterfall visits.",
-      links: [[km ? "ការព្រមានអាកាសធាតុ" : "Cambodia weather warnings", sources.weather]],
+      links: [[km ? "បញ្ជីត្រៀមដំណើរ" : "Trip checklist", "#checklist"]],
     },
     {
       id: "transport",
@@ -49,7 +44,7 @@ export function travelTopics(lang: Lang) {
       body: km
         ? "ពិនិត្យលេខកូដព្រលានយន្តហោះលើសំបុត្រមុនកក់រថយន្ត។ KTI គឺអាកាសយានដ្ឋានអន្តរជាតិតេជោ សម្រាប់ភ្នំពេញ និង SAI គឺអាកាសយានដ្ឋានអន្តរជាតិសៀមរាបអង្គរ។ ពីភ្នំពេញ អ្នកអាចជិះរថភ្លើងទៅកំពត និងក្រុងព្រះសីហនុ។ បញ្ជាក់ទីតាំងឡើងរថយន្ត ឬកំពង់ផែជាមួយក្រុមហ៊ុនមុនចេញដំណើរ។"
         : "Match your pickup to the airport code on your ticket. Techo (KTI) serves Phnom Penh and Siem Reap Angkor (SAI) serves Siem Reap. Trains connect Phnom Penh with Kampot and Sihanoukville. For buses and island ferries, confirm the exact stop or pier with the operator.",
-      links: [[km ? "រថភ្លើងរ៉ូយ៉ាល់រេលវេ" : "Royal Railway", sources.trains], [km ? "ផែនទី" : "Destination map", "/" + lang + "/map"]],
+      links: [[km ? "ផែនទី" : "Destination map", "/" + lang + "/map"]],
     },
     {
       id: "money",
@@ -57,7 +52,7 @@ export function travelTopics(lang: Lang) {
       body: km
         ? "រូបិយប័ណ្ណជាតិគឺប្រាក់រៀល (KHR)។ ទុកប្រាក់រៀលក្រដាសតូចៗសម្រាប់ផ្សារ និងការធ្វើដំណើរខ្លីៗ។ បើមានតម្លៃជាដុល្លារ សូមសួរអត្រាប្តូរប្រាក់មុនបង់។ យកឯកសារបញ្ជាក់អត្តសញ្ញាណទៅហាងផ្លូវការរបស់ក្រុមហ៊ុនដើម្បីចុះឈ្មោះស៊ីមកាត។"
         : "Keep small Cambodian riel (KHR) notes for markets and short rides. If a price is in US dollars, ask which exchange rate the seller uses. Take identification to an official mobile operator shop to register a local SIM.",
-      links: [[km ? "ប្តូរប្រាក់" : "Currency converter", "/" + lang + "/tools#currency"]],
+      links: [[km ? "គណនាថវិកាដំណើរ" : "Trip budget calculator", "/" + lang + "/travel-budget"], [km ? "ប្តូរប្រាក់" : "Currency converter", "/" + lang + "/tools#currency"]],
     },
     {
       id: "angkor",
@@ -84,7 +79,7 @@ export function travelTopics(lang: Lang) {
       body: km
         ? "ពិគ្រោះជាមួយគ្រូពេទ្យអំពីតម្រូវការសុខភាពតាមគម្រោងដំណើរ។ ពិនិត្យថាតើធានារ៉ាប់រងគ្របដណ្ដប់ការព្យាបាល ការដឹកជញ្ជូនសង្គ្រោះ និងសកម្មភាពដែលបានគ្រោងឬទេ។ រក្សាទុកលេខជំនួយរបស់ក្រុមហ៊ុនធានារ៉ាប់រងសម្រាប់ប្រើពេលគ្មានអ៊ីនធឺណិត។"
         : "Discuss your route with a travel health professional. Check whether your insurance covers treatment, medical evacuation and the activities you have planned. Keep your insurer’s assistance number available offline.",
-      links: [[km ? "ការណែនាំសុខភាពពីចក្រភពអង់គ្លេស" : "UK travel health advice", sources.health], [km ? "ឃ្លាសន្ទនាខ្មែរ" : "Khmer phrasebook", "/" + lang + "/tools#phrasebook"]],
+      links: [[km ? "ឃ្លាសន្ទនាខ្មែរ" : "Khmer phrasebook", "/" + lang + "/tools#phrasebook"]],
     },
   ];
 }

@@ -97,7 +97,7 @@ export const visitNotes: Partial<Record<string, VisitNote>> = {
       en: "Choose the Siem Reap restaurant in Wat Damnak village when making a reservation.",
       km: "ពេលកក់តុ សូមជ្រើសរើសភោជនីយដ្ឋាននៅភូមិវត្តដំណាក់ ក្រុងសៀមរាប។",
     },
-    schedule: { en: "Check dinner sittings", km: "ពិនិត្យម៉ោងអាហារពេលល្ងាច" },
+    schedule: { en: "Confirm your seating time with the restaurant", km: "ពិនិត្យម៉ោងអាហារពេលល្ងាច" },
   },
   "royal-palace": {
     source: tourism + "phnom-penh/what-to-see/18_.htm",
@@ -174,7 +174,7 @@ export const visitNotes: Partial<Record<string, VisitNote>> = {
       en: "Take a ferry from Sihanoukville. Check which island pier serves your beach before choosing a ticket.",
       km: "ជិះទូកពីក្រុងព្រះសីហនុ។ មុនទិញសំបុត្រ សូមសួរថាកំពង់ផែណានៅជិតឆ្នេរដែលអ្នកចង់ទៅ។",
     },
-    schedule: { en: "Check ferry times", km: "ពិនិត្យម៉ោងទូក" },
+    schedule: { en: "Confirm sailing times with your ferry operator", km: "ពិនិត្យម៉ោងទូក" },
   },
   "koh-rong-sanloem-saracen-bay": {
     source: tourism + "sihanouk-ville/what-to-see/440_koh-rong-sanloem-seracen-bay.htm",
@@ -230,7 +230,7 @@ export const visitNotes: Partial<Record<string, VisitNote>> = {
       en: "Compare the walking time and return time for each visit before choosing a half or full day.",
       km: "សូមប្រៀបធៀបរយៈពេលដើរ និងម៉ោងត្រឡប់មកវិញ មុនជ្រើសរើសកម្មវិធីកន្លះថ្ងៃ ឬពេញមួយថ្ងៃ។",
     },
-    schedule: { en: "Check visit times", km: "ពិនិត្យម៉ោងទស្សនា" },
+    schedule: { en: "Confirm hours before visiting", km: "ពិនិត្យម៉ោងទស្សនា" },
   },
   "yeak-laom-lake": {
     source: "https://www.tourismcambodia.com/activities/community-based-tourism-cbt/yeak-laom-community-based-ecotourism-site.htm",
@@ -271,7 +271,7 @@ export const visitNotes: Partial<Record<string, VisitNote>> = {
       en: "Confirm the boat departure with the camp before booking your bus or taxi.",
       km: "សូមបញ្ជាក់ម៉ោងទូកចេញជាមួយជំរំ មុនកក់ឡានក្រុង ឬតាក់ស៊ី។",
     },
-    schedule: { en: "Check boat transfers", km: "ពិនិត្យម៉ោងទូកទៅជំរំ" },
+    schedule: { en: "Arrange boat pickup with the camp", km: "ពិនិត្យម៉ោងទូកទៅជំរំ" },
   },
   "wat-nokor-bachey": {
     source: tourism + "kampong-cham/what-to-see/125_nokor-bachey-temple.htm",

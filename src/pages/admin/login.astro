@@ -7,7 +7,7 @@ import Wordmark from "../../components/ui/Wordmark.astro";
 const supabase = createServerSupabase({ request: Astro.request, cookies: Astro.cookies });
 const { data: { user } } = await supabase.auth.getUser();
 if (user) return Astro.redirect("/admin");
-const error = Astro.url.searchParams.get("error");
+const error = Astro.url.searchParams.get("error") === "signin";
 ---
 <html lang="en">
 <head>
@@ -22,7 +22,7 @@ const error = Astro.url.searchParams.get("error");
       <div class="card p-4 p-md-5">
         <a class="navbar-brand d-inline-block mb-3" href="/en"><Wordmark /> <span class="text-body-secondary">Admin</span></a>
         <h1 class="h3 mb-3">Admin sign in</h1>
-        {error && <div class="alert alert-danger" role="alert">{error}</div>}
+        {error && <div class="alert alert-danger" role="alert">Unable to sign in. Check your email, password and admin access.</div>}
         <form method="post" action="/api/admin/signin">
           <div class="mb-3">
             <label class="form-label" for="email">Email</label>

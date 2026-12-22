@@ -1,0 +1,136 @@
+---
+import GuideHeader from "../../components/GuideHeader.astro";
+import GuideRow from "../../components/ui/GuideRow.astro";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { getLang } from "../../lib/i18n";
+import { initialBudget, calculateBudget, budgetFields, type TravelBudget } from "../../lib/travel-budget";
+
+export const prerender = true;
+export function getStaticPaths() {
+  return [{ params: { lang: "en" } }, { params: { lang: "km" } }];
+}
+const lang = getLang(Astro.params.lang);
+const km = lang === "km";
+const labels: Record<keyof TravelBudget, string> = {
+  people: km ? "ចំនួនអ្នកធ្វើដំណើរ" : "Travelers",
+  days: km ? "ចំនួនថ្ងៃ" : "Days",
+  nights: km ? "ចំនួនយប់" : "Nights",
+  rooms: km ? "ចំនួនបន្ទប់" : "Rooms",
+  room: km ? "ថ្លៃបន្ទប់មួយក្នុងមួយយប់" : "Room per night",
+  food: km ? "អាហារម្នាក់ក្នុងមួយថ្ងៃ" : "Meals per person per day",
+  transport: km ? "ថ្លៃធ្វើដំណើរសរុបក្នុងម្នាក់" : "All transport per person",
+  activities: km ? "សំបុត្រ និងសកម្មភាពសរុបក្នុងម្នាក់" : "All activities per person",
+};
+const estimate = calculateBudget(initialBudget);
+---
+<SiteLayout lang={lang} variant="budget">
+  <GuideHeader slot="banner" title={km ? "ថវិកាដំណើរកម្សាន្តនៅកម្ពុជា" : "Cambodia Travel Budget"}
+    photo="kampot" layout="compact" position="50% 55%" />
+  <section class="converter" aria-labelledby="budget-title">
+    <h2 id="budget-title">{km ? "គណនាចំណាយជាដុល្លារ" : "Estimate your trip in USD"}</h2>
+    <p>{km
+      ? "កែចំនួនថ្ងៃ និងតម្លៃឱ្យត្រូវនឹងដំណើររបស់អ្នក។ តម្លៃដំបូងជាការប៉ាន់ស្មានសម្រាប់មនុស្សពីរនាក់ស្នាក់នៅបន្ទប់រួមគ្នា ៦ យប់។"
+      : "Adjust the amounts to match your plans. The starting estimate is for two people sharing a room for six nights. It excludes flights, visas and insurance."}</p>
+    <noscript>{km ? "សូមបើក JavaScript ដើម្បីកែប្រែថវិកា។" : "Enable JavaScript to adjust the estimate."}</noscript>
+    <fieldset id="trip-costs" disabled>
+      {budgetFields.map(key => {
+        const money = ["room", "food", "transport", "activities"].includes(key);
+        return <label>{labels[key]}
+          <span>{money && "$"}<input name={key} inputmode={money ? "decimal" : "numeric"}
+            type="text" maxlength="10" value={initialBudget[key]} required /></span>
+        </label>;
+      })}
+    </fieldset>
+    <div aria-live="polite" aria-atomic="true">
+      <p id="budget-error" hidden>{km ? "សូមបញ្ចូលចំនួនត្រឹមត្រូវ។ ត្រូវមានយ៉ាងតិចម្នាក់ និងមួយថ្ងៃ។" : "Use whole counts, at least one traveler and one day, and non-negative prices with up to two decimals."}</p>
+      <dl id="budget-results">
+        <div><dt>{km ? "សរុប" : "Trip total"}</dt><dd id="total">&#36;{estimate.total.toFixed(2)}</dd></div>
+        <div><dt>{km ? "ក្នុងម្នាក់" : "Per person"}</dt><dd id="person">&#36;{estimate.person.toFixed(2)}</dd></div>
+        <div><dt>{km ? "ម្នាក់ក្នុងមួយថ្ងៃ" : "Per person per day"}</dt><dd id="daily">&#36;{estimate.daily.toFixed(2)}</dd></div>
+      </dl>
+    </div>
+  </section>
+  <div class="guide-series">
+    <GuideRow title={km ? "ចំណាយសម្រាប់ ៧ ថ្ងៃ" : "What does a week in Cambodia cost?"} image="/images/travel/siem-reap.webp">
+      <p>{km
+        ? "សម្រាប់មនុស្សពីរនាក់ បន្ទប់តម្លៃ ២៥ ដុល្លារក្នុងមួយយប់អស់ ៧៥ ដុល្លារក្នុងម្នាក់សម្រាប់ ៦ យប់។ បូកអាហារ ១២ ដុល្លារក្នុងមួយថ្ងៃ ថ្លៃធ្វើដំណើរ ៤៥ ដុល្លារ និងសំបុត្រអង្គរ ៣៧ ដុល្លារ សរុប ២៤១ ដុល្លារក្នុងម្នាក់។ តម្លៃនេះមិនរួមបញ្ចូលសំបុត្រយន្តហោះ ទិដ្ឋាការ និងធានារ៉ាប់រងទេ។"
+        : "Split a $25 room for six nights and each person pays $75. Add $12 a day for meals, $45 for transport and a $37 Angkor pass. That comes to $241 each for seven days, or $34.43 a day. Traveling solo with the same room adds $75."}</p>
+      <p>{km
+        ? "បើមិនត្រូវការសំបុត្រអង្គរ សូមប្ដូរថ្លៃសកម្មភាពឱ្យត្រូវនឹងដំណើរ។ បើទៅអង្គរពីរថ្ងៃដោយប្រើសំបុត្រ ៣ ថ្ងៃ ត្រូវបន្ថែម ២៥ ដុល្លារក្នុងម្នាក់។"
+        : "Replace the pass amount if you are exempt or skipping Angkor. For two temple days, switching to a three-day pass adds $25 per paying visitor."}</p>
+      <div class="guide-links">
+        <a href={`/${lang}/destinations/angkor-wat`}>{km ? "សំបុត្រអង្គរវត្ត" : "Angkor Wat passes"}</a>
+        <a href={`/${lang}/regions/siem-reap`}>{km ? "សៀមរាប" : "Siem Reap itinerary"}</a>
+      </div>
+    </GuideRow>
+    <GuideRow reverse title={km ? "ថ្លៃធ្វើដំណើរទៅឆ្នេរ" : "Adding the coast to your trip"} image="/images/travel/island.webp">
+      <p>{km
+        ? "នៅកំពត សូមចែកថ្លៃរ៉ឺម៉កទៅមកនឹងចំនួនអ្នកជិះ។ បើទៅកោះរ៉ុង សូមបូកថ្លៃធ្វើដំណើរទៅក្រុងព្រះសីហនុ ថ្លៃទូកទៅមក និងថ្លៃជិះពីផែទៅកន្លែងស្នាក់នៅ។"
+        : "In Kampot, divide the round-trip tuk-tuk quote by the number of riders. For Koh Rong, add the transfer to Sihanoukville, a return ferry ticket and any ride from the pier to your room."}</p>
+      <p>{km
+        ? "បើមនុស្សពីរនាក់បង់ថ្លៃរ៉ឺម៉កសរុប ២០ ដុល្លារ និងថ្លៃទូកម្នាក់ ២៥ ដុល្លារ ត្រូវបន្ថែម ៣៥ ដុល្លារក្នុងម្នាក់ទៅក្នុងថ្លៃធ្វើដំណើរ។"
+        : "If two people share a $20 ride and each pays $25 for a return ferry, add $35 per person to transport. Check whether your room includes a pier pickup before counting it twice."}</p>
+      <div class="guide-links">
+        <a href={`/${lang}/regions/kampot`}>{km ? "កំពត" : "Kampot itinerary"}</a>
+        <a href={`/${lang}/destinations/koh-rong`}>{km ? "ទូកទៅកោះរ៉ុង" : "Koh Rong ferry costs"}</a>
+        <a href={`/${lang}/tools#currency`}>{km ? "ប្ដូរជាប្រាក់រៀល" : "Convert USD to riel"}</a>
+      </div>
+    </GuideRow>
+  </div>
+</SiteLayout>
+
+<script>
+  import { readAmount } from "../../lib/currency";
+  import { calculateBudget, budgetFields, type TravelBudget } from "../../lib/travel-budget";
+  const fields = document.querySelector<HTMLFieldSetElement>("#trip-costs")!;
+  const results = document.getElementById("budget-results")!;
+  const error = document.getElementById("budget-error")!;
+  const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+  function updateBudget() {
+    const values = {} as TravelBudget;
+    let invalid = false;
+    for (const key of budgetFields) {
+      const input = fields.elements.namedItem(key) as HTMLInputElement;
+      const count = input.inputMode === "numeric";
+      const amount = readAmount(input.value, count);
+      const min = key === "people" || key === "days" ? 1 : 0;
+      const bad = amount === null || amount < min || amount > (count ? 999 : 999999) ||
+        (input.value.trim().split(".")[1]?.length ?? 0) > 2;
+      input.setAttribute("aria-invalid", String(bad));
+      invalid ||= bad;
+      values[key] = amount ?? 0;
+    }
+    error.hidden = !invalid;
+    results.hidden = invalid;
+    if (invalid) return;
+    for (const [id, value] of Object.entries(calculateBudget(values))) {
+      document.getElementById(id)!.textContent = usd.format(value);
+    }
+  }
+  fields.disabled = false;
+  fields.addEventListener("input", updateBudget);
+  updateBudget();
+</script>
+
+<style>
+  .converter { margin-bottom: clamp(36px, 5vw, 80px); }
+  .converter p { max-width: 78ch; line-height: 1.7; margin-block: 12px; }
+  fieldset, dl:not([hidden]) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+  fieldset { margin: 24px 0; border: 0; padding: 0; min-width: 0; }
+  label { display: flex; flex-direction: column; justify-content: end; gap: 7px; }
+  label span { display: flex; align-items: center; gap: 6px; border-radius: 8px; background: white; padding: 0 12px; }
+  input { border: none; background: transparent; padding: 12px 0; min-width: 0; width: 100%; font: inherit; }
+  label span:focus-within { box-shadow: 0 0 0 2px var(--ink); }
+  input:focus-visible { outline: none; }
+  label span:has([aria-invalid="true"]), #budget-error { color: var(--red); }
+  label span:has([aria-invalid="true"]) { box-shadow: 0 0 0 1px var(--red); }
+  dl:not([hidden]) { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding-top: 20px; border-top: 1px solid var(--line); }
+  dd { margin: 6px 0 0; font-size: clamp(20px, 2vw, 30px); font-weight: 700; overflow-wrap: anywhere; }
+  @media (max-width: 800px) { fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) {
+    fieldset { gap: 12px; }
+    dl:not([hidden]) { grid-template-columns: 1fr; gap: 10px; }
+    dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    dd { margin: 0; }
+  }
+</style>

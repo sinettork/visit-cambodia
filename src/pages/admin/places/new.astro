@@ -11,8 +11,16 @@ const [{ data: provinces, error: provincesError }, mediaAssets] = await Promise.
   getAdminMediaOptions(context.supabase),
 ]);
 const error = Astro.url.searchParams.get("error");
+const messages = new Set([
+  "Name, slug and province are required.",
+  "Slug must use lowercase letters, numbers and hyphens.",
+  "Invalid listing type.",
+  "Invalid category.",
+  "Invalid business type.",
+  "Image URL must be a site path or HTTP(S) URL.",
+]);
 const errorText = error === "create-failed" ? "We could not create the place. Check the required fields and slug, then try again."
-  : error ? error : "";
+  : error && messages.has(error) ? error : "";
 ---
 
 <AdminLayout email={context.user.email ?? ""} displayName={context.admin.display_name} role={context.admin.role}>

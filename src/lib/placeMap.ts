@@ -29,9 +29,10 @@ const map = L.map(container, {
   scrollWheelZoom: false,
   zoomAnimation: false,
 });
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+map.attributionControl.setPrefix(false);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  attribution: "&copy; OpenStreetMap contributors · ODbL · openstreetmap.org/copyright",
 }).addTo(map);
 const markers = L.layerGroup().addTo(map);
 
@@ -55,7 +56,7 @@ function placePopup(group: Place[]) {
   return popup;
 }
 
-function drawMarkers() {
+function drawMarkers(focusPlace?: Place) {
   markers.clearLayers();
   // Anchor each group to its first place so later additions never move it into another target.
   const groups: { point: L.Point; members: Place[] }[] = [];
@@ -108,10 +109,13 @@ function drawMarkers() {
       event.stopPropagation();
       marker.openPopup();
     });
+    if (focusPlace && members.includes(focusPlace)) marker.openPopup();
   }
 }
 
-function render() {
+const redraw = () => drawMarkers();
+
+function render(slug?: string | null) {
   results = places.filter(({ row }) => {
     row.hidden = !!((activeType && activeType !== row.dataset.type) ||
       (province.value && province.value !== row.dataset.province));
@@ -127,16 +131,22 @@ function render() {
   view.children[1].toggleAttribute("hidden", !listView);
   list.hidden = !listView || !results.length;
   container.hidden = listView || !results.length;
-  map.off("zoomend", drawMarkers);
+  map.off("zoomend", redraw);
   map.closePopup();
   if (container.hidden) return;
 
   map.invalidateSize({ pan: false });
-  map.fitBounds(L.latLngBounds(results.map(place => place.position)), {
-    padding: [38, 38], maxZoom: 13, animate: false,
-  });
-  drawMarkers();
-  map.on("zoomend", drawMarkers);
+  const selected = results.find(place => place.row.dataset.slug === slug);
+  if (selected) {
+    map.setView(selected.position, 15, { animate: false });
+    reset.hidden = false;
+  } else {
+    map.fitBounds(L.latLngBounds(results.map(place => place.position)), {
+      padding: [38, 38], maxZoom: 13, animate: false,
+    });
+  }
+  drawMarkers(selected);
+  map.on("zoomend", redraw);
 }
 
 function readFilters() {
@@ -145,11 +155,12 @@ function readFilters() {
   province.value = params.get("province") ?? "";
   if (province.selectedIndex === -1) province.value = "";
   listView = params.get("view") === "list";
-  render();
+  render(params.get("place"));
 }
 
 function update() {
   const url = new URL(location.href);
+  url.searchParams.delete("place");
   for (const [key, value] of Object.entries({ type: activeType, province: province.value, view: listView ? "list" : "" })) {
     if (value) url.searchParams.set(key, value);
     else url.searchParams.delete(key);

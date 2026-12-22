@@ -36,7 +36,12 @@ export function createServerSupabase({
         return parseCookieHeader(request.headers.get("Cookie") ?? "");
       },
       setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value, options }) => cookies.set(name, value, options));
+        cookiesToSet.forEach(({ name, value, options }) => cookies.set(name, value, {
+          ...options,
+          httpOnly: true,
+          sameSite: "lax",
+          secure: new URL(request.url).protocol === "https:",
+        }));
       },
     },
   });

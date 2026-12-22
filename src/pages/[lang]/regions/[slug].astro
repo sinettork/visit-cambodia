@@ -1,4 +1,6 @@
 ---
+import { governmentSources } from "../../../lib/content-links";
+import TripGuide from "../../../components/TripGuide.astro";
 import Breadcrumb from "../../../components/ui/Breadcrumb.astro";
 import ActionLink from "../../../components/ui/ActionLink.astro";
 import SectionTitle from "../../../components/ui/SectionTitle.astro";
@@ -37,13 +39,7 @@ const regionalPhotos: Record<string, string> = {
   kampot: "kampot", mondulkiri: "mondulkiri",
 };
 const banner = guide?.banner_image_url || (regionalPhotos[slug] && "/images/travel/" + regionalPhotos[slug] + ".webp");
-const sourceJson = guide?.source_urls;
-const sourceUrls: string[] = Array.isArray(sourceJson)
-  ? sourceJson.reduce<string[]>((urls, value) => {
-      if (typeof value === "string" && value.startsWith("http")) urls.push(value);
-      return urls;
-    }, [])
-  : [];
+const sourceUrls = governmentSources([guide.source_urls]);
 
 const groups: Array<{ id: string; title: string; intro: string; places: PlaceListing[] }> = [
   { id: "region-attraction", title: t.thingsToDo, intro: pick(guide, "attractions", lang), places: attractions },
@@ -62,9 +58,7 @@ const gallery = [
 
 const sourceLabel = (url: string) => {
   const host = new URL(url).hostname.replace(/^www\./, "");
-  if (host === "tourismcambodia.org") return lang === "km" ? "ក្រសួងទេសចរណ៍កម្ពុជា" : "Ministry of Tourism of Cambodia";
   if (host === "information.gov.kh") return lang === "km" ? "ក្រសួងព័ត៌មាន" : "Ministry of Information";
-  if (host === "en.wikipedia.org") return "Wikipedia";
   return host;
 };
 const topics = [
@@ -108,10 +102,10 @@ const links = [{ href: `/${lang}/explore`, label: t.destinations }];
         </div>
         <figcaption aria-live="polite">
           {gallery.map((slide, index) => (
-            <span data-gallery-caption hidden={index !== 0}>
+            <div data-gallery-caption hidden={index !== 0}>
               {slide.label !== name && (slide.label + (slide.photo.credit ? " · " : ""))}
               <PhotoCredit photo={slide.photo} lang={lang} />
-            </span>
+            </div>
           ))}
         </figcaption>
       </figure>
@@ -136,6 +130,7 @@ const links = [{ href: `/${lang}/explore`, label: t.destinations }];
     </div>
   </section>
 
+  <TripGuide path={"/regions/" + slug} lang={lang} />
   {groups.map(group => group.places.length > 0 && (
     <section class="guide-block" id={group.id}>
       <SectionTitle data-reveal>{group.title}</SectionTitle>

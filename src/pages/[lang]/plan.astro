@@ -51,8 +51,7 @@ const sections = {
       <time datetime={reviewed}>{reviewLabel(lang)}</time>{km ? "។" : "."}
     </p>
     <div class="guide-links">
-      <a href={sources.advisory}>{km ? "ការណែនាំថ្មីពីចក្រភពអង់គ្លេស" : "UK travel advice"} ↗</a>
-      <a href={sources.entry}>{km ? "ការណែនាំពីក្រុមហ៊ុនអាកាសចរណ៍កម្ពុជា" : "Air Cambodia arrival guide"} ↗</a>
+      <a href={sources.police}>{km ? "ទាក់ទងនគរបាលទេសចរណ៍" : "Contact the tourist police"} ↗</a>
     </div>
   </GuideRow>
 
@@ -123,7 +122,7 @@ const sections = {
             </a>
             <span>{place.province && pick(place.province, "name", lang)}</span>
             {place.lat != null && place.lng != null && (
-              <a class="trip-coordinates" href={`https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=15/${place.lat}/${place.lng}`}>
+              <a class="trip-coordinates" href={`/${lang}/map?place=${encodeURIComponent(place.slug)}`}>
                 {Number(place.lat).toFixed(5) + ", " + Number(place.lng).toFixed(5)} ↗
               </a>
             )}

@@ -1,0 +1,35 @@
+---
+import { tripGuide } from "../data/trip-guides";
+import type { Lang } from "../lib/i18n";
+import SectionTitle from "./ui/SectionTitle.astro";
+
+interface Props { path: string; lang: Lang }
+const { path, lang } = Astro.props;
+const guide = tripGuide(path, lang);
+---
+{guide && (
+  <section class="guide-block trip-guide" aria-labelledby="trip-guide-title">
+    <SectionTitle align="start" id="trip-guide-title" data-reveal>{guide.title}</SectionTitle>
+    <div class="trip-stops">
+      {guide.stops.map(([heading, body]) => (
+        <div data-reveal="row">
+          <h3>{heading}</h3>
+          <p>{body}</p>
+        </div>
+      ))}
+    </div>
+    <div class="guide-links">
+      {guide.next.map(([href, label]) => <a href={"/" + lang + href}>{label}</a>)}
+      <a href={"/" + lang + "/travel-budget"}>{lang === "km" ? "គណនាថវិកាដំណើរ" : "Calculate trip costs"}</a>
+      <a href={guide.reference[0]}>{guide.reference[1]} ↗</a>
+    </div>
+  </section>
+)}
+
+<style>
+  .trip-guide .guide-links { margin-top: 22px; }
+  .trip-stops { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(22px, 3vw, 48px); margin: 24px 0 12px; }
+  h3 { font-size: 1.18rem; margin-bottom: 8px; }
+  p { line-height: 1.75; margin: 0; }
+  @media (max-width: 820px) { .trip-stops { grid-template-columns: 1fr; } }
+</style>

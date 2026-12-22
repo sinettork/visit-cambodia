@@ -152,6 +152,8 @@
 .topic h3 { margin-bottom: 10px; font-size: 18px; }
 .guide-topics { min-width: 0; }
 .guide-links { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px 24px; }
+.guide-links a { color: var(--red); text-underline-offset: 3px; }
+.guide-links a:hover { text-decoration: underline; }
 .guide-topics .guide-links { padding-bottom: 20px; }
 .topic { border-bottom: 1px solid var(--line); }
 .topic summary {

@@ -1,6 +1,7 @@
 ---
 import type { LocalTopic } from "../data/cambodia-guides";
 import type { Lang } from "../lib/i18n";
+import { isGovernmentLink } from "../lib/content-links";
 import Topic from "./ui/Topic.astro";
 
 interface Props {
@@ -19,7 +20,7 @@ const readKhmer = km ? "អានបន្ថែមជាភាសាខ្ម�
   {!km && <p lang="km">{note.title.km}</p>}
   <p>{note.body[lang]}</p>
   <div class="guide-links">
-    <a href={note.source} hreflang="en" aria-label={board + " · " + note.title[lang]}>{board}</a>
-    <a href={note.khmerSource} hreflang="km" aria-label={readKhmer + " · " + note.title[lang]}>{readKhmer}</a>
+    {isGovernmentLink(note.source) && <a href={note.source} hreflang="en" aria-label={board + " · " + note.title[lang]}>{board}</a>}
+    {isGovernmentLink(note.khmerSource) && <a href={note.khmerSource} hreflang="km" aria-label={readKhmer + " · " + note.title[lang]}>{readKhmer}</a>}
   </div>
 </Topic>

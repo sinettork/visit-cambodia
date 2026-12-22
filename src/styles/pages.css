@@ -124,15 +124,11 @@ body.site-tools main { --content-max: 1100px; }
 .converter .guide-topics summary { font-size: 16px; }
 .banknotes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); margin-bottom: 16px; }
 .banknotes figure { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; min-width: 0; }
-.banknotes figcaption a { color: var(--ink); font-weight: 700; font-size: 20px; }
+.banknotes figcaption strong { color: var(--ink); font-weight: 700; font-size: 20px; }
 .banknotes figcaption p { font-size: 15px; margin: 4px 0 14px; }
-.banknotes iframe { display: block; width: 100%; border: 0; }
-.banknotes iframe:not([height]) { height: 0; visibility: hidden; }
-.banknotes iframe.pending { height: auto; aspect-ratio: .88; }
 .topic .banknote-source { font-size: 14px; }
 .banknote-links { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 var(--gap); }
-.banknote-links a { display: flex; align-items: center; gap: 8px; min-height: 44px; border-top: 1px solid var(--line); color: var(--ink); }
-#riel-banknotes a span { color: var(--red); font-size: 14px; }
+.banknote-links span { display: flex; align-items: center; gap: 8px; min-height: 44px; border-top: 1px solid var(--line); color: var(--ink); }
 #riel-banknotes a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .contact-list { gap: 0 5%; }
 .contact-list > div {

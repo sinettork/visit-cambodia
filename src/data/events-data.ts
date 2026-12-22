@@ -162,6 +162,6 @@ export const sampleEvents: FestivalEvent[] = [
       "Folk dance and contemporary Khmer performances",
     ],
     visitor_tips_km: "ឱកាសល្អសម្រាប់អ្នកចូលចិត្តស្វែងយល់ពីរបៀបរស់នៅតាមមាត់ទឹក និងភ្លក់រសជាតិត្រីទន្លេស្រស់ៗ។",
-    visitor_tips_en: "Great opportunity to explore provincial towns off the beaten path and sample authentic regional freshwater cuisine.",
+    visitor_tips_en: "Leave time between the boat races and evening performances to walk the waterfront and try a local river fish dish.",
   },
 ];
