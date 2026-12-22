@@ -16,7 +16,7 @@ const places = await getAllPlaces();
 const km = lang === "km";
 const title = km ? "កន្លែងដែលបានរក្សាទុក" : "Saved Places";
 ---
-<SiteLayout lang={lang} title={title} variant="saved">
+<SiteLayout lang={lang} variant="saved">
   <GuideHeader slot="banner" title={title} photo="koh-rong" layout="right" position="50% 30%" />
   <div id="saved-places" hidden>
     <div class="saved-actions">

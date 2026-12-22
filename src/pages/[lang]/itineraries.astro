@@ -14,7 +14,7 @@ const lang=(Astro.params.lang==="en"?"en":"km") as Lang;
 const km = lang === "km";
 const title = km ? "គម្រោងដំណើរ" : "Travel Itineraries";
 ---
-<SiteLayout lang={lang} title={title} variant="itineraries">
+<SiteLayout lang={lang} variant="itineraries">
   <GuideHeader slot="banner" title={title} photo="island" layout="right" position="50% 9%"
     subtitle={km ? "ជ្រើសរើសដំណើរកម្សាន្តពី ២ ទៅ ៤ ថ្ងៃ" : "Choose a route for two to four days."} />
   <div class="guide-series">

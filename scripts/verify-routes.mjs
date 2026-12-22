@@ -10,6 +10,8 @@ const routes = [
   "/km",
   "/en/explore",
   "/km/explore",
+  "/en/explore?page=2",
+  "/km/explore?page=2",
   "/en/regions/siem-reap",
   "/km/regions/siem-reap",
   "/en/destinations/angkor-wat",
@@ -40,6 +42,20 @@ function checkPublicUI(route, html) {
   }
   if (!html.includes(`rel="canonical" href="${siteOrigin}${route}"`)) problems.push("unexpected canonical URL");
   if (!html.includes(`property="og:url" content="${siteOrigin}${route}"`)) problems.push("unexpected social URL");
+  const blocks = [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)];
+  try {
+    const graph = JSON.parse(blocks[0]?.[1] ?? "{}")["@graph"] ?? [];
+    const page = graph.find(node => node.url === siteOrigin + route);
+    if (blocks.length !== 1 || !page?.description || page.inLanguage !== route.slice(1, 3)) {
+      problems.push("missing or mismatched localized structured data");
+    }
+    if (/\/(regions|destinations)\//.test(route) &&
+        (!page?.mainEntity?.name || page.breadcrumb?.itemListElement?.at(-1)?.item !== siteOrigin + route)) {
+      problems.push("missing guide or breadcrumb markup");
+    }
+  } catch {
+    problems.push("invalid JSON-LD");
+  }
   for (const lang of ["en", "km"]) {
     const alternate = `${siteOrigin}/${lang}${route.slice(3)}`;
     if (!html.includes(`rel="alternate" hreflang="${lang}" href="${alternate}"`)) {
@@ -51,7 +67,7 @@ function checkPublicUI(route, html) {
     if (heading !== siteName) problems.push("unexpected homepage name");
   }
   const fields = html.match(/<input\b[^>]*type="search"[^>]*>/g) ?? [];
-  const expected = /\/(explore|tools|khmer-language-culture)$/.test(route) ? 3 : 2;
+  const expected = /\/(explore|tools|khmer-language-culture)$/.test(route.split("?")[0]) ? 3 : 2;
   if (fields.length !== expected || fields.some(tag => !/aria-label="[^"]+"/.test(tag))) {
     problems.push("missing search field or accessible name");
   }

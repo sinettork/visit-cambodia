@@ -18,11 +18,8 @@ const lang = getLang(Astro.params.lang);
 const km = lang === "km";
 const title = T[lang].languageCulture;
 const culture = km ? "វប្បធម៌ និងសុជីវធម៌" : "Culture & etiquette";
-const description = km
-  ? "ស្វែងរកឃ្លាសន្ទនាខ្មែរ និងអង់គ្លេសសម្រាប់ការធ្វើដំណើរ។ ស្វែងយល់ពីការសំពះ ក្រមា និងទំនៀមទម្លាប់ពេលទៅលេងផ្ទះគេ ឬទៅវត្ត។"
-  : "Find everyday Khmer phrases with English translations and pronunciation guides. Learn the sampeah greeting and what to do when visiting a home or pagoda.";
 ---
-<SiteLayout lang={lang} title={title} description={description} variant="language-culture">
+<SiteLayout lang={lang} variant="language-culture">
   <GuideHeader slot="banner" title={title} photo="national-museum-cambodia" layout="light">
     <ActionLink slot="action" href="#culture" arrow="down">{culture}</ActionLink>
   </GuideHeader>

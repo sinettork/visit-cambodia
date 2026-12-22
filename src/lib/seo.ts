@@ -1,0 +1,152 @@
+import { sectionMetadata } from "../data/search-metadata.ts";
+import type { Lang } from "./i18n";
+import { siteName, siteOrigin } from "./site.ts";
+
+interface Crumb { label: string; href: string }
+
+export interface Guide {
+  kind: "region" | "place";
+  listingType?: string;
+  name: string;
+  introduction: string;
+  restricted?: boolean;
+  links: Crumb[];
+  image?: string;
+  province?: string;
+  lat?: number | null;
+  lng?: number | null;
+}
+
+export interface Page {
+  lang: Lang;
+  path: string;
+  canonical: string;
+  guide?: Guide;
+  directory?: { page: number; filter?: string; examples: string[] };
+  image?: string;
+}
+
+// Keep complete sentences in both scripts. Never split a Khmer syllable to meet a character target.
+function excerpt(text: string, lang: Lang, region: boolean) {
+  const clean = text.replace(/\s+/g, " ").trim();
+  const [first] = clean.split(/(?<=។)|(?<=[.!?])\s+/u);
+  const target = lang === "km" ? 180 : 160;
+  return region && clean.length <= target ? clean : first;
+}
+
+function guideMetadata(guide: Guide, lang: Lang, path: string) {
+  const { name, province, kind, introduction } = guide;
+  const km = lang === "km";
+  const region = kind === "region";
+  const location = province && !name.toLowerCase().includes(province.toLowerCase()) ? province : "";
+  const title = region
+    ? (km ? "មគ្គុទ្ទេសក៍ទេសចរណ៍" + name : name + " Travel Guide")
+    : [name, location].filter(Boolean).join(km ? " នៅ" : ", ");
+  if (guide.restricted) {
+    return {
+      title: name + (km ? " និងការរឹតត្បិតការចូលទស្សនា" : " – Access Restrictions"),
+      description: km
+        ? `សូមអានព័ត៌មានអំពីការរឹតត្បិតការចូលទស្សនា${name} និងពិនិត្យសេចក្តីណែនាំថ្មីៗមុនរៀបចំដំណើរ។`
+        : `Check access restrictions and the linked travel advisory for ${name}. Read about the temple’s history and see its location on the map.`,
+    };
+  }
+  if (path === "/destinations/angkor-wat") {
+    return {
+      title: name + (km ? " ម៉ោងបើក និងសំបុត្រចូលទស្សនា" : " Opening Hours, Tickets & Visitor Guide"),
+      description: km
+        ? "ពិនិត្យម៉ោងបើក និងតម្លៃសំបុត្រចូលទស្សនាប្រាសាទអង្គរវត្ត។ រៀបចំដំណើរទៅអង្គរធំ និងប្រាសាទនៅក្បែរគ្នាក្នុងខេត្តសៀមរាប។"
+        : "Check Angkor Wat opening hours and admission, find the temple on the map and plan a day visiting Angkor Thom and nearby temples in Siem Reap.",
+    };
+  }
+  if (path === "/destinations/koh-rong") {
+    return {
+      title: name + (km ? " ឆ្នេរ និងការធ្វើដំណើរតាមទូក" : " Beaches & Ferry Guide"),
+      description: km
+        ? "ជ្រើសរើសឆ្នេរ និងតំបន់ស្នាក់នៅលើកោះរ៉ុង។ ពិនិត្យទីតាំងផែ កាលវិភាគទូក និងម៉ោងត្រឡប់មកវិញមុនចេញដំណើរ។"
+        : "Choose a beach and an area to stay on Koh Rong. Check ferry times, confirm the departure pier and plan your return to Sihanoukville.",
+    };
+  }
+  const summary = excerpt(introduction, lang, region);
+  if (summary && (!km || /[\u1780-\u17ff]/.test(summary))) {
+    return { title, description: summary };
+  }
+  return {
+    title,
+    description: km
+      ? "ស្វែងយល់ពី" + name + " និងព័ត៌មានសម្រាប់រៀបចំដំណើរកម្សាន្តរបស់អ្នកនៅកម្ពុជា។"
+      : "Explore " + name + " and find practical information for your trip to Cambodia.",
+  };
+}
+
+function pageCopy({ lang, path, guide, directory }: Page) {
+  if (guide) return guideMetadata(guide, lang, path);
+  const section = sectionMetadata(path, lang);
+  if (!section) throw new Error("Missing search metadata for " + path);
+  if (!directory || (directory.page === 1 && !directory.filter)) return section;
+
+  const { page, filter, examples } = directory;
+  const km = lang === "km";
+  const pageLabel = km ? "ទំព័រ " + page.toLocaleString("km-KH-u-nu-khmr") : "Page " + page;
+  const label = filter || section.title;
+  const title = page > 1 ? label + " – " + pageLabel : label;
+  const names = examples.join(km ? " និង" : " and ");
+  const description = names
+    ? (km ? "រកមើលកន្លែងដូចជា" + names + "។" : "Find places including " + names + ".")
+    : (km ? "សាកល្បងប្តូរពាក្យស្វែងរក ឬតម្រង។" : "Try another search or change your filters.");
+  return { title, description: title + (km ? "។ " : ". ") + description };
+}
+
+function entityType(guide: Guide) {
+  if (guide.kind === "region") return "TouristDestination";
+  switch (guide.listingType) {
+    case "attraction": return "TouristAttraction";
+    case "accommodation": return "LodgingBusiness";
+    case "restaurant": return "Restaurant";
+    default: return "Place";
+  }
+}
+
+function absoluteImage(src?: string) {
+  if (!src || !URL.canParse(src, siteOrigin)) return;
+  const url = new URL(src, siteOrigin);
+  if (url.protocol === "https:") return url.href;
+}
+
+function guideEntity(guide: Guide, url: string, description: string, image?: string) {
+  const { name, province, lat, lng } = guide;
+  const geo = typeof lat === "number" && Math.abs(lat) <= 90 && typeof lng === "number" && Math.abs(lng) <= 180
+    ? { "@type": "GeoCoordinates", latitude: lat, longitude: lng }
+    : undefined;
+  return {
+    "@type": entityType(guide), "@id": url + "#place", name, url, description, image, geo,
+    address: province ? { "@type": "PostalAddress", addressRegion: province, addressCountry: "KH" } : undefined,
+  };
+}
+
+export function searchMetadata(page: Page) {
+  const { lang, path, canonical, guide } = page;
+  const { title, description } = pageCopy(page);
+  const pageTitle = path ? title + " | " + siteName : siteName + " | " + title;
+  const image = absoluteImage(guide?.image || page.image);
+  const site = {
+    "@type": "WebSite", "@id": siteOrigin + "/#website", url: siteOrigin + "/",
+    name: siteName, inLanguage: ["en", "km"],
+  };
+  const breadcrumb = guide && {
+    "@type": "BreadcrumbList",
+    itemListElement: [...guide.links, { label: guide.name, href: canonical }].map(({ label, href }, i) => ({
+      "@type": "ListItem", position: i + 1, name: label, item: new URL(href, siteOrigin).href,
+    })),
+  };
+  const collection = ["/explore", "/food", "/events", "/itineraries", "/laws"].includes(path);
+  const webPage = {
+    "@type": page.directory?.filter ? "SearchResultsPage" : collection ? "CollectionPage" : "WebPage",
+    "@id": canonical + "#page", url: canonical, name: pageTitle, description, inLanguage: lang,
+    isPartOf: { "@id": site["@id"] }, image, breadcrumb,
+    mainEntity: guide && guideEntity(guide, canonical, description, image),
+  };
+  // Inline JSON-LD includes editor-provided text. A literal </script> must never close the element.
+  const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": [site, webPage] })
+    .replace(/</g, "\\u003c");
+  return { pageTitle, pageDescription: description, image, jsonLd };
+}

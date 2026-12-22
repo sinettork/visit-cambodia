@@ -25,7 +25,7 @@ const photos = {
   "ministry-instruments": "national-museum-cambodia",
 } as const;
 ---
-<SiteLayout lang={lang} title={content[0]} variant="editorial">
+<SiteLayout lang={lang} variant="editorial">
   <GuideHeader slot="banner" title={content[0]} photo={photos[slug as keyof typeof photos]} layout="split" />
   <article class="guide-copy law-article" data-reveal="intro">
     <p>{content[1]}</p>

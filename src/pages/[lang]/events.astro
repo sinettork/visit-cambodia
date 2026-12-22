@@ -17,7 +17,7 @@ const months = Array.from({ length: 12 }, (_, i) => new Date(2000, i).toLocaleSt
 const monthIndex = (month: string) => months.indexOf(month.split(" / ")[0]);
 const events = [...sampleEvents].sort((a, b) => monthIndex(a.month_en) - monthIndex(b.month_en));
 ---
-<SiteLayout lang={lang} title={title} variant="events">
+<SiteLayout lang={lang} variant="events">
   <GuideHeader slot="banner" title={title} photo="festival" position="50% 39%" />
   <div class="festival-calendar">
     <div class="guide-topics">

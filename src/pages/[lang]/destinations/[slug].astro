@@ -68,12 +68,16 @@ const sources = [daily?.source, note?.source, highlight?.source, restricted && t
 const sourceUrls = [...new Set(sources.filter((url): url is string =>
   typeof url === "string" && /^https?:\/\//i.test(url) && URL.canParse(url)
 ))];
+const links = [
+  { href: `/${lang}/explore`, label: t.destinations },
+  ...(regionUrl && province ? [{ href: regionUrl, label: province }] : []),
+];
 ---
-<SiteLayout lang={lang} title={name} description={summary} variant="place">
-  <Breadcrumb lang={lang} current={name} links={[
-    { href: `/${lang}/explore`, label: t.destinations },
-    ...(regionUrl && province ? [{ href: regionUrl, label: province }] : []),
-  ]} />
+<SiteLayout lang={lang} variant="place" guide={{
+  kind: "place", listingType: place.listing_type, name, links, province, restricted, introduction: about || summary,
+  image: photo?.src, lat: place.lat, lng: place.lng,
+}}>
+  <Breadcrumb lang={lang} current={name} links={links} />
 
   <article>
     <header class:list={["place-intro", { "without-photo": !photo }]}>

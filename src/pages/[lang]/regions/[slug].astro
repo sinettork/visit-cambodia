@@ -75,11 +75,12 @@ const travel = pick(guide, "travel", lang);
 const tips = groups.filter(group => group.intro && guide.province_id);
 const hasPlaces = groups.some(group => group.places.length);
 const directory = "/" + lang + "/explore?province=" + slug;
+const links = [{ href: `/${lang}/explore`, label: t.destinations }];
 ---
-<SiteLayout lang={lang} title={km ? name : name + " Travel Guide"} description={overview} variant="region">
-  <Breadcrumb lang={lang} current={name} links={[
-    { href: `/${lang}/explore`, label: t.destinations },
-  ]} />
+<SiteLayout lang={lang} variant="region" guide={{
+  kind: "region", name, links, introduction: story, image: gallery[0]?.photo.src,
+}}>
+  <Breadcrumb lang={lang} current={name} links={links} />
   <section class:list={["place-intro", { "without-photo": !gallery.length }]} id="province-about">
     {gallery.length > 0 && (
       <figure>

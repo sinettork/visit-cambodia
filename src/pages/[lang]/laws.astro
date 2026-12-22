@@ -17,7 +17,7 @@ const pages=lang==="km"?[
 const km = lang === "km";
 const title = km ? "ច្បាប់សម្រាប់អ្នកដំណើរ" : "Travel Laws & Regulations";
 ---
-<SiteLayout lang={lang} title={title} variant="editorial">
+<SiteLayout lang={lang} variant="editorial">
   <GuideHeader slot="banner" title={title} photo="phnom-penh" layout="light" position="50% 37%" />
   <div class="law-list">
     {pages.map(([name, text, slug]) => (

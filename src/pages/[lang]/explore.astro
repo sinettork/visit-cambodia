@@ -62,7 +62,10 @@ const covers = {
 const [photo, position] = category && Object.hasOwn(covers, category)
   ? covers[category as keyof typeof covers] : covers[type ?? "all"];
 ---
-<SiteLayout lang={lang} title={title} q={q} type={type ?? ""} variant="results">
+<SiteLayout lang={lang} q={q} type={type ?? ""} variant="results" directory={{
+  page, filter: hasSearch ? title : undefined,
+  examples: result.items.slice(0, 2).map(place => pick(place, "name", lang)),
+}}>
   <GuideHeader slot="banner" title={t.destinations} photo={photo} position={position} />
 
   <form action={base} class="directory-tools" method="get" role="search" aria-label={t.destinations}>

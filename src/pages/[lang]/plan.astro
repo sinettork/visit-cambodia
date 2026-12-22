@@ -21,9 +21,6 @@ const lang = getLang(Astro.params.lang);
 const km = lang === "km";
 const t = T[lang];
 const places = await getTripPlaces();
-const description = km
-  ? "ពិនិត្យព័ត៌មានទិដ្ឋាការ បណ្ណ e-Arrival អាកាសធាតុ ការធ្វើដំណើរ និងលេខសង្គ្រោះបន្ទាន់។ បោះពុម្ពបញ្ជីត្រៀមដំណើរ និងកន្លែងដែលបានរក្សាទុក។"
-  : "Check Cambodia visa and e-Arrival information, local transport, weather and emergency numbers. Print a travel checklist with your saved places.";
 const sections = {
   entry: km ? "ការចូលប្រទេស" : "Entry & visas",
   guide: km ? "គន្លឹះធ្វើដំណើរ" : "Travel tips",
@@ -31,7 +28,7 @@ const sections = {
   emergency: km ? "លេខសង្គ្រោះបន្ទាន់" : "Emergency contacts",
 };
 ---
-<SiteLayout lang={lang} title={t.essentials} variant="plan" description={description}>
+<SiteLayout lang={lang} variant="plan">
   <GuideHeader slot="banner" title={t.essentials} photo="royal-palace" layout="light" position="50% 43%">
     <nav class="tool-links" aria-label={t.essentials}>
       {Object.entries(sections).map(([id, label]) => <a href={"#" + id}>{label}</a>)}

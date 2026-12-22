@@ -4,17 +4,17 @@ import SearchField from "../components/ui/SearchField.astro";
 import "../styles/public.css";
 import { T, type Lang } from "../lib/i18n";
 import { siteName } from "../lib/site";
+import { searchMetadata, type Page } from "../lib/seo";
 
-interface Props {
+interface Props extends Pick<Page, "guide" | "directory" | "image"> {
   lang: Lang;
   title?: string;
-  description?: string;
   q?: string;
   type?: string;
   variant?: string;
 }
 
-const { lang, title, description, q = "", type = "", variant = "results" } = Astro.props;
+const { lang, title, guide, directory, image, q = "", type = "", variant = "results" } = Astro.props;
 const hasBanner = Astro.slots.has("banner");
 const km = lang === "km";
 const t = T[lang];
@@ -29,8 +29,6 @@ if (!Astro.isPrerendered && !Astro.url.search && variant !== "error" &&
 const langHref = (locale: Lang) => "/" + locale + path;
 const otherLang = km ? "en" : "km";
 const savedCurrent = path === "/saved" ? "page" : undefined;
-const pageTitle = !title ? siteName : variant === "home" ? siteName + " | " + title : title + " | " + siteName;
-const pageDescription = description ?? t.homeIntro;
 const adsenseClient = "ca-pub-9477131159871183";
 const publicUrl = (locale: Lang) => {
   const url = new URL(langHref(locale), Astro.site);
@@ -43,6 +41,9 @@ const publicUrl = (locale: Lang) => {
   return url.href;
 };
 const canonical = publicUrl(lang);
+const metadata = variant === "error" ? null : searchMetadata({ lang, path, canonical, guide, directory, image });
+const pageTitle = metadata?.pageTitle ?? title + " | " + siteName;
+const pageDescription = metadata?.pageDescription ?? title;
 
 const explore = [
   [t.destinations, "/explore"],
@@ -125,7 +126,7 @@ const footer = [
     <meta name="robots" content={variant === "error" ? "noindex" : "index,follow"} />
     <meta name="theme-color" content="#ffffff" />
     <title>{pageTitle}</title>
-    {variant !== "error" && (
+    {metadata && (
       <>
         <link rel="canonical" href={canonical} />
         <link rel="alternate" hreflang="en" href={publicUrl("en")} />
@@ -135,6 +136,8 @@ const footer = [
         <meta property="og:description" content={pageDescription} />
         <meta property="og:url" content={canonical} />
         <meta property="og:type" content="website" />
+        {metadata.image && <meta property="og:image" content={metadata.image} />}
+        <script is:inline type="application/ld+json" set:html={metadata.jsonLd} />
       </>
     )}
     <style is:inline>

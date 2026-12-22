@@ -21,7 +21,7 @@ const provinces = [...new Map(places.flatMap(({ province }) =>
   province ? [[province.slug, pick(province, "name", lang)] as const] : []
 ))].sort((a, b) => a[1].localeCompare(b[1], lang));
 ---
-<SiteLayout lang={lang} title={km ? "ផែនទី" : "Interactive Map"} variant="map">
+<SiteLayout lang={lang} variant="map">
   <GuideHeader slot="banner" title={km ? "កន្លែងទេសចរណ៍លើផែនទី" : "Interactive Map"}
     photo="phnom-penh-river" layout="compact" position="50% 21%" />
 

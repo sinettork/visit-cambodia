@@ -18,7 +18,7 @@ const lang = (Astro.params.lang === "en" ? "en" : "km") as Lang;
 const km = lang === "km";
 const title = km ? "ឧបករណ៍ធ្វើដំណើរ" : "Travel Tools";
 ---
-<SiteLayout lang={lang} title={title} variant="tools">
+<SiteLayout lang={lang} variant="tools">
   <GuideHeader slot="banner" title={title} photo="siem-reap" layout="compact" position="50% 37%">
     <nav class="tool-links" aria-label={km ? "ក្នុងទំព័រនេះ" : "On this page"}>
       <a href="#currency">{km ? "ប្តូរប្រាក់" : "Currency"}</a>

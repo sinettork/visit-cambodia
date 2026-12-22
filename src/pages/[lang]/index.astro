@@ -23,7 +23,7 @@ const festivals = ["khmer-new-year", "pchum-ben-festival", "water-festival-bon-o
   .map(slug => sampleEvents.find(event => event.slug === slug))
   .filter(event => event !== undefined);
 ---
-<SiteLayout lang={lang} title={t.discover} description={t.homeIntro} variant="home">
+<SiteLayout lang={lang} image="/images/travel/angkor-dawn.webp" variant="home">
   <header class="panorama">
     <img {...responsivePhoto("/images/travel/angkor-dawn.webp", "100vw")} fetchpriority="high"
       alt={km ? "ថ្ងៃរះនៅប្រាសាទអង្គរវត្ត ខេត្តសៀមរាប" : "Sunrise at Angkor Wat, Siem Reap"} />
