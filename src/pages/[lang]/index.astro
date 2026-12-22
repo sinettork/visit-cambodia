@@ -1,5 +1,6 @@
 ---
 import ActionLink from "../../components/ui/ActionLink.astro";
+import CardPhoto from "../../components/ui/CardPhoto.astro";
 import SectionTitle from "../../components/ui/SectionTitle.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import TravelShortcuts from "../../components/TravelShortcuts.astro";
@@ -34,7 +35,7 @@ const festivals = ["khmer-new-year", "pchum-ben-festival", "water-festival-bon-o
   <TravelShowcase lang={lang} />
 
   <section class="festival-section wrap" aria-labelledby="festival-title">
-    <img {...responsivePhoto("/images/travel/festival.webp", "(max-width: 780px) 95vw, 50vw")} loading="lazy" decoding="async" data-reveal
+    <CardPhoto src="/images/travel/festival.webp" sizes="(max-width: 767px) 90vw, (max-width: 1775px) 42vw, 750px" data-reveal
       alt={km ? "ភ្លើងលម្អតាមផ្លូវនៅសៀមរាប" : "Festival lights over a street in Siem Reap"} />
     <div>
       <SectionTitle align="start" id="festival-title" data-reveal>{t.eventsTitle}</SectionTitle>

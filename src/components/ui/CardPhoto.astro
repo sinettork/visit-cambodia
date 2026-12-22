@@ -1,0 +1,24 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { cardSource, responsivePhoto } from "../../lib/responsivePhoto";
+
+interface Props extends HTMLAttributes<"img"> {
+  src: string;
+  sizes: string;
+  maxWidth?: number;
+  alt: string;
+}
+
+const { src, sizes, maxWidth = 1080, ...attributes } = Astro.props;
+const avif = cardSource(src, maxWidth);
+---
+<picture class="card-photo">
+  {avif && <source type="image/avif" srcset={avif} sizes={sizes} />}
+  <img {...responsivePhoto(src, sizes, maxWidth)} loading="lazy" decoding="async" {...attributes} />
+</picture>
+
+<style>
+  .card-photo { display: contents; }
+  /* Only the image should participate in the parent grid. */
+  .card-photo source { display: none; }
+</style>

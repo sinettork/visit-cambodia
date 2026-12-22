@@ -166,7 +166,7 @@
   }
 
   /* Reveal the photograph inside its frame, leaving the caption and save control together. */
-  .travel-enter .tile-photo, .showcase-grid .travel-enter, .festival-section > img.travel-enter {
+  .travel-enter .tile-photo, .showcase-grid .travel-enter, .festival-section img.travel-enter {
     animation: travel-open .65s var(--travel-ease) var(--travel-delay) backwards;
   }
   .place-picture, .province-gallery-slides,

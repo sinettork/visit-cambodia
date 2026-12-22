@@ -3,7 +3,7 @@ import { pick, T, type Lang } from "../lib/i18n";
 import type { PlaceListing } from "../lib/catalog";
 import { destinationPhoto, type DestinationPhoto } from "../lib/destinationPhotos";
 import FavoriteButton from "./FavoriteButton.astro";
-import { responsivePhoto } from "../lib/responsivePhoto";
+import CardPhoto from "./ui/CardPhoto.astro";
 
 interface Props {
   place: PlaceListing;
@@ -28,8 +28,9 @@ const description = !photo && !distance && summary;
   <a href={`/${lang}/destinations/${place.slug}`} class="destination-tile">
     {photo && (
       <div class="tile-photo">
-        <img {...responsivePhoto(photo.src, distanceKm != null ? "128px" : "(max-width: 650px) 92vw, (max-width: 960px) 46vw, (max-width: 1540px) 31vw, 470px", distanceKm != null ? 256 : 768)}
-          alt="" loading={eager ? "eager" : "lazy"} decoding="async"
+        <CardPhoto src={photo.src} maxWidth={distanceKm != null ? 256 : 768}
+          sizes={distanceKm != null ? "128px" : "(max-width: 650px) 90vw, (max-width: 960px) 44vw, (max-width: 1600px) 29vw, 464px"}
+          alt="" loading={eager ? "eager" : "lazy"}
           title={photo.attribution && photo.attribution.author + " · " + photo.attribution.license} />
       </div>
     )}

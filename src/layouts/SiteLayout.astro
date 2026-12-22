@@ -1,9 +1,6 @@
 ---
 import Button from "../components/ui/Button.astro";
 import SearchField from "../components/ui/SearchField.astro";
-import "@fortawesome/fontawesome-free/css/fontawesome.min.css";
-import "@fortawesome/fontawesome-free/css/solid.min.css";
-import "@fortawesome/fontawesome-free/css/regular.min.css";
 import "../styles/public.css";
 import { T, type Lang } from "../lib/i18n";
 
@@ -298,11 +295,7 @@ const footer = [
         savedButtons().forEach((button) => {
           const slug = button.dataset.favorite;
           if (!slug) return;
-          const active = saved.has(slug);
-          button.setAttribute("aria-pressed", String(active));
-          button.innerHTML = active
-            ? '<i class="fa-solid fa-heart" aria-hidden="true"></i>'
-            : '<i class="fa-regular fa-heart" aria-hidden="true"></i>';
+          button.setAttribute("aria-pressed", String(saved.has(slug)));
         });
         const count = saved.size;
         document.querySelectorAll<HTMLElement>("[data-saved-count]").forEach((badge) => {

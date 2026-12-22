@@ -169,7 +169,7 @@
   gap: clamp(32px, 6vw, 100px);
   align-items: center;
 }
-.festival-section > img { width: 100%; height: 100%; min-height: 0; max-height: 500px; border-radius: var(--corner); }
+.festival-section img { width: 100%; height: 100%; min-height: 0; max-height: 500px; border-radius: var(--corner); }
 .festival-list { list-style: none; padding: 0; margin: 16px 0 24px; }
 .festival-list a {
   display: grid; align-items: center; gap: 3px 16px;
@@ -216,7 +216,7 @@
   .shortcut-intro .section-title { --title-size: 23px; }
   .shortcut-intro .travel-link { font-size: 15px; }
   .shortcut-grid { gap: 12px; }
-  .festival-section > img { aspect-ratio: 1.75; height: auto; object-position: center bottom; }
+  .festival-section img { aspect-ratio: 1.75; height: auto; object-position: center bottom; }
   .festival-list h3 { font-size: 18px; }
 }
 @media (max-width: 575px) {

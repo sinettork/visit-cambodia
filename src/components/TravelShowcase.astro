@@ -1,6 +1,6 @@
 ---
 import SectionTitle from "./ui/SectionTitle.astro";
-import { responsivePhoto } from "../lib/responsivePhoto";
+import CardPhoto from "./ui/CardPhoto.astro";
 import type { Lang } from "../lib/i18n";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -33,8 +33,8 @@ const highlights = [
   <div class="showcase-grid">
     {highlights.map(item => (
       <a href={`/${lang}/${item.url}`} data-feature={item.feature} data-reveal>
-        <img {...responsivePhoto(`/images/travel/${item.image}.webp`, "(max-width: 575px) 92vw, (max-width: 1024px) 50vw, (max-width: 1775px) 30vw, 520px", 1080)}
-          alt="" loading="lazy" decoding="async" />
+        <CardPhoto src={`/images/travel/${item.image}.webp`} alt=""
+          sizes="(max-width: 575px) 90vw, (max-width: 1024px) 44vw, (max-width: 1775px) 30vw, 520px" />
         <h3>{item.title}<span class="chevron" aria-hidden="true"></span></h3>
         <p>{item.description}</p>
       </a>
