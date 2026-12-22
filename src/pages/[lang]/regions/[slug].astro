@@ -13,15 +13,8 @@ import { destinationPhoto } from "../../../lib/destinationPhotos";
 import { getPlaces, getProvinceGuide, type Lang, type Place } from "../../../lib/catalog";
 import { pick, T } from "../../../lib/i18n";
 
-export const prerender = true;
-
-export async function getStaticPaths() {
-  const { getProvinces } = await import("../../../lib/catalog");
-  const provinces = await getProvinces();
-  return ["en", "km"].flatMap((lang) => provinces.map((p) => ({ params: { lang, slug: p.slug } })));
-}
-
-const lang = (Astro.params.lang === "en" ? "en" : "km") as Lang;
+if (Astro.params.lang !== "en" && Astro.params.lang !== "km") return Astro.rewrite("/404");
+const lang: Lang = Astro.params.lang;
 const slug = Astro.params.slug ?? "";
 const dish = regionalDishes.find(item => item.provinces.includes(slug));
 const guide = await getProvinceGuide(slug);

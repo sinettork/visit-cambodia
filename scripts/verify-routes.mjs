@@ -71,8 +71,8 @@ for (const route of routes) {
   const response = await fetch(new URL(route, base), { redirect: "manual" });
   const location = response.headers.get("location") ?? "";
   let ok = response.status >= 200 && response.status < 400;
-  if (route === "/plan?lang=en") {
-    ok = response.status === 301 && new URL(location, base).pathname === "/en/plan";
+  if (route.endsWith("?lang=en")) {
+    ok = response.status === 301 && new URL(location, base).pathname === "/en" + route.split("?")[0];
   }
   const localized = /^\/(en|km)(?:\/|$)/.test(route);
   const html = localized ? await response.text() : "";

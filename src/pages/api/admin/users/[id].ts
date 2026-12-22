@@ -39,13 +39,5 @@ export const POST: APIRoute = async ({ request, cookies, params, redirect }) => 
     return redirect("/admin/users?error=save-failed", 303);
   }
 
-  await context.supabase.from("admin_audit_log").insert({
-    admin_user_id: context.user.id,
-    entity_type: "admin_user",
-    entity_id: null,
-    action: "update_admin_user",
-    changed_fields: ["role", "is_active"],
-  });
-
   return redirect("/admin/users?saved=1", 303);
 };

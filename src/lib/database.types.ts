@@ -361,6 +361,28 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      record_admin_media_upload: {
+        Args: { p_filename: string }
+        Returns: undefined
+      }
+      admin_save_place: {
+        Args: {
+          p_id: number
+          p_payload: Json
+          p_guide: Json
+          p_save_guide: boolean
+          p_intent: string
+        }
+        Returns: string
+      }
+      admin_save_province: {
+        Args: {
+          p_id: number
+          p_payload: Json
+          p_guide: Json
+        }
+        Returns: undefined
+      }
       update_admin_user: {
         Args: {
           p_user_id: string

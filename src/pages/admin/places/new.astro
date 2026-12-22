@@ -11,7 +11,8 @@ const [{ data: provinces, error: provincesError }, mediaAssets] = await Promise.
   getAdminMediaOptions(context.supabase),
 ]);
 const error = Astro.url.searchParams.get("error");
-const errorText = error === "create-failed" ? "We could not create the place. Check the required fields and slug, then try again." : "";
+const errorText = error === "create-failed" ? "We could not create the place. Check the required fields and slug, then try again."
+  : error ? error : "";
 ---
 
 <AdminLayout email={context.user.email ?? ""} displayName={context.admin.display_name} role={context.admin.role}>
@@ -56,7 +57,7 @@ const errorText = error === "create-failed" ? "We could not create the place. Ch
             <div class="row g-3">
               <label class="col-md-6"><span class="form-label ">Listing type</span><select name="listing_type" class="form-select"><option value="attraction">Attraction</option><option value="accommodation">Accommodation</option><option value="restaurant">Restaurant</option></select></label>
               <label class="col-md-6"><span class="form-label ">Category</span><select name="category" class="form-select"><option value="history">History</option><option value="nature">Nature</option><option value="beach">Beach</option><option value="adventure">Adventure</option><option value="culture">Culture</option><option value="food">Food</option></select></label>
-              <label class="col-md-6"><span class="form-label ">Business type</span><input name="business_type" class="form-control" /></label>
+              <label class="col-md-6"><span class="form-label ">Business type</span><select class="form-select" name="business_type"><option value="">Not specified</option><option value="hotel">Hotel</option><option value="guest_house">Guest house</option><option value="restaurant">Restaurant</option><option value="cafe">Cafe</option><option value="other">Other</option></select></label>
             </div>
           </div>
 

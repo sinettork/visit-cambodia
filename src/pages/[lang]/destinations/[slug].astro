@@ -12,25 +12,17 @@ import PlaceCard from "../../../components/PlaceCard.astro";
 import PhotoCredit from "../../../components/PhotoCredit.astro";
 import { destinationPhoto } from "../../../lib/destinationPhotos";
 import FavoriteButton from "../../../components/FavoriteButton.astro";
-import { getAllPlaces, getPlace, getPlaceGuide, type Lang } from "../../../lib/catalog";
+import { getNearbyPlaces, getPlace, getPlaceGuide, type Lang } from "../../../lib/catalog";
 import { nearbyPlaces } from "../../../lib/nearby";
 import { pick, T } from "../../../lib/i18n";
 
-export const prerender = true;
-
-export async function getStaticPaths() {
-  const places = await getAllPlaces();
-  return ["en", "km"].flatMap((lang) =>
-    places.map((place) => ({ params: { lang, slug: place.slug } })),
-  );
-}
-
-const lang = (Astro.params.lang === "en" ? "en" : "km") as Lang;
+if (Astro.params.lang !== "en" && Astro.params.lang !== "km") return Astro.rewrite("/404");
+const lang: Lang = Astro.params.lang;
 const place = Astro.params.slug ? await getPlace(Astro.params.slug) : null;
 
 if (!place) return Astro.redirect("/" + lang + "/explore");
 
-const [guide, related] = await Promise.all([getPlaceGuide(place.id), getAllPlaces()]);
+const [guide, related] = await Promise.all([getPlaceGuide(place.id), getNearbyPlaces(place, 12)]);
 const nearby = nearbyPlaces(place, related.filter(item => !restrictedTemples.has(item.slug)));
 const t = T[lang];
 const km = lang === "km";

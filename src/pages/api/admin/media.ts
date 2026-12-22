@@ -106,13 +106,7 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
     return redirect(`/admin/media?error=${storageMissing ? "storage-unavailable" : "upload-failed"}`, 303);
   }
 
-  await context.supabase.from("admin_audit_log").insert({
-    admin_user_id: context.user.id,
-    entity_type: "media",
-    entity_id: null,
-    action: "upload",
-    changed_fields: ["filename", "mime_type", "size"],
-  });
-
+  const { error: auditError } = await context.supabase.rpc("record_admin_media_upload", { p_filename: filename });
+  if (auditError) console.error("Media upload audit failed", auditError.code);
   return redirect("/admin/media?uploaded=1", 303);
 };

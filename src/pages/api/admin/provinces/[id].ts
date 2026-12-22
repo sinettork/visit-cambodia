@@ -1,8 +1,23 @@
 import type { APIRoute } from "astro";
 import { getAdminContext, isAdminRole } from "../../../../lib/admin";
-import { missingProvincePublishFields, parseSourceUrls } from "../../../../lib/admin-publishing";
+import { missingProvincePublishFields } from "../../../../lib/admin-publishing";
 
 const textField = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
+
+const isHttpUrl = (value: string) => {
+  try {
+    const url = new URL(value);
+    return (url.protocol === "https:" || url.protocol === "http:")
+      && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+};
+const isSafeImageUrl = (value: string) =>
+  (value.startsWith("/") && !value.startsWith("//") && !/[\s\u0000-\u001f]/.test(value))
+  || isHttpUrl(value);
+const urlsFromText = (value: FormDataEntryValue | null) =>
+  String(value ?? "").split(/\r?\n/).map((part) => part.trim()).filter(Boolean);
 
 export const POST: APIRoute = async ({ request, cookies, params, redirect }) => {
   const context = await getAdminContext(request, cookies);
@@ -17,6 +32,7 @@ export const POST: APIRoute = async ({ request, cookies, params, redirect }) => 
   const form = await request.formData();
   const intent = String(form.get("intent") ?? "save");
   if (intent === "publish" && !isAdminRole(context.admin.role)) return redirect("/admin/provinces/" + id + "?error=publish-forbidden", 303);
+  if (!["draft", "publish", "save"].includes(intent)) return redirect("/admin/provinces/" + id + "?error=save-failed", 303);
   const payload = {
     name_en: textField(form, "name_en"),
     name_km: textField(form, "name_km"),
@@ -24,9 +40,12 @@ export const POST: APIRoute = async ({ request, cookies, params, redirect }) => 
     banner_image_alt_en: textField(form, "banner_image_alt_en") || null,
     banner_image_alt_km: textField(form, "banner_image_alt_km") || null,
     banner_image_credit: textField(form, "banner_image_credit") || null,
-    updated_at: new Date().toISOString(),
   };
   if (!payload.name_en || !payload.name_km) return redirect("/admin/provinces/" + id + "?error=names-required", 303);
+
+  const sourceUrls = urlsFromText(form.get("source_urls"));
+  if (payload.banner_image_url && !isSafeImageUrl(payload.banner_image_url)) return redirect("/admin/provinces/" + id + "?error=invalid-image-url", 303);
+  if (sourceUrls.some((url) => !isHttpUrl(url))) return redirect("/admin/provinces/" + id + "?error=invalid-source-url", 303);
 
   let nextStatus = current.publication_status;
   if (intent === "draft") nextStatus = "draft";
@@ -49,8 +68,7 @@ export const POST: APIRoute = async ({ request, cookies, params, redirect }) => 
     stay_guide_km: textField(form, "stay_guide_km"),
     food_guide_en: textField(form, "food_guide_en"),
     food_guide_km: textField(form, "food_guide_km"),
-    source_urls: parseSourceUrls(form.get("source_urls")),
-    updated_at: new Date().toISOString(),
+    source_urls: sourceUrls,
   };
   if (nextStatus === "published") {
     const missing = missingProvincePublishFields({
@@ -61,24 +79,11 @@ export const POST: APIRoute = async ({ request, cookies, params, redirect }) => 
     if (missing.length) return redirect("/admin/provinces/" + id + "?error=publish-requirements&missing=" + encodeURIComponent(missing.join(",")), 303);
   }
 
-  if (nextStatus === "draft") {
-    const { error } = await context.supabase.from("provinces").update({ ...payload, publication_status: nextStatus }).eq("id", id);
-    if (error) return redirect("/admin/provinces/" + id + "?error=save-failed", 303);
-  }
-  const { error: guideError } = await context.supabase.from("province_guides").upsert(guidePayload, { onConflict: "province_id" });
-  if (guideError) return redirect("/admin/provinces/" + id + "?error=save-failed", 303);
-  if (nextStatus !== "draft") {
-    const { error } = await context.supabase.from("provinces").update({ ...payload, publication_status: nextStatus }).eq("id", id);
-    if (error) return redirect("/admin/provinces/" + id + "?error=save-failed", 303);
-  }
-
-  await context.supabase.from("admin_audit_log").insert({
-    admin_user_id: context.user.id,
-    entity_type: "province",
-    entity_id: id,
-    action: intent === "publish" ? "publish" : nextStatus === "draft" ? "save_draft" : "update",
-    changed_fields: Object.keys(payload).concat(["publication_status", "guide"]),
+  const { error } = await context.supabase.rpc("admin_save_province", {
+    p_id: id,
+    p_payload: { ...payload, publication_status: nextStatus },
+    p_guide: guidePayload,
   });
-
+  if (error) return redirect("/admin/provinces/" + id + "?error=save-failed", 303);
   return redirect("/admin/provinces/" + id + "?saved=" + encodeURIComponent(nextStatus), 303);
 };

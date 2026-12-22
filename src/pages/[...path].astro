@@ -1,23 +1,8 @@
 ---
-const path = (Astro.params.path ?? "").replace(/^\/+|\/+$/g, "");
-const query = new URLSearchParams(Astro.url.searchParams);
-const requested = query.get("lang");
-const lang = requested === "en" ? "en" : requested === "km" ? "km" : "km";
-query.delete("lang");
+import { legacyTarget } from "../lib/legacyRoutes";
 
-const legacyRoutes = new Set([
-  "explore","discover","events","food","itineraries","khmer-language-culture","laws","map","plan","saved","tools"
-]);
-const isLegacyRoute =
-  legacyRoutes.has(path) ||
-  path.startsWith("destinations/") ||
-  path.startsWith("regions/") ||
-  path.startsWith("laws/");
-
-if (isLegacyRoute) {
-  const target = "/" + lang + "/" + path + (query.toString() ? "?" + query.toString() : "");
-  return Astro.redirect(target, 301);
-}
+const target = legacyTarget(Astro.url);
+if (target) return Astro.redirect(target, 301);
 
 Astro.response.status = 404;
 return Astro.rewrite("/404");

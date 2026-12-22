@@ -13,7 +13,7 @@
 - The bucket is public for visitor-facing image delivery. Only active admin users can list or upload objects through the authenticated API.
 - Super admins can change linked administrators' roles and active status. A database function enforces super-admin access, prevents self-lockout, serializes changes and prevents removing the last active super admin. Changes are recorded in the audit log.
 
-Apply `supabase/migrations/20261020130000_admin_media_storage.sql`, `supabase/migrations/20261020133000_admin_user_management.sql`, and `supabase/migrations/20261020140000_admin_publishing_media_pipeline.sql` to the Supabase project before deploying these flows. Keep public site image URLs pointed to the returned `admin-media` URL. The application does not delete uploaded objects, which avoids breaking images already used by published content. Existing published places and provinces are not retroactively blocked by the migration; completeness is enforced when records are edited or published.
+Apply all pending migrations through `20261222010000_align_admin_publishing.sql` before deploying these flows. For projects that already have the October 20 publishing pipeline, check for all three October 19 migrations as well. These create the transactional save functions and audit triggers. Keep public site image URLs pointed to the returned `admin-media` URL. The application does not delete uploaded objects, which avoids breaking images already used by published content. Existing published places and provinces remain available. Completeness is enforced when records are edited or published.
 
 ## Remaining production work
 

@@ -61,6 +61,34 @@ const mock = createServer(async (req, res) => {
   }
   if (url.pathname === "/auth/v1/user") return json(res, { id: userId, aud: "authenticated", role: "authenticated", email: "admin@example.test", app_metadata: { provider: "email" }, user_metadata: {}, created_at: now });
   if (url.pathname === "/auth/v1/logout") { res.writeHead(204); return res.end(); }
+  if (url.pathname === "/rest/v1/rpc/record_admin_media_upload" && req.method === "POST") {
+    const { p_filename } = JSON.parse((await readBody(req)).toString());
+    if (!storageFiles.some(file => file.name === p_filename)) return json(res, { message: "Unknown upload" }, 403);
+    tables.admin_audit_log.push({ id: nextIds.admin_audit_log++, entity_type: "media", action: "upload", created_at: new Date().toISOString() });
+    res.writeHead(204); return res.end();
+  }
+  if (["/rest/v1/rpc/admin_save_place", "/rest/v1/rpc/admin_save_province"].includes(url.pathname) && req.method === "POST") {
+    const { p_id, p_payload, p_intent, p_guide, p_save_guide } = JSON.parse((await readBody(req)).toString());
+    const isPlace = url.pathname.endsWith("_place");
+    const record = (isPlace ? tables.places : tables.provinces).find(item => item.id === p_id);
+    if (!record) return json(res, { message: "Not found" }, 404);
+    const status = ({ publish: "published", pause: "paused", draft: "draft" })[p_intent] ?? p_payload.publication_status ?? record.publication_status;
+    Object.assign(record, p_payload, { publication_status: status });
+    if (!isPlace || p_save_guide) {
+      const guides = isPlace ? tables.place_guides : tables.province_guides;
+      const key = isPlace ? "place_id" : "province_id";
+      const guide = guides.find(item => item[key] === p_id);
+      if (guide) Object.assign(guide, p_guide);
+      else guides.push({ ...p_guide, [key]: p_id });
+    }
+    tables.admin_audit_log.push({
+      id: nextIds.admin_audit_log++, entity_type: isPlace ? "place" : "province",
+      entity_id: p_id, action: status === "published" ? "publish" : "update",
+      changed_fields: Object.keys(p_payload), created_at: new Date().toISOString(),
+    });
+    if (isPlace) return json(res, status);
+    res.writeHead(204); return res.end();
+  }
   if (url.pathname === "/rest/v1/rpc/update_admin_user" && req.method === "POST") {
     const body = JSON.parse((await readBody(req)).toString() || "{}");
     const target = tables.admin_users.find((u) => u.user_id === body.p_user_id);

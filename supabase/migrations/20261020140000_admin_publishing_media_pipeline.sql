@@ -83,6 +83,7 @@ create policy "admins can update place drafts"
   for update to authenticated
   using ((select private.is_editor_or_admin()))
   with check ((select private.is_editor_or_admin()) and (publication_status = 'draft' or (select private.is_admin())));
+drop policy if exists "admins can delete places" on public.places;
 create policy "admins can delete places"
   on public.places
   for delete to authenticated

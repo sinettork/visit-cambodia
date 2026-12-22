@@ -12,13 +12,18 @@ const status = ["draft", "published", "paused"].includes(url.searchParams.get("s
 const attention = ["missing-image", "missing-coordinates"].includes(url.searchParams.get("attention") ?? "")
   ? url.searchParams.get("attention")!
   : "";
-const q = url.searchParams.get("q")?.trim() ?? "";
+const q = (url.searchParams.get("q") ?? "")
+  .normalize("NFC")
+  .replace(/[^\p{L}\p{M}\p{N}\s'-]/gu, " ")
+  .replace(/\s+/g, " ")
+  .trim()
+  .slice(0, 100);
 const provinceId = Number(url.searchParams.get("province") ?? 0);
 const type = ["attraction", "accommodation", "restaurant"].includes(url.searchParams.get("type") ?? "")
   ? url.searchParams.get("type")!
   : "";
 const pageSize = 50;
-const requestedPage = Math.max(1, Number.parseInt(url.searchParams.get("page") ?? "1", 10) || 1);
+const page = Math.max(1, Number.parseInt(url.searchParams.get("page") ?? "1", 10) || 1);
 
 const [{ data: provinces, error: provincesError }, placesResult] = await Promise.all([
   context.supabase.from("provinces").select("id,name_en,name_km").order("name_en"),
@@ -28,7 +33,7 @@ const [{ data: provinces, error: provincesError }, placesResult] = await Promise
       .select("id,slug,name_en,name_km,listing_type,publication_status,views,province_id,image_url,image_alt_en,image_alt_km,updated_at,province:provinces!places_province_id_fkey(slug,name_en)", { count: "exact" })
       .order("updated_at", { ascending: false, nullsFirst: false })
       .order("views", { ascending: false })
-      .range((requestedPage - 1) * pageSize, requestedPage * pageSize - 1);
+      .range((page - 1) * pageSize, page * pageSize - 1);
 
     if (status) query = query.eq("publication_status", status);
     if (attention === "missing-image") query = query.or("image_url.is.null,image_url.eq.,image_alt_en.is.null,image_alt_en.eq.,image_alt_km.is.null,image_alt_km.eq.");
@@ -45,7 +50,7 @@ const places = placesResult.data ?? [];
 const total = placesResult.count ?? places.length;
 const loadError = placesResult.error || provincesError;
 const totalPages = Math.max(1, Math.ceil(total / pageSize));
-if (requestedPage > totalPages) {
+if (page > totalPages) {
   const correctedUrl = new URL(url);
   correctedUrl.searchParams.set("page", String(totalPages));
   return Astro.redirect(correctedUrl.pathname + correctedUrl.search, 302);
@@ -62,8 +67,8 @@ const pageHref = (page: number) => {
   const queryString = params.toString();
   return "/admin/places" + (queryString ? "?" + queryString : "");
 };
-const firstRecord = total === 0 ? 0 : (requestedPage - 1) * pageSize + 1;
-const lastRecord = Math.min(requestedPage * pageSize, total);
+const firstRecord = total === 0 ? 0 : (page - 1) * pageSize + 1;
+const lastRecord = Math.min(page * pageSize, total);
 const hasFilters = Boolean(status || attention || q || provinceId || type);
 ---
 
@@ -130,7 +135,7 @@ const hasFilters = Boolean(status || attention || q || provinceId || type);
           <h2>Catalogue</h2>
           <p class="mb-0">Showing {firstRecord}-{lastRecord} of {total}</p>
         </div>
-        <span class="col-auto text-body-secondary small">Page {requestedPage} of {totalPages}</span>
+        <span class="col-auto text-body-secondary small">Page {page} of {totalPages}</span>
       </div>
 
       {!loadError && <div class="table-responsive admin-places-table-wrap">
@@ -169,10 +174,10 @@ const hasFilters = Boolean(status || attention || q || provinceId || type);
       </div>}
 
       {!loadError && places.length === 0 && <p class="alert alert-light">{hasFilters ? "No places match the current filters. " : "No places have been added yet. "}{hasFilters ? <a href="/admin/places">Clear filters</a> : <a href="/admin/places/new">Add a place</a>}</p>}
-      {totalPages > 1 && <nav class="mt-3" aria-label="Places pages">
+      {totalPages > 1 && <nav class="admin-pagination mt-3" aria-label="Places pages">
         <ul class="pagination justify-content-end mb-0">
-          <li class={"page-item" + (requestedPage === 1 ? " disabled" : "")}><a class="page-link" href={pageHref(Math.max(1, requestedPage - 1))} aria-label="Previous page" aria-disabled={requestedPage === 1 ? "true" : undefined}>Previous</a></li>
-          <li class={"page-item" + (requestedPage === totalPages ? " disabled" : "")}><a class="page-link" href={pageHref(Math.min(totalPages, requestedPage + 1))} aria-label="Next page" aria-disabled={requestedPage === totalPages ? "true" : undefined}>Next</a></li>
+          <li class={"page-item" + (page === 1 ? " disabled" : "")}><a class="page-link" href={pageHref(Math.max(1, page - 1))} aria-label="Previous page" aria-disabled={page === 1 ? "true" : undefined}>Previous</a></li>
+          <li class={"page-item" + (page === totalPages ? " disabled" : "")}><a class="page-link" href={pageHref(Math.min(totalPages, page + 1))} aria-label="Next page" aria-disabled={page === totalPages ? "true" : undefined}>Next</a></li>
         </ul>
       </nav>}
     </section>

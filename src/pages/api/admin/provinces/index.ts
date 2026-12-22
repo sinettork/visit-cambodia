@@ -35,13 +35,5 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
     .single();
   if (error || !province) return redirect("/admin/provinces/new?error=create-failed", 303);
 
-  await context.supabase.from("admin_audit_log").insert({
-    admin_user_id: context.user.id,
-    entity_type: "province",
-    entity_id: province.id,
-    action: "create",
-    changed_fields: ["name_en", "name_km", "slug", "banner_image_url", "publication_status"],
-  });
-
   return redirect("/admin/provinces/" + province.id + "?created=1", 303);
 };
