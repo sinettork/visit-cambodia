@@ -9,7 +9,12 @@ if (user) return Astro.redirect("/admin");
 const error = Astro.url.searchParams.get("error");
 ---
 <html lang="en">
-<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width" /><title>Admin sign in | {siteName}</title></head>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex" />
+  <meta name="viewport" content="width=device-width" />
+  <title>Admin sign in | {siteName}</title>
+</head>
 <body class="admin-login-page bg-body-tertiary">
   <main class="container min-vh-100 d-flex align-items-center py-5">
     <section class="col-md-6 col-lg-4 mx-auto">

@@ -8,3 +8,4 @@ export const publicSections = [
 ] as const;
 export const travelLawSlugs = ["road-traffic", "tourism-law", "ministry-instruments"] as const;
 export const explorePageSize = 12;
+export const regionCardLimit = 6;

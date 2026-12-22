@@ -3,6 +3,9 @@ import { siteName, siteOrigin } from "../src/lib/site.ts";
 const base = process.env.BASE_URL || "http://127.0.0.1:4321";
 const routes = [
   "/",
+  "/robots.txt",
+  "/sitemap.xml",
+  "/admin/login",
   "/en",
   "/km",
   "/en/explore",
@@ -28,6 +31,7 @@ const routes = [
 
 function checkPublicUI(route, html) {
   const problems = [];
+  if (!html.includes('name="robots" content="index,follow"')) problems.push("public indexing disabled");
   if ((html.match(/<h1\b/g) ?? []).length !== 1) problems.push("expected one page heading");
   const title = html.match(/<title>(.*?)<\/title>/)?.[1];
   const wordmark = html.match(/<a\b[^>]*class="wordmark"[^>]*>(.*?)<\/a>/s)?.[1].replace(/<[^>]+>/g, "").trim();
@@ -83,6 +87,21 @@ for (const route of routes) {
   const response = await fetch(new URL(route, base), { redirect: "manual" });
   const location = response.headers.get("location") ?? "";
   let ok = response.status >= 200 && response.status < 400;
+  if (route === "/robots.txt") {
+    const rules = (await response.text()).split(/\r?\n/);
+    ok = response.status === 200 && rules.includes("Disallow: /api/") &&
+      rules.includes("Allow: /") && rules.includes("Sitemap: " + siteOrigin + "/sitemap.xml") &&
+      !rules.some(rule => /^Disallow: \/(?:admin|$)/.test(rule));
+  }
+  if (route === "/sitemap.xml") {
+    const xml = await response.text();
+    const dates = Array.from(xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g), match => Date.parse(match[1]));
+    ok = response.status === 200 && dates.length > 0 && dates.every(time => time <= Date.now()) &&
+      !/<loc>[^<]*\/(?:admin|api)\b/.test(xml);
+  }
+  if (route === "/admin/login") {
+    ok = response.status === 200 && (await response.text()).includes('name="robots" content="noindex"');
+  }
   if (route.endsWith("?lang=en")) {
     ok = response.status === 301 && new URL(location, base).pathname === "/en" + route.split("?")[0];
   }

@@ -13,6 +13,7 @@ import { destinationPhoto } from "../../../lib/destinationPhotos";
 import { responsivePhoto } from "../../../lib/responsivePhoto";
 import { getProvinceGuide, type Lang, type PlaceListing } from "../../../lib/catalog";
 import { pick, T } from "../../../lib/i18n";
+import { regionCardLimit } from "../../../lib/site";
 
 if (Astro.params.lang !== "en" && Astro.params.lang !== "km") return Astro.rewrite("/404");
 const lang: Lang = Astro.params.lang;
@@ -137,8 +138,8 @@ const directory = "/" + lang + "/explore?province=" + slug;
   {groups.map(group => group.places.length > 0 && (
     <section class="guide-block" id={group.id}>
       <SectionTitle data-reveal>{group.title}</SectionTitle>
-      <DestinationGrid places={group.places.slice(0, 6)} lang={lang} />
-      {group.places.length > 6 && (
+      <DestinationGrid places={group.places.slice(0, regionCardLimit)} lang={lang} />
+      {group.places.length > regionCardLimit && (
         <div class="guide-more" data-reveal>
           <ActionLink href={directory + "&type=" + group.id.replace("region-", "")}>{km ? "មើលទាំងអស់" : "View all"}</ActionLink>
         </div>

@@ -1,26 +1,57 @@
-import { explorePageSize, publicSections, siteOrigin, travelLawSlugs } from "./site.ts";
+import { pageRevisions } from "../data/page-revisions.ts";
+import { explorePageSize, publicSections, regionCardLimit, siteOrigin, travelLawSlugs } from "./site.ts";
 
 const languages = ["en", "km"] as const;
 
-export function buildSitemap(provinces: string[], places: string[]) {
-  const paths = new Set(["", ...publicSections.map(section => "/" + section)]);
-  for (const slug of travelLawSlugs) paths.add("/laws/" + slug);
-  for (const slug of provinces) paths.add("/regions/" + encodeURIComponent(slug));
-  for (const slug of places) paths.add("/destinations/" + encodeURIComponent(slug));
+type SitemapRecord = {
+  slug: string;
+  updated_at: string;
+  guide: { updated_at: string } | null;
+};
 
-  // Only the unfiltered directory has stable, numbered pages.
-  for (let page = 2; page <= Math.ceil(places.length / explorePageSize); page++) {
-    paths.add("/explore?page=" + page);
+type SitemapPlace = SitemapRecord & { listing_type: string; province: { slug: string } };
+
+export function buildSitemap(provinces: SitemapRecord[], places: SitemapPlace[]) {
+  const paths = new Map<string, number | undefined>();
+  const now = Date.now();
+  function add(path: string, ...dates: (string | undefined)[]) {
+    let latest = paths.get(path);
+    for (const date of dates) {
+      if (!date) continue;
+      const time = Date.parse(date);
+      if (Number.isFinite(time) && time <= now && (latest === undefined || time > latest)) latest = time;
+    }
+    paths.set(path, latest);
+  }
+
+  const sections = ["", ...publicSections.map(slug => "/" + slug), ...travelLawSlugs.map(slug => "/laws/" + slug)];
+  for (const path of sections) add(path, pageRevisions[path]);
+  for (const province of provinces) {
+    add("/regions/" + encodeURIComponent(province.slug), province.updated_at, province.guide?.updated_at);
+  }
+  const regionCounts = new Map<string, number>();
+  for (const [index, place] of places.entries()) {
+    add("/destinations/" + encodeURIComponent(place.slug), place.updated_at, place.guide?.updated_at);
+
+    // Region and directory cards display the place record, not its full guide.
+    const region = "/regions/" + encodeURIComponent(place.province.slug);
+    const group = region + "/" + place.listing_type;
+    const count = (regionCounts.get(group) ?? 0) + 1;
+    regionCounts.set(group, count);
+    if (paths.has(region) && count <= regionCardLimit) add(region, place.updated_at);
+    const page = Math.floor(index / explorePageSize) + 1;
+    add(page === 1 ? "/explore" : "/explore?page=" + page, place.updated_at);
   }
 
   const entries: string[] = [];
-  for (const path of paths) {
+  for (const [path, updated] of paths) {
+    const lastmod = updated === undefined ? "" : `\n    <lastmod>${new Date(updated).toISOString()}</lastmod>`;
     const urls = languages.map(lang => siteOrigin + "/" + lang + path);
     const alternates = languages.map((lang, i) =>
       `    <xhtml:link rel="alternate" hreflang="${lang}" href="${urls[i]}" />`
     ).join("\n");
     for (const url of urls) {
-      entries.push(`  <url>\n    <loc>${url}</loc>\n${alternates}\n  </url>`);
+      entries.push(`  <url>\n    <loc>${url}</loc>${lastmod}\n${alternates}\n  </url>`);
     }
   }
   return `<?xml version="1.0" encoding="UTF-8"?>

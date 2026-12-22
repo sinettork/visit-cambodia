@@ -126,7 +126,8 @@ export async function getPlaces(filters: {
     .from("places")
     .select(listingSelect, { count: "exact" })
     .eq("publication_status", "published")
-    .order("views", { ascending: false });
+    // Use the sitemap's tie-breaker so equally viewed places stay on the same page.
+    .order("views", { ascending: false }).order("slug");
 
   if (filters.province) query = query.eq("province.slug", filters.province);
   if (filters.category) query = query.eq("category", filters.category);
@@ -212,6 +213,7 @@ export async function getProvinceGuide(slug: string) {
     .eq("slug", slug)
     .eq("places.publication_status", "published")
     .order("views", { referencedTable: "places", ascending: false })
+    .order("slug", { referencedTable: "places" })
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;

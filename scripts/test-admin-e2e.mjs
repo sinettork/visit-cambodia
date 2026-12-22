@@ -176,10 +176,12 @@ try {
   await record("login and dashboard", async () => {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await page.goto(`${origin}/admin/login`);
+    assert.equal(await page.locator('head meta[name="robots"]').getAttribute("content"), "noindex");
     await page.getByLabel("Email").fill("admin@example.test");
     await page.getByLabel("Password").fill("test-password");
     await page.getByRole("button", { name: "Sign in" }).click();
     await page.waitForURL(`${origin}/admin`);
+    assert.equal(await page.locator('head meta[name="robots"]').getAttribute("content"), "noindex");
     await assertNoHorizontalOverflow(page, "desktop dashboard");
     assert.match(await page.locator("body").innerText(), /Dashboard/);
     await page.close();

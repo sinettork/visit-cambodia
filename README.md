@@ -39,6 +39,12 @@ Public routes use /en/... and /km/....
 
 Admin uses /admin with Supabase Auth and role-based access through PostgreSQL RLS.
 
+## Search indexing
+
+`/robots.txt` points to `/sitemap.xml` and excludes `/api/` from crawling. Keep admin URLs crawlable so search engines can read `noindex`. Admin authentication still controls access.
+
+The sitemap uses published Supabase record and guide edits for destination and province pages. Directory dates reflect the listings on each page. When a source-authored page changes substantially, update its entry in `src/data/page-revisions.ts` with the actual content revision time. Omit an unknown date. Rebuilds and styling changes alone do not change these dates.
+
 ## Supabase
 
 The app reads the project URL and publishable key from the environment. When changing projects, verify the catalogue in the destination before switching hosted builds. Rebuild to refresh prerendered pages.
