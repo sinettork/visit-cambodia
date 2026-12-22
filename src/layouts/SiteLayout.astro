@@ -31,6 +31,7 @@ const otherLang = km ? "en" : "km";
 const savedCurrent = path === "/saved" ? "page" : undefined;
 const pageTitle = !title ? siteName : variant === "home" ? siteName + " | " + title : title + " | " + siteName;
 const pageDescription = description ?? t.homeIntro;
+const adsenseClient = "ca-pub-9477131159871183";
 const publicUrl = (locale: Lang) => {
   const url = new URL(langHref(locale), Astro.site);
   if (path === "/explore") {
@@ -109,6 +110,17 @@ const footer = [
     <meta name="description" content={pageDescription} />
     <meta name="application-name" content={siteName} />
     <meta name="google-site-verification" content="nFbXWacGDZLG5s6yHype5xoBhhrhK0oUe1LWv4r9mcw" />
+    {import.meta.env.PROD && variant !== "error" && (
+      <>
+        <meta name="google-adsense-account" content={adsenseClient} />
+        <script
+          is:inline
+          async
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClient}`}
+          crossorigin="anonymous"
+        ></script>
+      </>
+    )}
     <meta name="robots" content={variant === "error" ? "noindex" : "index,follow"} />
     <meta name="theme-color" content="#ffffff" />
     <title>{pageTitle}</title>
