@@ -46,8 +46,10 @@ function checkPublicUI(route, html) {
   if (route.endsWith("/travel-budget") && !html.includes('id="budget-results"')) problems.push("missing budget calculator");
   if (route.endsWith("/tools")) {
     if (!html.includes('id="riel-banknotes"') || !html.includes('id="banknote-viewer"')) problems.push("missing banknote viewer");
+    const gallery = html.match(/<details[^>]*id="riel-banknotes"[\s\S]*?<\/details>/)?.[0]?.replaceAll("&amp;", "&") ?? "";
+    if (/<(?:iframe|a)\b/.test(gallery)) problems.push("banknote gallery should stay on CamboQuest");
     for (const note of rielBanknotes) {
-      if (!html.includes('href="' + note.href + '"') || !html.includes('datetime="' + note.issued + '"')) {
+      if (!gallery.includes('src="' + note.front + '"') || !gallery.includes('data-back="' + note.back + '"') || !gallery.includes('datetime="' + note.issued + '"')) {
         problems.push("missing NBC issue " + note.value);
       }
     }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readAmount } from "../src/lib/currency.ts";
-import { banknoteGallery, rielBanknotes } from "../src/data/riel-banknotes.ts";
+import { rielBanknotes } from "../src/data/riel-banknotes.ts";
 import { matchProvince } from "../src/lib/search.ts";
 import { nearbyPlaces } from "../src/lib/nearby.ts";
 import { readTripList, writeTripList } from "../src/lib/tripStorage.ts";
@@ -9,16 +9,22 @@ import { GET } from "../src/pages/api/exchange-rate.ts";
 import { verifiedHours } from "../src/data/visit-notes.ts";
 import { placeHighlight, regionalDishes, traditionalArts } from "../src/data/cambodia-guides.ts";
 
-test("riel guide links each denomination to its latest NBC issue, including the 2026 pair", () => {
+test("riel gallery pairs distinct front and back previews with each denomination", () => {
   assert.deepEqual(rielBanknotes.map(note => note.value), [
     50, 100, 200, 500, 1000, 2000, 5000, 10000, 15000, 20000, 30000, 50000, 100000, 200000,
   ]);
   assert.deepEqual(rielBanknotes.filter(note => note.issued === "2026-09-25").map(note => note.value), [50000, 100000]);
+  const previews = new Set();
   for (const note of rielBanknotes) {
     assert.equal(new Date(note.issued).toISOString().slice(0, 10), note.issued);
-    assert.equal(note.href, banknoteGallery + "/" + note.value + "-" + note.issued.slice(0, 4));
-    assert.match(note.en, /[a-z]/i);
-    assert.match(note.km, /\p{Script=Khmer}/u);
+    for (const side of ["front", "back"]) {
+      const src = note[side];
+      assert.ok(src.startsWith("/images/riel/") || src.startsWith("https://nbc.gov.kh/_next/image?"));
+      assert.ok(!previews.has(src));
+      previews.add(src);
+      assert.match(note.en[side], /[a-z]/i);
+      assert.match(note.km[side], /\p{Script=Khmer}/u);
+    }
   }
 });
 

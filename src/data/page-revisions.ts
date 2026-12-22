@@ -23,5 +23,5 @@ export const pageRevisions: Readonly<Partial<Record<string, string>>> = {
   "/map": travelRevision,
   "/plan": travelRevision,
   "/saved": guideRevision,
-  "/tools": "2026-12-22T09:46:54Z", // NBC banknote gallery and issue dates
+  "/tools": "2026-12-22T09:59:19Z", // Bilingual banknote gallery and issue dates
 };

@@ -1,6 +1,7 @@
 ---
 import type { Lang } from "../lib/i18n";
-import { banknoteGallery, rielBanknotes } from "../data/riel-banknotes";
+import { rielBanknotes } from "../data/riel-banknotes";
+import Button from "./ui/Button.astro";
 import Topic from "./ui/Topic.astro";
 
 interface Props { lang: Lang }
@@ -10,95 +11,99 @@ const date = new Intl.DateTimeFormat(km ? "km-KH-u-nu-khmr" : "en-GB", {
   day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
 });
 const digits = new Intl.NumberFormat("km-KH-u-nu-khmr", { useGrouping: false });
-const latest = rielBanknotes.reduce((a, b) => b.issued > a.issued ? b : a);
-const amount = (value: number) => value.toLocaleString("en-US") + " ៛";
-const bank = km ? "ធនាគារជាតិនៃកម្ពុជា" : "National Bank of Cambodia";
+const latest = rielBanknotes.reduce((a, b) => b.issued > a ? b.issued : a, "");
+const sides = { front: km ? "ផ្ទៃខាងមុខ" : "Front", back: km ? "ផ្ទៃខាងខ្នង" : "Back" };
+const unavailable = km ? "មិនអាចបង្ហាញរូបភាពបានទេ" : "Image unavailable";
 ---
 <Topic id="riel-banknotes" label={km ? "ស្គាល់ក្រដាសប្រាក់រៀល" : "Riel banknotes"}>
   <p>{km
-    ? "ជ្រើសរើសតម្លៃក្រដាសប្រាក់ ដើម្បីមើលគំរូដែលបានចេញផ្សាយចុងក្រោយ។ ក្រដាសប្រាក់គំរូចាស់នៅតែចរាចរ។"
-    : "Choose a value to see the latest design. Older designs are still in circulation."}</p>
-  <div class="banknote-browser">
-    <div>
-      <label class="banknote-picker" hidden>
-        {km ? "តម្លៃក្រដាសប្រាក់" : "Banknote value"}
-        <select aria-controls="banknote-details banknote-viewer">
-          {rielBanknotes.map(note => (
-            <option value={note.value} selected={note === latest}>
-              {amount(note.value)} · {digits.format(note.value)} រៀល
-            </option>
-          ))}
-        </select>
-      </label>
-      <div id="banknote-details" aria-live="polite">
-        {rielBanknotes.map(note => (
-          <div class="banknote-info" data-note={note.value}>
-            <strong>{amount(note.value)}</strong>
-            <div class="banknote-issued">
-              {km ? "កាលបរិច្ឆេទចេញផ្សាយ" : "Issued"} <time datetime={note.issued}>{date.format(new Date(note.issued))}</time>
-            </div>
-            <p><b>{km ? "ផ្ទៃខាងខ្នង" : "On the back"}</b> {note[lang]}</p>
-            <a href={note.href} target="_blank" rel="noopener noreferrer">
-              {km ? "មើលលើគេហទំព័រធនាគារជាតិ" : "Open on the NBC website"}
-              <span class="sr-only">{amount(note.value)}</span> <span aria-hidden="true">↗</span>
-            </a>
-          </div>
+    ? "ចុចលើក្រដាសប្រាក់ ដើម្បីមើលផ្ទៃខាងមុខ និងផ្ទៃខាងខ្នង។ ក្រដាសប្រាក់គំរូចាស់នៅតែចរាចរ។"
+    : "Select a banknote to see both sides. Older designs are still in circulation."}</p>
+  {[true, false].map(recent => (
+    <section class="banknote-group">
+      <h3>{recent ? (km ? "ក្រដាសប្រាក់ចេញថ្មី" : "Latest issues") : (km ? "ក្រដាសប្រាក់ផ្សេងទៀត" : "Other denominations")}</h3>
+      <div class:list={["banknote-grid", { "banknote-latest": recent }]}>
+        {rielBanknotes.filter(note => (note.issued === latest) === recent).map(note => (
+          <button type="button" class="banknote" aria-haspopup="dialog" data-back={note.back}
+            data-front-caption={note[lang].front} data-back-caption={note[lang].back}>
+            <span class="banknote-photo">
+              <img src={note.front} alt="" loading="lazy" decoding="async" width="640" height="320" />
+              <span hidden>{unavailable}</span>
+            </span>
+            <strong>{note.value.toLocaleString("en-US")} ៛</strong>
+            <span lang="km">{digits.format(note.value)} រៀល</span>
+            <time datetime={note.issued}><span class="sr-only">{km ? "ចេញផ្សាយនៅ" : "Issued"}</span> {date.format(new Date(note.issued))}</time>
+          </button>
         ))}
       </div>
+    </section>
+  ))}
+  <p class="guide-note">{km ? "ប្រភពរូបភាព និងកាលបរិច្ឆេទចេញផ្សាយពីធនាគារជាតិនៃកម្ពុជា។" : "Images and issue dates from the National Bank of Cambodia."}</p>
+
+  <dialog id="banknote-viewer" aria-labelledby="banknote-value">
+    <div class="banknote-heading">
+      <h3 id="banknote-value"></h3>
+      <form method="dialog"><Button variant="quiet" type="submit">{km ? "បិទ" : "Close"}</Button></form>
     </div>
-    <div id="banknote-viewer" hidden>
-      <div class="banknote-page"></div>
-      <template>
-        <iframe title={bank} referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin"></iframe>
-      </template>
-      <p class="guide-note">{km
-        ? "ចុចព្រួញក្រោមរូបក្រដាសប្រាក់ ដើម្បីមើលផ្ទៃខាងមុខ និងផ្ទៃខាងខ្នង។"
-        : "Use the arrows below the banknote to see both sides."}</p>
+    <div class="banknote-sides" role="group" aria-label={km ? "ផ្ទៃក្រដាសប្រាក់" : "Banknote side"}>
+      {Object.entries(sides).map(([key, label]) => <Button variant="preset" data-side={key} aria-pressed="false">{label}</Button>)}
     </div>
-  </div>
-  <p class="guide-note">
-    <a href={banknoteGallery} target="_blank" rel="noopener noreferrer">
-      {km ? "មើលគ្រប់គំរូនៅធនាគារជាតិនៃកម្ពុជា" : "All designs at the National Bank of Cambodia"} <span aria-hidden="true">↗</span>
-    </a>
-  </p>
+    <div class="banknote-photo" aria-live="polite">
+      <img alt="" width="640" height="320" />
+      <span hidden>{unavailable}</span>
+    </div>
+    <p class="banknote-description" aria-live="polite"></p>
+  </dialog>
 </Topic>
 
 <script>
   const topic = document.querySelector<HTMLDetailsElement>("#riel-banknotes")!;
-  const picker = topic.querySelector<HTMLLabelElement>(".banknote-picker")!;
-  const select = picker.querySelector("select")!;
-  const entries = topic.querySelectorAll<HTMLElement>("[data-note]");
-  const viewer = topic.querySelector<HTMLElement>("#banknote-viewer")!;
-  const page = viewer.querySelector<HTMLElement>(".banknote-page")!;
-  const template = viewer.querySelector("template")!;
+  const viewer = topic.querySelector<HTMLDialogElement>("#banknote-viewer")!;
+  const heading = viewer.querySelector("h3")!;
+  const description = viewer.querySelector("p")!;
+  const sides = viewer.querySelectorAll<HTMLButtonElement>("[data-side]");
+  const photo = viewer.querySelector("img")!;
+  let selected: HTMLButtonElement;
 
-  // Keep the original NBC page, including its own front/back controls.
-  // No requests to NBC until the visitor opens this section.
-  function showBanknote() {
-    if (!topic.open) return;
-    const selected = select.selectedOptions[0];
-    for (const entry of entries) {
-      entry.hidden = entry.dataset.note !== selected.value;
-      if (entry.hidden) continue;
-      const href = entry.querySelector("a")!.href;
-      if (page.querySelector("iframe")?.src === href) continue;
-      // A fresh frame keeps prior notes out of the visitor's Back history.
-      const frame = template.content.querySelector("iframe")!.cloneNode(false) as HTMLIFrameElement;
-      frame.title += " · " + selected.text;
-      frame.src = href;
-      page.replaceChildren(frame);
+  function showSide(side: string) {
+    for (const button of sides) {
+      const active = button.dataset.side === side;
+      button.setAttribute("aria-pressed", String(active));
+      if (active) photo.alt = heading.textContent + " · " + button.textContent;
     }
-    picker.hidden = false;
-    viewer.hidden = false;
+    const back = side === "back";
+    description.textContent = back ? selected.dataset.backCaption! : selected.dataset.frontCaption!;
+    photo.src = back ? selected.dataset.back! : selected.querySelector("img")!.src;
   }
+
+  for (const image of topic.querySelectorAll("img")) {
+    const fallback = image.nextElementSibling as HTMLElement;
+    const update = () => {
+      image.hidden = image.complete && !!image.src && !image.naturalWidth;
+      fallback.hidden = !image.hidden;
+    };
+    image.addEventListener("error", update);
+    image.addEventListener("load", update);
+    update();
+  }
+  for (const button of topic.querySelectorAll<HTMLButtonElement>(".banknote")) {
+    button.addEventListener("click", () => {
+      selected = button;
+      heading.textContent = button.querySelector("strong")!.textContent + " · " + button.querySelector("time")!.textContent;
+      showSide("front");
+      viewer.showModal();
+    });
+  }
+  for (const button of sides) button.addEventListener("click", () => showSide(button.dataset.side!));
+  viewer.addEventListener("click", event => {
+    if (event.target !== viewer) return;
+    const bounds = viewer.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) viewer.close();
+  });
 
   function openFromLink() {
     if (location.hash === "#riel-banknotes") topic.open = true;
   }
-
-  topic.addEventListener("toggle", showBanknote);
-  select.addEventListener("change", showBanknote);
   window.addEventListener("hashchange", openFromLink);
   openFromLink();
-  showBanknote();
 </script>

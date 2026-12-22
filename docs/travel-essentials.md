@@ -36,9 +36,11 @@ The directory already provides destination search, a map, itineraries, saved pla
 
 On 22 December 2026 we checked the [National Bank of Cambodia gallery](https://nbc.gov.kh/about/currency-gallery/banknotes-in-circulation) and the individual pages for the latest 14 denominations. The latest issues are [50,000 riel](https://nbc.gov.kh/about/currency-gallery/banknotes-in-circulation/50000-2026) and [100,000 riel](https://nbc.gov.kh/about/currency-gallery/banknotes-in-circulation/100000-2026). The [25 September 2026 announcement](https://akp.gov.kh/index.php/post/detail/382173) confirms that earlier designs continue to circulate.
 
-`RielBanknotes.astro` opens the selected NBC page in one frame on demand. Each entry also links to the bank's own page. Without JavaScript, the dates, descriptions and direct links remain available. The component uses no local scans. See [Article 48 of the National Bank of Cambodia law](https://cdc.gov.kh/wp-content/uploads/2022/04/LAW-ON-THE-ORGANIZATION-AND-CONDUCT-OF-THE-NATIONAL-BANK-OF-CAMBODIA_FULL-TEXT_960126-.pdf#page=13) before considering local reproduction.
+`RielBanknotes.astro` displays the 640-pixel previews hosted by NBC. No bank page or navigation links appear in the gallery. The front is lazy-loaded, and the reverse loads when selected. These are temporary external dependencies. Inspect the front and reverse on the NBC page for each denomination and recheck them when NBC changes its site.
 
-When updating `src/data/riel-banknotes.ts`, check the issue date (បោះផ្សាយ) shown for both sides in the gallery. The year printed on the note and the date of the last page update can be different. Verify the new NBC link and update the Tools revision for both languages.
+For permanent photography, replace the `front` and `back` entries in `src/data/riel-banknotes.ts` with paths under `/images/riel/`. Document the source and permissions. NBC approval for online reproduction has not been confirmed. See [Article 48](https://cdc.gov.kh/wp-content/uploads/2022/04/LAW-ON-THE-ORGANIZATION-AND-CONDUCT-OF-THE-NATIONAL-BANK-OF-CAMBODIA_FULL-TEXT_960126-.pdf#page=13).
+
+When updating `src/data/riel-banknotes.ts`, check the issue date (បោះផ្សាយ) shown for both sides in the gallery. The year printed on the note and the date of the last page update can be different. Verify both images and update the Tools revision for both languages.
 
 ## Cambodian food, culture and places
 
