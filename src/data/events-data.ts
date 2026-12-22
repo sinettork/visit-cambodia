@@ -124,7 +124,7 @@ export const sampleEvents: FestivalEvent[] = [
     summary_km: "ព្រឹត្តិការណ៍ទេសចរណ៍ និងកីឡាប្រចាំឆ្នាំ ដើម្បីលើកកម្ពស់តំបន់ឆ្នេរសមុទ្រកម្ពុជាដែលជាសមាជិកក្លឹបឆ្នេរសមុទ្រដែលស្អាតបំផុតនៅលើពិភពលោក។",
     summary_en: "Annual coastal tourism festival featuring marine sports, seafood exhibitions, live concerts, and beach fireworks.",
     highlights_km: [
-      "ការប្រកួត���ីឡាលើទឹក និងការរត់ម៉ារ៉ាតុងតាមមាត់ឆ្នេរ",
+      "ការប្រកួតកីឡាលើទឹក និងការរត់ម៉ារ៉ាតុងតាមមាត់ឆ្នេរ",
       "ពិព័រណ៍ម្ហូបអាហារសមុទ្រស្រស់ៗ និងផលិតផលកសិទេសចរណ៍",
       "ការសម្តែងសិល្បៈវប្បធម៌ និងការប្រគំតន្ត្រីមាត់ឆ្នេរ",
     ],
@@ -153,7 +153,7 @@ export const sampleEvents: FestivalEvent[] = [
     summary_en: "Eco-tourism celebration highlighting the ecological value of Cambodia's waterways, local freshwater gastronomy, and river heritage.",
     highlights_km: [
       "ពិព័រណ៍ផលិតផលក្នុងស្រុក និងម្ហូបត្រីទន្លេធម្មជាតិ",
-      "ការប្រណាំងទូក និងការហែលទឹកកម្សាន���ត",
+      "ការប្រណាំងទូក និងការហែលទឹកកម្សាន្ត",
       "ការសម្តែងរបាំប្រពៃណី និងភ្លេងប្រគំ",
     ],
     highlights_en: [

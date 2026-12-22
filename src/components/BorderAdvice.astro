@@ -1,0 +1,27 @@
+---
+import { borderProvinces, restrictedTemples, reviewed, reviewLabel, sources } from "../data/travel-essentials";
+import type { Lang } from "../lib/i18n";
+
+interface Props { lang: Lang; province?: string; place?: string }
+const { lang, province, place } = Astro.props;
+const km = lang === "km";
+const temple = place && restrictedTemples.has(place);
+const show = temple || (province && borderProvinces.has(province));
+---
+{show && (
+  <aside class="border-advice">
+    {temple ? (
+      <>
+        <strong>{km ? "ការចូលទស្សនាត្រូវបានកម្រិត" : "Access restricted"}</strong>
+        {km ? " ការណែនាំរបស់ចក្រភពអង់គ្លេសរាយការណ៍ថាប្រាសាទនេះបិទ នៅពេលពិនិត្យថ្ងៃទី " : " UK travel advice listed this temple as closed when checked on "}
+        <time datetime={reviewed}>{reviewLabel(lang)}</time>{km ? "។" : "."}
+      </>
+    ) : (km ? "បើធ្វើដំណើរជិតព្រំដែនកម្ពុជា–ថៃ សូមពិនិត្យការរឹតបន្តឹងមុនចេញដំណើរ។" : "Travelling near the Thai border? Check restrictions before you set out.")}
+    <a href={sources.advisory}>{km ? "ការណែនាំថ្មីពីចក្រភពអង់គ្លេស" : "Current UK travel advice"} ↗</a>
+  </aside>
+)}
+<style>
+  .border-advice { margin-top: 16px; padding-left: 14px; border-left: 2px solid var(--red); font-size: 15px; line-height: 1.75; }
+  a { margin-left: .25em; color: var(--red); }
+  a:hover { text-decoration: underline; }
+</style>

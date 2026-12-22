@@ -1,0 +1,11 @@
+---
+import type { HTMLAttributes } from "astro/types";
+interface Props extends HTMLAttributes<"h2"> {
+  as?: "h1" | "h2";
+  align?: "start" | "center";
+}
+const { as: Heading = "h2", align = "center", class: className, ...attributes } = Astro.props;
+---
+<Heading class:list={["section-title", { "section-title-start": align === "start" }, className]} {...attributes}>
+  <slot />
+</Heading>

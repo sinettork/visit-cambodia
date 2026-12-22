@@ -2,6 +2,25 @@ export function normalizeQuery(value: string | null | undefined) {
   return value?.trim() ?? "";
 }
 
+// DataEF's Cambodia Geographical List uses Kratié, Takéo and កណ្តាល.
+// Keep Khmer vowels and diacritics when folding Latin accents.
+function provinceKey(name: string) {
+  return name.normalize("NFD").toLowerCase()
+    .replace(/[\u0300-\u036f\u200b\s_-]/g, "")
+    .replace(/^ខេត្ត|^រាជធានី|province$/g, "")
+    .replace("កណ្តាល", "កណ្ដាល");
+}
+
+export function matchProvince<T extends { name_en: string; name_km: string; slug: string }>(
+  provinces: T[], query: string,
+) {
+  const key = provinceKey(query);
+  if (!key) return;
+  return provinces.find(({ name_en, name_km, slug }) =>
+    [name_en, name_km, slug].some(name => provinceKey(name) === key)
+  );
+}
+
 export function buildExploreUrl(lang: "en" | "km", params: Record<string, string | number | undefined>) {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {

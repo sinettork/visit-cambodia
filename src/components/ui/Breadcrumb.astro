@@ -1,0 +1,18 @@
+---
+import type { Lang } from "../../lib/i18n";
+interface Props {
+  lang: Lang;
+  links: { href: string; label: string }[];
+  current: string;
+}
+const { lang, links, current } = Astro.props;
+---
+<nav class="place-path" aria-label={lang === "km" ? "ទីតាំងបច្ចុប្បន្ន" : "Breadcrumb"}>
+  {links.map(link => (
+    <>
+      <a href={link.href}>{link.label}</a>
+      <span class="chevron" aria-hidden="true"></span>
+    </>
+  ))}
+  <span aria-current="page">{current}</span>
+</nav>

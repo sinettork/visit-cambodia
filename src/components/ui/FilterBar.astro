@@ -1,0 +1,11 @@
+---
+interface Props {
+  label: string;
+  navigation?: boolean;
+}
+const { label, navigation } = Astro.props;
+const Container = navigation ? "nav" : "div";
+---
+<Container class="filter-bar" role={navigation ? undefined : "group"} aria-label={label}>
+  <slot />
+</Container>

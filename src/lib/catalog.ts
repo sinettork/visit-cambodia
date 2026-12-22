@@ -1,4 +1,5 @@
 import { getSupabase } from "./supabase";
+import { destinationPhoto } from "./destinationPhotos";
 
 export type Lang = "en" | "km";
 
@@ -8,6 +9,10 @@ export type Province = {
   name_km: string;
   name_en: string;
   banner_image_url: string | null;
+  banner_image_alt_en: string | null;
+  banner_image_alt_km: string | null;
+  banner_image_credit: string | null;
+  publication_status: "draft" | "published" | "paused";
 };
 
 export type Place = {
@@ -23,6 +28,9 @@ export type Place = {
   summary_km: string | null;
   summary_en: string | null;
   image_url: string | null;
+  image_alt_en: string | null;
+  image_alt_km: string | null;
+  image_credit: string | null;
   ticket_usd: number | null;
   ticket_status: "free" | "unknown" | "check" | null;
   ticket_url: string | null;
@@ -71,18 +79,9 @@ export function pick<T extends { name_km: string; name_en: string }>(value: T, f
   return (value as Record<string, unknown>)[key] as string;
 }
 
-export function placeImage(place: Pick<Place, "slug" | "image_url" | "category">) {
-  if (place.image_url) return place.image_url;
-  const bySlug: Record<string, string> = {
-    "angkor-wat": "/images/angkor-wat-header.jpg",
-    "bayon-temple": "/images/angkor-wat-header.jpg",
-    "ta-prohm": "/images/angkor-wat-header.jpg",
-    "royal-palace": "/images/food/fish-amok.jpg",
-    "bokor-national-park": "/images/food/kampot-pepper-crab.jpg",
-    "kep-crab-market": "/images/food/kep-crab-market.jpg",
-    "kampot-pepper-crab": "/images/food/kampot-pepper-crab.jpg",
-  };
-  return bySlug[place.slug] ?? "/images/angkor-wat-header.jpg";
+export function placeImage(place: Pick<Place, "slug" | "image_url" | "category">): string | null {
+  return destinationPhoto(place)?.src ??
+    (place.slug === "kampot-pepper-crab" ? "/images/food/kampot-pepper-crab.jpg" : null);
 }
 
 export async function getProvinces(): Promise<Province[]> {
@@ -119,7 +118,9 @@ export async function getPlaces(filters: {
   }
 
   const from = (page - 1) * pageSize;
-  const { data, count, error } = await query.range(from, from + pageSize - 1);
+  const { data, count, error, status } = await query.range(from, from + pageSize - 1);
+  // A range past the final row can return 416 without the count needed for pagination.
+  if (status === 416 && page > 1) return getPlaces({ ...filters, page: 1 });
   if (error) throw error;
 
   return {
@@ -200,21 +201,4 @@ export async function getPlaceGuide(placeId: number): Promise<any> {
   const { data, error } = await supabase.from("place_guides").select("*").eq("place_id", placeId).maybeSingle();
   if (error) throw error;
   return data ? repairRecord(data as Record<string, unknown>) : data;
-}
-
-export async function getNearbyPlaces(place: Place, limit = 6) {
-  const items = await getAllPlaces();
-  if (place.lat == null || place.lng == null) return items.slice(0, limit);
-  const lat = Number(place.lat);
-  const lng = Number(place.lng);
-  const toRad = (n: number) => (n * Math.PI) / 180;
-  const distance = (item: Place) => {
-    if (item.lat == null || item.lng == null || item.slug === place.slug) return Number.POSITIVE_INFINITY;
-    const pLat = Number(item.lat);
-    const pLng = Number(item.lng);
-    const a = Math.sin(toRad(pLat - lat) / 2) ** 2 +
-      Math.cos(toRad(lat)) * Math.cos(toRad(pLat)) * Math.sin(toRad(pLng - lng) / 2) ** 2;
-    return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  };
-  return items.sort((a, b) => distance(a) - distance(b)).slice(0, limit);
 }

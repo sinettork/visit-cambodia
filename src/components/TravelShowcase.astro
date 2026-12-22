@@ -1,0 +1,46 @@
+---
+import SectionTitle from "./ui/SectionTitle.astro";
+import type { Lang } from "../lib/i18n";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const km = lang === "km";
+const highlights = [
+  {
+    title: km ? "សៀមរាប" : "Siem Reap",
+    description: km ? "ប្រាសាទអង្គរវត្ត" : "The temples of Angkor",
+    image: "angkor-wat", url: "regions/siem-reap", feature: "temple",
+  },
+  {
+    title: km ? "កោះរ៉ុង" : "Koh Rong",
+    description: km ? "ឆ្នេរខ្សាច់ស" : "White sand beaches",
+    image: "island", url: "destinations/koh-rong", feature: "island",
+  },
+  {
+    title: km ? "ភ្នំពេញ" : "Phnom Penh",
+    description: km ? "រាជធានីមាត់ទន្លេ" : "The riverside capital",
+    fullWidth: 2160, image: "phnom-penh-river", url: "regions/phnom-penh", feature: "city",
+  },
+  {
+    title: km ? "កំពត" : "Kampot",
+    description: km ? "តាមដងព្រែកកំពត" : "Along the Kampot River",
+    fullWidth: 1800, image: "kampot", url: "regions/kampot", feature: "river",
+  },
+];
+---
+<section class="showcase wrap" aria-labelledby="showcase-title">
+  <SectionTitle id="showcase-title" data-reveal>{km ? "គោលដៅពេញនិយម" : "Featured Destinations"}</SectionTitle>
+  <div class="showcase-grid">
+    {highlights.map(item => (
+      <a href={`/${lang}/${item.url}`} data-feature={item.feature} data-reveal>
+        <img src={`/images/travel/${item.image}.webp`}
+          srcset={item.fullWidth
+            ? `/images/travel/${item.image}-small.webp 1080w, /images/travel/${item.image}.webp ${item.fullWidth}w`
+            : undefined}
+          sizes="(max-width: 575px) 100vw, (max-width: 1024px) 50vw, (max-width: 1775px) 30vw, 520px"
+          alt="" loading="lazy" decoding="async" />
+        <h3>{item.title}<span class="chevron" aria-hidden="true"></span></h3>
+        <p>{item.description}</p>
+      </a>
+    ))}
+  </div>
+</section>

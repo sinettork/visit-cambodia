@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { getAdminContext, isAdminRole } from "../../../../lib/admin";
+import { missingPlacePublishFields, parseSourceUrls } from "../../../../lib/admin-publishing";
 
 const allowedTypes = new Set(["attraction", "accommodation", "restaurant"]);
 const allowedTicketStatuses = new Set(["free", "unknown", "check", ""]);
@@ -10,12 +11,6 @@ const asNullableNumber = (value: FormDataEntryValue | null) => {
   const parsed = Number(text);
   return Number.isFinite(parsed) ? parsed : null;
 };
-
-const urlsFromText = (value: FormDataEntryValue | null) =>
-  String(value ?? "")
-    .split(/\r?\n/)
-    .map((value) => value.trim())
-    .filter((value) => /^https?:\/\//i.test(value));
 
 export const POST: APIRoute = async ({ request, cookies, params, redirect }) => {
   const context = await getAdminContext(request, cookies);
@@ -49,7 +44,7 @@ export const POST: APIRoute = async ({ request, cookies, params, redirect }) => 
   if (intent === "draft") nextStatus = "draft";
   if (intent === "publish") nextStatus = "published";
   if (intent === "pause") nextStatus = "paused";
-  if (intent === "save" && current.publication_status === "published" && context.admin.role === "editor") nextStatus = "draft";
+  if (intent === "save" && current.publication_status !== "draft" && context.admin.role === "editor") nextStatus = "draft";
 
   const payload = {
     name_en: String(form.get("name_en") ?? "").trim(),
@@ -63,6 +58,9 @@ export const POST: APIRoute = async ({ request, cookies, params, redirect }) => 
     summary_en: String(form.get("summary_en") ?? ""),
     summary_km: String(form.get("summary_km") ?? ""),
     image_url: String(form.get("image_url") ?? "").trim() || null,
+    image_alt_en: String(form.get("image_alt_en") ?? "").trim() || null,
+    image_alt_km: String(form.get("image_alt_km") ?? "").trim() || null,
+    image_credit: String(form.get("image_credit") ?? "").trim() || null,
     ticket_usd: asNullableNumber(form.get("ticket_usd")),
     ticket_status: ticketStatus || null,
     ticket_url: String(form.get("ticket_url") ?? "").trim() || null,
@@ -72,11 +70,17 @@ export const POST: APIRoute = async ({ request, cookies, params, redirect }) => 
     access_km: String(form.get("access_km") ?? "").trim() || null,
     lat: asNullableNumber(form.get("lat")),
     lng: asNullableNumber(form.get("lng")),
-    source_urls: urlsFromText(form.get("source_urls")),
+    source_urls: parseSourceUrls(form.get("source_urls")),
     updated_at: new Date().toISOString(),
   };
 
   if (!payload.name_en || !payload.name_km) return redirect("/admin/places/" + id + "?error=names-required", 303);
+  if (nextStatus === "published" && intent !== "pause") {
+    const missing = missingPlacePublishFields(payload);
+    const { data: province } = await context.supabase.from("provinces").select("publication_status").eq("id", provinceId).maybeSingle();
+    if (province?.publication_status !== "published") missing.push("province_id");
+    if (missing.length) return redirect("/admin/places/" + id + "?error=publish-requirements&missing=" + encodeURIComponent(missing.join(",")), 303);
+  }
 
   const { error } = await context.supabase.from("places").update(payload).eq("id", id);
   if (error) return redirect("/admin/places/" + id + "?error=save-failed", 303);
@@ -101,7 +105,7 @@ export const POST: APIRoute = async ({ request, cookies, params, redirect }) => 
     if (guideError) return redirect("/admin/places/" + id + "?error=save-failed", 303);
   }
 
-  const action = intent === "publish" ? "publish" : intent === "pause" ? "pause" : intent === "draft" ? "save_draft" : "update";
+  const action = intent === "publish" ? "publish" : intent === "pause" ? "pause" : nextStatus === "draft" ? "save_draft" : "update";
   await context.supabase.from("admin_audit_log").insert({
     admin_user_id: context.user.id,
     entity_type: "place",

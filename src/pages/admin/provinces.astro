@@ -3,27 +3,69 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
 import { getAdminContext } from "../../lib/admin";
 const context = await getAdminContext(Astro.request, Astro.cookies);
 if (!context.user || !context.admin) return Astro.redirect("/admin/login");
-const { data: provinces } = await context.supabase.from("provinces").select("id,slug,name_en,name_km,banner_image_url").order("name_en");
+const status = ["draft", "published", "paused"].includes(Astro.url.searchParams.get("status") ?? "") ? Astro.url.searchParams.get("status")! : "";
+const loadFailed = Astro.url.searchParams.get("error") === "load-failed";
+let provincesQuery = context.supabase.from("provinces").select("id,slug,name_en,name_km,banner_image_url,publication_status").order("name_en");
+if (status) provincesQuery = provincesQuery.eq("publication_status", status);
+const { data: provinces, error: provincesError } = await provincesQuery;
 ---
 <AdminLayout email={context.user.email ?? ""} displayName={context.admin.display_name} role={context.admin.role}>
-  <section class="admin-page">
-    <header class="admin-page-heading"><h1>Provinces</h1><p>Manage the 25 province and capital-region guides used by the public site.</p></header>
-    <section class="admin-records-panel">
-      <div class="admin-table-wrap">
-        <table class="admin-data-table">
-          <thead><tr><th>Province</th><th>Slug</th><th>Banner</th><th></th></tr></thead>
+  <section class="container-fluid">
+    <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <h1>Provinces</h1>
+      <a class="btn btn-primary" href="/admin/provinces/new"><i class="fa-solid fa-plus me-2" aria-hidden="true"></i>New province</a>
+    </header>
+    <section class="mb-4">
+      {loadFailed && <p class="alert alert-danger" role="alert">The province could not be loaded. Refresh the page; if the problem continues, contact an administrator.</p>}
+      <ul class="nav nav-tabs mb-3" aria-label="Province status">
+        <li class="nav-item"><a class={"nav-link" + (!status ? " active" : "")} href="/admin/provinces">All</a></li>
+        <li class="nav-item"><a class={"nav-link" + (status === "published" ? " active" : "")} href="/admin/provinces?status=published">Published</a></li>
+        <li class="nav-item"><a class={"nav-link" + (status === "draft" ? " active" : "")} href="/admin/provinces?status=draft">Drafts</a></li>
+        <li class="nav-item"><a class={"nav-link" + (status === "paused" ? " active" : "")} href="/admin/provinces?status=paused">Paused</a></li>
+      </ul>
+      {provincesError && <p class="alert alert-danger" role="alert">Provinces could not be loaded. Refresh the page; if the problem continues, contact an administrator.</p>}
+      <div class="row g-3 align-items-end mb-3">
+        <div class="col-12 col-md-6 col-lg-4">
+          <label class="form-label" for="provinceSearch">Search provinces</label>
+          <input class="form-control" id="provinceSearch" type="search" placeholder="Name or slug" disabled={Boolean(provincesError)} />
+        </div>
+        <p id="provinceCount" class="col-auto mb-1 text-body-secondary small">{provincesError ? "Unavailable" : `${provinces?.length ?? 0} ${(provinces?.length ?? 0) === 1 ? "province" : "provinces"}`}</p>
+      </div>
+      {!provincesError && <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle mb-0 admin-mobile-table">
+          <caption class="visually-hidden">Province guides</caption>
+          <thead class="table-light"><tr><th scope="col">Province</th><th scope="col">Slug</th><th scope="col">Banner</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
           <tbody>
             {(provinces ?? []).map((province) => (
-              <tr>
-                <td><strong>{province.name_en}</strong><small>{province.name_km}</small></td>
-                <td>{province.slug}</td>
-                <td>{province.banner_image_url ? "Configured" : "Fallback"}</td>
-                <td><a class="admin-row-action" href={"/admin/provinces/" + province.id}>Open</a></td>
+              <tr data-province-search={(province.name_en + " " + province.name_km + " " + province.slug).toLowerCase()}>
+                <td><strong class="d-block">{province.name_en}</strong><small class="d-block text-body-secondary">{province.name_km}</small></td>
+                <td data-label="Slug">{province.slug}</td>
+                <td data-label="Banner">{province.banner_image_url ? "Configured" : "Fallback"}</td>
+                <td data-label="Status"><span class={"badge " + (province.publication_status === "published" ? "text-bg-success" : province.publication_status === "draft" ? "text-bg-warning" : "text-bg-secondary")}>{province.publication_status}</span></td>
+                <td class="text-end" data-label="Actions"><a class="btn btn-sm btn-outline-secondary" href={"/admin/provinces/" + province.id}><i class="fa-solid fa-pen-to-square me-1" aria-hidden="true"></i>Edit</a></td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
+      </div>}
+      {!provincesError && <p id="province-empty" class="alert alert-light" hidden={Boolean(provinces?.length)}>{provinces?.length ? "No provinces match this search." : status ? "No provinces match this status filter. " : "No provinces have been added yet. "}{!provinces?.length && <a href="/admin/provinces/new">Add a province</a>}</p>}
     </section>
   </section>
+  <script>
+    const search = document.querySelector<HTMLInputElement>("#provinceSearch");
+    const rows = [...document.querySelectorAll<HTMLTableRowElement>("[data-province-search]")];
+    const empty = document.querySelector<HTMLElement>("#province-empty");
+    const count = document.querySelector<HTMLElement>("#provinceCount");
+    search?.addEventListener("input", () => {
+      const query = search.value.trim().toLowerCase();
+      let visible = 0;
+      rows.forEach((row) => {
+        const show = !query || (row.dataset.provinceSearch ?? "").includes(query);
+        row.hidden = !show;
+        if (show) visible++;
+      });
+      if (count) count.textContent = `${visible} ${visible === 1 ? "province" : "provinces"}`;
+      if (empty) empty.hidden = visible !== 0;
+    });
+  </script>
 </AdminLayout>

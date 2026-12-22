@@ -1,0 +1,109 @@
+---
+import type { Lang } from "../lib/i18n";
+import Topic from "./ui/Topic.astro";
+
+interface Props { lang: Lang }
+const km = Astro.props.lang === "km";
+const release = "https://akp.gov.kh/index.php/post/detail/382173";
+const notes = [
+  {
+    value: "50,000 ៛",
+    post: "https://t.me/PRCambodianGovernment/30805",
+    description: km
+      ? "ផ្នែកខាងខ្នងមានរូបប្រាសាទបាគង និងកូនដំរី។"
+      : "On the back, look for Bakong Temple and a young elephant.",
+  },
+  {
+    value: "100,000 ៛",
+    post: "https://t.me/PRCambodianGovernment/30806",
+    description: km
+      ? "ផ្នែកខាងខ្នងមានព្រះឆាយាលក្ខណ៍ព្រះរាជវង្ស និងរូបគ្រុឌ។"
+      : "The back shows the royal family and a standing Garuda.",
+  },
+];
+
+const otherNotes = [
+  [100, "https://banknotenews.com/?p=8003"],
+  [200, "https://banknotenews.com/?p=38139"],
+  [500, "https://banknotenews.com/?p=7973"],
+  [1000, "https://www.realbanknotes.com/banknote/52670-Cambodia-p67a-1000-Riels-from-2016"],
+  [2000, "https://banknotenews.com/?p=38135"],
+  [5000, "https://banknotenews.com/?p=3528"],
+  [10000, "https://banknotenews.com/?p=7604"],
+  [20000, "https://banknotenews.com/?p=2631"],
+] as const;
+---
+<Topic id="riel-banknotes" label={km ? "ស្គាល់ក្រដាសប្រាក់រៀល" : "Riel banknotes"}>
+  <p>
+    {km
+      ? "ក្រដាសប្រាក់គំរូថ្មីទាំងពីរនេះចាប់ផ្ដើមចរាចរនៅថ្ងៃទី២៥ ខែកញ្ញា ឆ្នាំ២០២៦ ទន្ទឹមនឹងក្រដាសប្រាក់គំរូចាស់។"
+      : "These two designs entered circulation on 25 September 2026. Older designs still circulate alongside them."}
+  </p>
+  <div class="banknotes">
+    {notes.map(({ value, post, description }) => (
+      <figure>
+        <figcaption>
+          <a href={post + "?single"} target="_blank" rel="noreferrer">
+            {value} <span aria-hidden="true">↗</span>
+          </a>
+          <p>{description}</p>
+        </figcaption>
+        <iframe
+          title={km ? "គំរូក្រដាសប្រាក់ " + value + " ឆ្នាំ២០២៦" : value + " specimen, front and back, 2026"}
+          data-src={post + "?embed=1&single=1&userpic=false&mode=tme&color=C7000B"}
+          sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+          referrerpolicy="no-referrer"
+        ></iframe>
+      </figure>
+    ))}
+  </div>
+  <p class="banknote-source">
+    <a href={release}>{km ? "សេចក្ដីប្រកាសអំពីក្រដាសប្រាក់គំរូថ្មី" : "2026 banknote announcement"} ↗</a>
+  </p>
+  <h3>{km ? "មើលក្រដាសប្រាក់ផ្សេងទៀត" : "View other banknotes"}</h3>
+  <div class="guide-links banknote-links">
+    {otherNotes.map(([value, url]) => (
+      <a href={url} target="_blank" rel="noreferrer">
+        {value.toLocaleString("en-US")} ៛ <span aria-hidden="true">↗</span>
+      </a>
+    ))}
+  </div>
+</Topic>
+
+<script>
+  // Load only the government's single-photo posts, and only on opening this guide.
+  const guide = document.querySelector<HTMLDetailsElement>("#riel-banknotes")!;
+  const frames = [...guide.querySelectorAll<HTMLIFrameElement>("iframe[data-src]")];
+  const loadNotes = () => {
+    if (!guide.open) return;
+    guide.removeEventListener("toggle", loadNotes);
+    for (const frame of frames) {
+      frame.classList.add("pending");
+      frame.src = frame.dataset.src!;
+    }
+    window.setTimeout(() => frames.forEach(frame => frame.classList.remove("pending")), 8000);
+  };
+
+  // The cross-origin widget measures its own content. Keep the links usable
+  // even when the visitor's network or privacy settings block the widget.
+  window.addEventListener("message", event => {
+    if (event.origin !== "https://t.me" || !event.source || typeof event.data !== "string") return;
+    const frame = frames.find(item => item.contentWindow === event.source);
+    if (!frame) return;
+    try {
+      const { event: type, height } = JSON.parse(event.data);
+      if (type !== "resize" || !Number.isFinite(height) || height < 150 || height > 800) return;
+      frame.height = String(Math.ceil(height));
+      frame.classList.remove("pending");
+    } catch {
+      // Ignore unrelated messages.
+    }
+  });
+  const openFromLink = () => {
+    if (location.hash === "#" + guide.id) guide.open = true;
+  };
+  openFromLink();
+  window.addEventListener("hashchange", openFromLink);
+  guide.addEventListener("toggle", loadNotes);
+  loadNotes();
+</script>

@@ -1,6 +1,10 @@
 ---
+import ActionLink from "../../components/ui/ActionLink.astro";
+import Button from "../../components/ui/Button.astro";
+import EmptyState from "../../components/ui/EmptyState.astro";
+import GuideHeader from "../../components/GuideHeader.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
-import PlaceCard from "../../components/PlaceCard.astro";
+import DestinationGrid from "../../components/DestinationGrid.astro";
 import { getAllPlaces, type Lang } from "../../lib/catalog";
 
 export const prerender = true;
@@ -9,70 +13,67 @@ export function getStaticPaths() {
 }
 const lang = (Astro.params.lang === "en" ? "en" : "km") as Lang;
 const places = await getAllPlaces();
+const km = lang === "km";
+const title = km ? "កន្លែងដែលបានរក្សាទុក" : "Saved Places";
 ---
-<SiteLayout lang={lang} title={lang === "km" ? "កន្លែងដែលបានរក្សាទុក" : "Saved Places"} variant="saved">
-  <div class="saved-places-container">
-    <div class="saved-header-row">
-      <div>
-        <h1>{lang === "km" ? "កន្លែងដែលបានរក្សាទុក" : "Saved places"}</h1>
-        <p class="saved-intro">{lang === "km" ? "រក្សាទុកកន្លែងដែលអ្នកចង់ទៅ ហើយត្រឡប់មកមើលពេលក្រោយ។" : "Save places you want to visit and come back to them later."}</p>
-      </div>
-      <button id="saved-clear-all" type="button" class="saved-clear-btn" hidden>
-        <i class="fa-solid fa-trash-can" aria-hidden="true"></i> {lang === "km" ? "សម្អាតទាំងអស់" : "Clear all"}
-      </button>
+<SiteLayout lang={lang} title={title} variant="saved">
+  <GuideHeader slot="banner" title={title} photo="koh-rong" layout="right" position="50% 30%" />
+  <div id="saved-places" hidden>
+    <div class="saved-actions">
+      <span aria-live="polite"><strong data-saved-total>0</strong> {km ? "កន្លែង" : "saved"}</span>
+      <ActionLink href={"/" + lang + "/plan#checklist"}>{km ? "បញ្ជីដំណើរ" : "Trip checklist"}</ActionLink>
+      <Button variant="quiet" id="saved-clear-all">{km ? "សម្អាតទាំងអស់" : "Clear all"}</Button>
     </div>
-
-    <div id="saved-count-badge" class="saved-count-badge" hidden>
-      <span><i class="fa-solid fa-heart" aria-hidden="true"></i> <strong data-saved-total>0</strong> {lang === "km" ? "ទីតាំងត្រូវបានរក្សាទុក" : "places saved"}</span>
-    </div>
-
-    <div class="review-grid">
-      {places.map((place) => (
-        <div class="saved-card-item" data-saved-slug={place.slug}>
-          <PlaceCard place={place} lang={lang} />
-        </div>
-      ))}
-    </div>
-
-    <div id="saved-empty" class="saved-empty-card" hidden>
-      <div class="saved-empty-icon"><i class="fa-regular fa-heart" aria-hidden="true"></i></div>
-      <h3>{lang === "km" ? "មិនទាន់មានកន្លែងរក្សាទុក" : "No saved places yet"}</h3>
-      <p>{lang === "km" ? "ចុចបេះដូងនៅលើកាតកន្លែងទេសចរណ៍ ដើម្បីរក្សាទុកវាសម្រាប់ពេលក្រោយ។" : "Tap the heart on any destination card to save it for later."}</p>
-      <a href={"/" + lang + "/explore"} class="saved-explore-link">{lang === "km" ? "ស្វែងរកគោលដៅ" : "Explore destinations"} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-    </div>
+    <DestinationGrid places={places} lang={lang} />
   </div>
-
+  <EmptyState id="saved-empty" hidden title={km ? "មិនទាន់មានកន្លែងរក្សាទុកទេ" : "No saved places yet"}>
+    <p>{km ? "ចុចរូបបេះដូងលើកន្លែងដែលអ្នកចូលចិត្ត ដើម្បីរក្សាទុកនៅទីនេះ។" : "Tap the heart on a destination to save it here."}</p>
+    <ActionLink href={"/" + lang + "/explore"}>{km ? "ស្វែងរកគោលដៅ" : "Explore destinations"}</ActionLink>
+  </EmptyState>
   <script>
-    const savedKey = "visit-cambodia-favorites";
+    import { favoritesKey as savedKey, readTripList, saveFavorites } from "../../lib/tripStorage";
+    const list = document.querySelector<HTMLElement>("#saved-places")!;
+    const empty = document.querySelector<HTMLElement>("#saved-empty")!;
+    const total = list.querySelector<HTMLElement>("[data-saved-total]")!;
+    const groups = list.querySelectorAll<HTMLUListElement>(".destination-grid");
+    const controls = [...list.querySelectorAll<HTMLButtonElement>("[data-favorite]")];
     const updateSavedPage = () => {
-      const saved = new Set<string>(JSON.parse(localStorage.getItem(savedKey) ?? "[]"));
-      const items = document.querySelectorAll<HTMLElement>("[data-saved-slug]");
-      let visible = 0;
-      items.forEach((item) => {
-        const show = saved.has(item.dataset.savedSlug ?? "");
-        item.hidden = !show;
-        if (show) visible++;
+      const saved = readTripList(savedKey);
+      const focused = document.activeElement;
+      const position = controls.findIndex(button => button === focused);
+      const visible = controls.filter(button => {
+        const show = saved.has(button.dataset.favorite!);
+        button.closest("li")!.hidden = !show;
+        return show;
       });
-      const badge = document.querySelector<HTMLElement>("#saved-count-badge");
-      const total = document.querySelector<HTMLElement>("[data-saved-total]");
-      const clear = document.querySelector<HTMLButtonElement>("#saved-clear-all");
-      const empty = document.querySelector<HTMLElement>("#saved-empty");
-      if (total) total.textContent = String(visible);
-      if (badge) badge.hidden = visible === 0;
-      if (clear) clear.hidden = visible === 0;
-      if (empty) empty.hidden = visible !== 0;
+      groups.forEach(group => {
+        const count = group.querySelectorAll("li:not([hidden])").length;
+        group.dataset.count = String(count);
+        group.dataset.remainder = String(count % 3);
+        group.hidden = count === 0;
+      });
+      total.textContent = String(visible.length);
+      list.hidden = visible.length === 0;
+      empty.hidden = !list.hidden;
+
+      // Keep the keyboard position when the focused card or the entire list disappears.
+      if (list.hidden && list.contains(focused)) {
+        empty.querySelector("a")?.focus();
+      } else if (position >= 0 && !visible.includes(controls[position])) {
+        const next = controls.slice(position + 1).find(button => saved.has(button.dataset.favorite!));
+        (next ?? visible.at(-1))?.focus();
+      }
     };
     document.querySelector<HTMLButtonElement>("#saved-clear-all")?.addEventListener("click", () => {
       const message = document.documentElement.lang === "km"
         ? "តើអ្នកប្រាកដជាចង់សម្អាតបញ្ជីរក្សាទុកទាំងអស់មែនទេ?"
         : "Are you sure you want to clear all saved places?";
       if (!window.confirm(message)) return;
-      localStorage.removeItem(savedKey);
-      updateSavedPage();
-      window.dispatchEvent(new CustomEvent("cambodia_favorites_updated", { detail: { favorites: [] } }));
+      saveFavorites(new Set());
     });
     updateSavedPage();
     window.addEventListener("storage", updateSavedPage);
+    window.addEventListener("pageshow", updateSavedPage);
     window.addEventListener("cambodia_favorites_updated", updateSavedPage);
   </script>
 </SiteLayout>

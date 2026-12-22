@@ -12,56 +12,63 @@ let query = context.supabase
   .order("created_at", { ascending: false })
   .limit(100);
 if (actionFilter) query = query.eq("action", actionFilter);
-const { data: activity } = await query;
+const { data: activity, error: activityError } = await query;
 
-const actionLabel = (action: string) => action.replaceAll("_", " ").replace(/\b\w/g, (char) => char.toUpperCase());
-const fieldLabel = (field: string) => field.replace(/^guide$/, "Guide content").replaceAll("_", " ").replace(/\b\w/g, (char) => char.toUpperCase());
+const sentenceCase = (value: string) => {
+  const label = value.replaceAll("_", " ").toLowerCase();
+  return label.charAt(0).toUpperCase() + label.slice(1);
+};
+const actionLabel = (action: string) => sentenceCase(action);
+const fieldLabel = (field: string) => field === "guide" ? "Guide content" : sentenceCase(field);
 const fieldsFor = (value: unknown) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string").map(fieldLabel) : [];
 ---
 
 <AdminLayout email={context.user.email ?? ""} displayName={context.admin.display_name} role={context.admin.role}>
-  <section class="admin-page">
-    <header class="admin-page-heading">
+  <section class="container-fluid">
+    <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
       <div>
-        <span class="admin-eyebrow">System</span>
         <h1>Activity log</h1>
-        <p>See who changed content, what they changed and when.</p>
       </div>
     </header>
 
-    <section class="admin-records-panel">
-      <form class="admin-filter-panel" method="get" action="/admin/activity">
-        <label class="admin-filter-item">Action
-          <select class="admin-select" name="action" onchange="this.form.submit()">
+    <section class="mb-4">
+      {activityError && <p class="alert alert-danger" role="alert">Activity could not be loaded. Refresh the page; if the problem continues, contact an administrator.</p>}
+      <form class="row g-3 align-items-end mb-3" method="get" action="/admin/activity">
+        <div class="col-12 col-md-4">
+          <label class="form-label" for="actionFilter">Action</label>
+          <select id="actionFilter" class="form-select" name="action" onchange="this.form.submit()">
             <option value="">All actions</option>
             <option value="create" selected={actionFilter === "create"}>Create</option>
             <option value="update" selected={actionFilter === "update"}>Update</option>
             <option value="save_draft" selected={actionFilter === "save_draft"}>Save draft</option>
             <option value="publish" selected={actionFilter === "publish"}>Publish</option>
             <option value="pause" selected={actionFilter === "pause"}>Pause</option>
+            <option value="upload" selected={actionFilter === "upload"}>Upload</option>
           </select>
-        </label>
-        {actionFilter && <a class="admin-clear-filters" href="/admin/activity">Clear</a>}
+        </div>
+        {actionFilter && <div class="col-auto"><a class="btn btn-outline-secondary" href="/admin/activity"><i class="fa-solid fa-xmark me-2" aria-hidden="true"></i>Clear</a></div>}
       </form>
 
-      <div class="admin-table-wrap">
-        <table class="admin-data-table">
-          <thead><tr><th>Time</th><th>Content</th><th>Action</th><th>Changed</th></tr></thead>
+      {!activityError && <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle mb-0 admin-mobile-table">
+          <caption class="visually-hidden">Recent admin activity</caption>
+          <thead class="table-light"><tr><th scope="col">Time</th><th scope="col">Content</th><th scope="col">Action</th><th scope="col">Changed</th></tr></thead>
           <tbody>
             {(activity ?? []).map((item) => {
-              const href = item.entity_type === "place" ? "/admin/places/" + item.entity_id : item.entity_type === "province" ? "/admin/provinces/" + item.entity_id : "#";
+              const href = item.entity_type === "place" ? "/admin/places/" + item.entity_id : item.entity_type === "province" ? "/admin/provinces/" + item.entity_id : item.entity_type === "media" ? "/admin/media" : "/admin/activity";
               const fields = fieldsFor(item.changed_fields);
+              const entityLabel = item.entity_type === "media" ? "Media library" : item.entity_type;
               return <tr>
-                <td><time datetime={item.created_at}>{new Date(item.created_at).toLocaleString()}</time></td>
-                <td><a class="admin-table-title" href={href}><strong>{item.entity_type}</strong><small>#{item.entity_id ?? "—"}</small></a></td>
-                <td><span class={"admin-status-chip action-" + item.action}>{actionLabel(item.action)}</span></td>
-                <td>{fields.length ? <div class="admin-activity-fields">{fields.slice(0, 5).join(" · ")}{fields.length > 5 ? " +" + (fields.length - 5) : ""}</div> : "—"}</td>
+                <td data-label="Time"><time datetime={item.created_at}>{new Date(item.created_at).toLocaleString()}</time></td>
+                <td data-label="Content"><a class="link-body-emphasis" href={href}><strong>{entityLabel}</strong>{item.entity_id && <small class="d-block text-body-secondary">#{item.entity_id}</small>}</a></td>
+                <td data-label="Action"><span class="badge text-bg-secondary">{actionLabel(item.action)}</span></td>
+                <td data-label="Changed">{fields.length ? <div>{fields.slice(0, 5).join(" · ")}{fields.length > 5 ? " +" + (fields.length - 5) : ""}</div> : "—"}</td>
               </tr>;
             })}
           </tbody>
         </table>
-      </div>
-      {(!activity || activity.length === 0) && <p class="admin-empty-state">No activity matches this filter.</p>}
+      </div>}
+      {!activityError && (!activity || activity.length === 0) && <p class="alert alert-light">{actionFilter ? "No activity matches this filter." : "No activity has been recorded yet."}</p>}
     </section>
   </section>
 </AdminLayout>

@@ -1,6 +1,5 @@
 ---
-import "@fortawesome/fontawesome-free/css/fontawesome.min.css";
-import "@fortawesome/fontawesome-free/css/solid.min.css";
+import "bootstrap/dist/css/bootstrap.min.css";
 import "../../styles/admin.css";
 import { createServerSupabase } from "../../lib/supabase";
 const supabase = createServerSupabase({ request: Astro.request, cookies: Astro.cookies });
@@ -10,21 +9,26 @@ const error = Astro.url.searchParams.get("error");
 ---
 <html lang="en">
 <head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width" /><title>Admin sign in | Visit Cambodia</title></head>
-<body class="admin-auth-page">
-  <main class="admin-login-page">
-    <section class="admin-login-card">
-      <div class="admin-login-brand"><span class="admin-brand-mark"><i class="fa-solid fa-gem" aria-hidden="true"></i></span><strong>Visit Cambodia</strong></div>
-      <h1>Admin sign in</h1>
-      <p>Manage destinations, province guides and publishing.</p>
-      {error && <div class="admin-alert" role="alert">{error}</div>}
-      <form method="post" action="/api/admin/signin" class="admin-login-form">
-        <label for="email">Email</label>
-        <input id="email" name="email" type="email" autocomplete="username" required />
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required />
-        <button class="admin-primary-button" type="submit">Sign in</button>
-      </form>
-      <a href="/en" class="admin-login-back">← Back to Visit Cambodia</a>
+<body class="admin-login-page bg-body-tertiary">
+  <main class="container min-vh-100 d-flex align-items-center py-5">
+    <section class="col-md-6 col-lg-4 mx-auto">
+      <div class="card p-4 p-md-5">
+        <a class="navbar-brand d-inline-block mb-3" href="/en">Visit Cambodia <span class="text-body-secondary">Admin</span></a>
+        <h1 class="h3 mb-3">Admin sign in</h1>
+        {error && <div class="alert alert-danger" role="alert">{error}</div>}
+        <form method="post" action="/api/admin/signin">
+          <div class="mb-3">
+            <label class="form-label" for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="username" required class="form-control" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required class="form-control" />
+          </div>
+          <button class="btn btn-primary w-100" type="submit">Sign in</button>
+        </form>
+        <a href="/en" class="link-secondary d-inline-block mt-3">← Back to Visit Cambodia</a>
+      </div>
     </section>
   </main>
 </body>

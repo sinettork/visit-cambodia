@@ -1,0 +1,390 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import { setTimeout as delay } from "node:timers/promises";
+import { chromium } from "playwright-core";
+import sharp from "sharp";
+
+const root = process.cwd();
+const mockPort = 54329;
+const appPort = 4322;
+const origin = `http://127.0.0.1:${appPort}`;
+const userId = "11111111-1111-4111-8111-111111111111";
+const otherUserId = "22222222-2222-4222-8222-222222222222";
+const now = new Date().toISOString();
+const tables = {
+  admin_users: [
+    { user_id: userId, display_name: "Test Super Admin", role: "super_admin", is_active: true, created_at: now, updated_at: now },
+    { user_id: otherUserId, display_name: "Test Editor", role: "editor", is_active: true, created_at: now, updated_at: now },
+  ],
+  provinces: [{ id: 1, slug: "sample-province", name_en: "Sample Province", name_km: "ខេត្តសាកល្បង", banner_image_url: "/images/angkor-wat-header.jpg", banner_image_alt_en: "Sample province", banner_image_alt_km: "ខេត្តសាកល្បង", publication_status: "published", updated_at: now }],
+  province_guides: [{ province_id: 1, overview_en: "A sample overview", overview_km: "ទិដ្ឋភាពទូទៅ", attractions_en: "A sample attraction", attractions_km: "កន្លែងទាក់ទាញ", stay_guide_en: "Places to stay", stay_guide_km: "កន្លែងស្នាក់នៅ", food_guide_en: "Local food", food_guide_km: "ម្ហូបក្នុងតំបន់", source_urls: ["https://example.com/source"] }],
+  places: [{ id: 1, slug: "sample-place", name_en: "Sample Place", name_km: "កន្លែងសាកល្បង", province_id: 1, listing_type: "attraction", category: "history", publication_status: "published", views: 4, summary_en: "Sample visitor summary", summary_km: "សេចក្ដីសង្ខេប", image_url: "/images/angkor-wat-header.jpg", image_alt_en: "Sample site", image_alt_km: "ទីតាំងសាកល្បង", ticket_status: "free", lat: 13.4, lng: 103.8, source_urls: ["https://example.com/source"], updated_at: now }],
+  place_guides: [],
+  admin_audit_log: [],
+};
+const storageFiles = [];
+let nextIds = { places: 2, provinces: 2, admin_audit_log: 1 };
+let uploadedBytes = 0;
+const json = (res, body, status = 200, headers = {}) => { res.writeHead(status, { "content-type": "application/json", ...headers }); res.end(JSON.stringify(body)); };
+const readBody = async (req) => { const parts = []; for await (const part of req) parts.push(part); return Buffer.concat(parts); };
+const parseFilter = (value) => {
+  const i = value.indexOf(".");
+  return i < 0 ? [value, "", ""] : [value.slice(0, i), value.slice(i + 1, value.indexOf(".", i + 1)), value.slice(value.indexOf(".", i + 1) + 1)];
+};
+const matches = (row, url) => {
+  for (const [key, values] of url.searchParams) {
+    if (["select", "order", "limit", "offset", "columns", "on_conflict"].includes(key)) continue;
+    if (key === "or") {
+      const clauses = values.slice(1, -1).split(",");
+      if (!clauses.some((clause) => {
+        const [field, op, value] = parseFilter(clause);
+        if (op === "is" && value === "null") return row[field] == null;
+        if (op === "eq") return String(row[field] ?? "") === value;
+        if (op === "ilike") return String(row[field] ?? "").toLowerCase().includes(value.replaceAll("%", "").toLowerCase());
+        return false;
+      })) return false;
+      continue;
+    }
+    const [op, value] = values.split(".", 2);
+    if (op === "eq" && String(row[key] ?? "") !== value) return false;
+    if (op === "is" && value === "null" && row[key] != null) return false;
+    if (op === "ilike" && !String(row[key] ?? "").toLowerCase().includes(value.replaceAll("%", "").toLowerCase())) return false;
+  }
+  return true;
+};
+
+const mock = createServer(async (req, res) => {
+  const url = new URL(req.url ?? "/", `http://127.0.0.1:${mockPort}`);
+  if (url.pathname === "/auth/v1/token") {
+    return json(res, { access_token: "mock-access-token", token_type: "bearer", expires_in: 3600, refresh_token: "mock-refresh-token", user: { id: userId, aud: "authenticated", role: "authenticated", email: "admin@example.test", app_metadata: { provider: "email" }, user_metadata: {}, created_at: now } });
+  }
+  if (url.pathname === "/auth/v1/user") return json(res, { id: userId, aud: "authenticated", role: "authenticated", email: "admin@example.test", app_metadata: { provider: "email" }, user_metadata: {}, created_at: now });
+  if (url.pathname === "/auth/v1/logout") { res.writeHead(204); return res.end(); }
+  if (url.pathname === "/rest/v1/rpc/update_admin_user" && req.method === "POST") {
+    const body = JSON.parse((await readBody(req)).toString() || "{}");
+    const target = tables.admin_users.find((u) => u.user_id === body.p_user_id);
+    if (target) { target.role = body.p_role; target.is_active = body.p_is_active; target.updated_at = new Date().toISOString(); }
+    return json(res, Boolean(target));
+  }
+  if (url.pathname.startsWith("/storage/v1/object/list/admin-media")) return json(res, storageFiles);
+  if (url.pathname.startsWith("/storage/v1/object/admin-media/") && req.method === "POST") {
+    const name = decodeURIComponent(url.pathname.split("/").at(-1));
+    const bytes = await readBody(req); uploadedBytes = bytes.length;
+    storageFiles.push({ name, id: String(storageFiles.length + 1), created_at: new Date().toISOString(), metadata: { size: bytes.length, width: 1, height: 1 } });
+    res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify({ Key: `admin-media/${name}` }));
+  }
+  if (url.pathname.startsWith("/rest/v1/")) {
+    const table = url.pathname.slice("/rest/v1/".length);
+    if (!tables[table]) return json(res, { message: `unknown relation ${table}` }, 404);
+    const rows = tables[table];
+    const matching = rows.filter((row) => matches(row, url));
+    if (req.method === "GET" || req.method === "HEAD") {
+      let selected = [...matching];
+      const order = url.searchParams.get("order");
+      if (order) { const [field, direction = "asc"] = order.split("."); selected.sort((a, b) => String(a[field] ?? "").localeCompare(String(b[field] ?? "")) * (direction === "desc" ? -1 : 1)); }
+      const range = req.headers.range;
+      const offset = Number(url.searchParams.get("offset") ?? (range ? range.split("=")[1]?.split("-")[0] : 0));
+      const limit = Number(url.searchParams.get("limit") ?? (range ? Number(range.split("-")[1]) - offset + 1 : selected.length));
+      selected = selected.slice(offset, offset + limit);
+      const countHeader = req.headers.prefer?.includes("count=exact") ? `items ${offset}-${Math.max(offset, offset + selected.length - 1)}/${matching.length}` : "*/*";
+      if (req.method === "HEAD") { res.writeHead(200, { "content-range": countHeader }); return res.end(); }
+      if (url.searchParams.get("select")?.includes("province:provinces")) selected = selected.map((row) => ({ ...row, province: tables.provinces.find((p) => p.id === row.province_id) ? { slug: tables.provinces.find((p) => p.id === row.province_id).slug, name_en: tables.provinces.find((p) => p.id === row.province_id).name_en } : null }));
+      return json(res, selected, 200, { "content-range": countHeader });
+    }
+    if (req.method === "POST") {
+      const input = JSON.parse((await readBody(req)).toString() || "{}");
+      const newRows = (Array.isArray(input) ? input : [input]).map((row) => {
+        if (req.headers.prefer?.includes("resolution=merge-duplicates")) {
+          const conflict = url.searchParams.get("on_conflict") ?? (table === "place_guides" ? "place_id" : "province_id");
+          const old = rows.find((existing) => existing[conflict] === row[conflict]);
+          if (old) { Object.assign(old, row); return old; }
+        }
+        const added = { ...row };
+        if (added.id == null && nextIds[table]) added.id = nextIds[table]++;
+        if (table === "admin_audit_log") { added.created_at ??= new Date().toISOString(); }
+        rows.push(added); return added;
+      });
+      if (req.headers.prefer?.includes("return=representation")) return json(res, req.headers.accept?.includes("object+json") ? newRows[0] : newRows, 201);
+      res.writeHead(201); return res.end();
+    }
+    if (req.method === "PATCH") {
+      const update = JSON.parse((await readBody(req)).toString() || "{}");
+      matching.forEach((row) => Object.assign(row, update));
+      if (req.headers.prefer?.includes("return=representation")) return json(res, matching);
+      res.writeHead(204); return res.end();
+    }
+  }
+  return json(res, { message: `unhandled mock request: ${req.method} ${url.pathname}` }, 404);
+});
+
+const browserPath = process.env.ADMIN_E2E_BROWSER ?? "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+let app;
+let browser;
+let appLogs = "";
+const failures = [];
+const record = (name, fn) => async () => { try { await fn(); console.log(`PASS ${name}`); } catch (error) { failures.push({ name, error }); console.error(`FAIL ${name}: ${error.message}`); } };
+const waitForServer = async (url, processRef, label) => {
+  for (let i = 0; i < 60; i++) {
+    if (processRef.exitCode !== null) throw new Error(`${label} exited with code ${processRef.exitCode}`);
+    try { const response = await fetch(url, { redirect: "manual" }); if (response.status) return; } catch {}
+    await delay(500);
+  }
+  throw new Error(`${label} did not start at ${url}`);
+};
+
+try {
+  await new Promise((resolve, reject) => mock.listen(mockPort, "127.0.0.1", (error) => error ? reject(error) : resolve()));
+  app = spawn(process.execPath, ["node_modules/astro/bin/astro.mjs", "dev", "--ignore-lock", "--host", "127.0.0.1", "--port", String(appPort), "--strictPort"], {
+    cwd: root,
+    env: { ...process.env, PUBLIC_SUPABASE_URL: `http://127.0.0.1:${mockPort}`, PUBLIC_SUPABASE_PUBLISHABLE_KEY: "mock-publishable-key" },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  app.stdout.on("data", (chunk) => { appLogs += chunk.toString(); });
+  app.stderr.on("data", (chunk) => { appLogs += chunk.toString(); });
+  await waitForServer(`${origin}/admin/login`, app, "Astro test server");
+  browser = await chromium.launch({ executablePath: browserPath, headless: true, args: ["--no-sandbox"] });
+
+  await record("login and dashboard", async () => {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(`${origin}/admin/login`);
+    await page.getByLabel("Email").fill("admin@example.test");
+    await page.getByLabel("Password").fill("test-password");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.waitForURL(`${origin}/admin`);
+    await assertNoHorizontalOverflow(page, "desktop dashboard");
+    assert.match(await page.locator("body").innerText(), /Dashboard/);
+    await page.close();
+  })();
+
+  // Login once for the rest of the route/action tests.
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.goto(`${origin}/admin/login`);
+  await page.getByLabel("Email").fill("admin@example.test");
+  await page.getByLabel("Password").fill("test-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL(`${origin}/admin`);
+
+  await record("sidebar navigation and dropdown", async () => {
+    await page.goto(`${origin}/admin`);
+    const contentGroup = page.locator(".admin-nav-group").first();
+    const summary = contentGroup.locator("summary");
+    assert.equal(await contentGroup.evaluate((node) => node.open), false);
+    await summary.click();
+    assert.equal(await contentGroup.evaluate((node) => node.open), true, "content navigation dropdown should open");
+    await summary.click();
+    assert.equal(await contentGroup.evaluate((node) => node.open), false, "content navigation dropdown should collapse");
+    await summary.click();
+    await page.getByRole("link", { name: "Places", exact: true }).first().click();
+    await page.waitForURL(/\/admin\/places/);
+  })();
+
+  await record("places search and status filters", async () => {
+    await page.goto(`${origin}/admin/places`);
+    await page.getByLabel("Search", { exact: true }).fill("sample-place");
+    await page.getByRole("button", { name: "Apply" }).click();
+    await page.waitForURL(/q=sample-place/);
+    assert.match(await page.locator("tbody").innerText(), /Sample Place/);
+    await page.getByRole("link", { name: "Drafts", exact: true }).click();
+    await page.waitForURL(/status=draft/);
+    assert.match(await page.locator("body").innerText(), /No places match/);
+  })();
+
+  let createdPlaceId = 0;
+  await record("create place draft and auto slug", async () => {
+    await page.goto(`${origin}/admin/places/new`);
+    await page.getByLabel("Name (English)").fill("Automation Place");
+    await page.getByLabel("Name (Khmer)").fill("កន្លែងស្វ័យប្រវត្តិ");
+    assert.equal(await page.getByLabel("Slug").inputValue(), "automation-place");
+    await page.getByLabel("Province").selectOption("1");
+    await page.getByRole("button", { name: "Create draft" }).click();
+    await page.waitForURL(/\/admin\/places\/\d+\?created=1/);
+    createdPlaceId = Number(new URL(page.url()).pathname.split("/").at(-1));
+    assert.ok(tables.places.some((place) => place.id === createdPlaceId && place.publication_status === "draft"));
+  })();
+
+  await record("edit, publish validation, publish, pause, save draft", async () => {
+    await page.goto(`${origin}/admin/places/${createdPlaceId}`);
+    await page.getByRole("button", { name: "Publish", exact: true }).last().click();
+    assert.match(await page.getByRole("alert").first().innerText(), /Complete these items before publishing/);
+    assert.equal(tables.places.find((place) => place.id === createdPlaceId).publication_status, "draft", "incomplete content should remain a draft");
+    await page.getByLabel("Summary (English)").fill("A useful test summary.");
+    await page.getByLabel("Summary (Khmer)").fill("សេចក្ដីសង្ខេបសម្រាប់តេស្ត");
+    await page.getByLabel("Image", { exact: true }).fill("/images/angkor-wat-header.jpg");
+    await page.getByLabel("Image alt text (English)").fill("Automation image");
+    await page.getByLabel("Image alt text (Khmer)").fill("រូបភាពសាកល្បង");
+    await page.getByLabel("Content sources").fill("https://example.com/automation");
+    await page.getByLabel("Name (English)").fill("Automation Place Updated");
+    await page.getByRole("button", { name: "Save changes", exact: true }).last().click();
+    await page.waitForURL(new RegExp(`/admin/places/${createdPlaceId}\\?saved=draft`));
+    assert.equal(tables.places.find((place) => place.id === createdPlaceId).name_en, "Automation Place Updated");
+    await page.getByRole("button", { name: "Publish", exact: true }).last().click();
+    await page.waitForURL(new RegExp(`/admin/places/${createdPlaceId}\\?saved=published`));
+    assert.equal(tables.places.find((place) => place.id === createdPlaceId).publication_status, "published");
+    await page.getByRole("button", { name: "Pause", exact: true }).last().click();
+    await page.waitForURL(new RegExp(`/admin/places/${createdPlaceId}\\?saved=paused`));
+    assert.equal(tables.places.find((place) => place.id === createdPlaceId).publication_status, "paused");
+    await page.getByRole("button", { name: "Save draft", exact: true }).last().click();
+    await page.waitForURL(new RegExp(`/admin/places/${createdPlaceId}\\?saved=draft`));
+    assert.equal(tables.places.find((place) => place.id === createdPlaceId).publication_status, "draft");
+  })();
+
+  let createdProvinceId = 0;
+  await record("create province and duplicate slug validation", async () => {
+    await page.goto(`${origin}/admin/provinces/new`);
+    await page.getByLabel("Name (English)").fill("Automation Province");
+    await page.getByLabel("Name (Khmer)").fill("ខេត្តស្វ័យប្រវត្តិ");
+    assert.equal(await page.getByLabel("Slug").inputValue(), "automation-province");
+    await page.getByRole("button", { name: "Create province" }).click();
+    await page.waitForURL(/\/admin\/provinces\/\d+\?created=1/);
+    createdProvinceId = Number(new URL(page.url()).pathname.split("/").at(-1));
+    assert.ok(tables.provinces.some((province) => province.id === createdProvinceId && province.publication_status === "draft"));
+    await page.goto(`${origin}/admin/provinces/new`);
+    await page.getByLabel("Name (English)").fill("Duplicate province");
+    await page.getByLabel("Name (Khmer)").fill("ខេត្តស្ទួន");
+    await page.getByLabel("Slug").fill("sample-province");
+    await page.getByRole("button", { name: "Create province" }).click();
+    await page.waitForURL(/duplicate-slug/);
+    assert.match(await page.locator("body").innerText(), /already in use/);
+  })();
+
+  await record("province draft and publish requirements UX", async () => {
+    await page.goto(`${origin}/admin/provinces/${createdProvinceId}`);
+    const saveDraft = page.getByRole("button", { name: "Save draft", exact: true }).last();
+    await saveDraft.click();
+    await page.waitForURL(new RegExp(`/admin/provinces/${createdProvinceId}\\?saved=draft`));
+    assert.equal(tables.provinces.find((province) => province.id === createdProvinceId).publication_status, "draft");
+    await page.getByRole("button", { name: "Publish province", exact: true }).last().click();
+    assert.match(await page.getByRole("alert").first().innerText(), /Complete these items before publishing/);
+    assert.equal(tables.provinces.find((province) => province.id === createdProvinceId).publication_status, "draft", "incomplete province guide should remain a draft");
+    await page.getByLabel("Banner image", { exact: true }).fill("/images/angkor-wat-header.jpg");
+    await page.getByLabel("Banner image alt text (English)").fill("Automation province banner");
+    await page.getByLabel("Banner image alt text (Khmer)").fill("រូបភាពខេត្តស្វ័យប្រវត្តិ");
+    const content = {
+      "Overview (English)": "An overview for this automated test.",
+      "Overview (Khmer)": "ទិដ្ឋភាពទូទៅសម្រាប់តេស្តនេះ",
+      "Things to do intro (English)": "Visit local attractions.",
+      "Things to do intro (Khmer)": "ទៅទស្សនាកន្លែងទាក់ទាញ",
+      "Stay guide (English)": "Stay near the town center.",
+      "Stay guide (Khmer)": "ស្នាក់នៅជិតកណ្តាលក្រុង",
+      "Food guide (English)": "Try local dishes.",
+      "Food guide (Khmer)": "សាកល្បងម្ហូបក្នុងតំបន់",
+    };
+    for (const [label, value] of Object.entries(content)) await page.getByLabel(label).fill(value);
+    const sources = page.getByLabel("Content sources", { exact: true });
+    if (await sources.count()) await sources.fill("https://example.com/province-test");
+    else await page.locator('[name="source_urls"]').fill("https://example.com/province-test");
+    await page.getByRole("button", { name: "Publish province", exact: true }).last().click();
+    await page.waitForURL(new RegExp(`/admin/provinces/${createdProvinceId}\\?saved=published`));
+    assert.equal(tables.provinces.find((province) => province.id === createdProvinceId).publication_status, "published");
+    await page.getByLabel("Overview (English)").fill("Updated automation province overview.");
+    await page.getByRole("button", { name: "Save changes", exact: true }).last().click();
+    await page.waitForURL(new RegExp(`/admin/provinces/${createdProvinceId}\\?saved=published`));
+    assert.equal(tables.province_guides.find((guide) => guide.province_id === createdProvinceId).overview_en, "Updated automation province overview.");
+  })();
+
+  await record("province filters and client-side search", async () => {
+    await page.goto(`${origin}/admin/provinces`);
+    await page.getByLabel("Search provinces").fill("automation province");
+    assert.match(await page.locator("tbody").innerText(), /Automation Province/);
+    assert.doesNotMatch(await page.locator("tbody").innerText(), /Sample Province/);
+    await page.getByRole("link", { name: "Published", exact: true }).click();
+    await page.waitForURL(/status=published/);
+    assert.match(await page.locator("tbody").innerText(), /Automation Province/);
+    await page.getByRole("link", { name: "Drafts", exact: true }).click();
+    await page.waitForURL(/status=draft/);
+    assert.doesNotMatch(await page.locator("tbody").innerText(), /Automation Province/);
+  })();
+
+  await record("admin user role and access update", async () => {
+    await page.goto(`${origin}/admin/users/${otherUserId}`);
+    const role = page.locator('[name="role"]');
+    await role.selectOption("admin");
+    const active = page.locator('[name="is_active"]');
+    if (await active.count()) await active.selectOption("false");
+    await page.getByRole("button", { name: /save|update/i }).last().click();
+    await page.waitForURL(/\/admin\/users\?saved=1/);
+    assert.equal(tables.admin_users.find((u) => u.user_id === otherUserId).role, "admin");
+    assert.equal(tables.admin_users.find((u) => u.user_id === otherUserId).is_active, false);
+  })();
+
+  await record("media upload, search and copy feedback", async () => {
+    await page.goto(`${origin}/admin/media`);
+    const png = await sharp({ create: { width: 1, height: 1, channels: 4, background: { r: 40, g: 100, b: 220, alpha: 1 } } }).png().toBuffer();
+    await page.locator('input[type="file"]').setInputFiles({ name: "automation.png", mimeType: "image/png", buffer: png });
+    await page.getByRole("button", { name: "Upload image", exact: true }).click();
+    await page.waitForURL(/uploaded=1/);
+    assert.ok(uploadedBytes > 0, "optimized image should be uploaded to mock storage");
+    assert.match(await page.locator("body").innerText(), /optimized and uploaded as WebP/i);
+    await page.getByLabel(/search/i).fill("automation-");
+    assert.match(await page.locator("body").innerText(), /automation-/);
+    const copy = page.locator("[data-copy-url]").first();
+    if (await copy.count()) {
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+      await copy.click();
+      assert.match(await page.locator("#media-copy-status").innerText(), /copied/i);
+    }
+  })();
+
+  await record("activity action filter", async () => {
+    await page.goto(`${origin}/admin/activity`);
+    assert.match(await page.locator("tbody").innerText(), /Upload|Update|Create/);
+    await page.locator("#actionFilter").selectOption("publish");
+    await page.waitForURL(/action=publish/);
+    assert.match(await page.locator("tbody").innerText(), /Publish/);
+  })();
+
+  await record("mobile navigation and overflow", async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${origin}/admin/places/${createdPlaceId}`);
+    await assertNoHorizontalOverflow(page, "mobile place editor");
+    const actions = page.locator(".admin-save-bar").last();
+    assert.ok(await actions.count(), "editor should keep save actions available");
+    const menuButtons = page.locator("button");
+    const visibleButtons = [];
+    for (let i = 0; i < await menuButtons.count(); i++) if (await menuButtons.nth(i).isVisible()) visibleButtons.push(menuButtons.nth(i));
+    const more = page.getByRole("button", { name: /more actions/i });
+    if (await more.count()) { await more.click(); assert.ok(await page.getByRole("button", { name: /publish/i }).last().isVisible()); }
+    await page.goto(`${origin}/admin/places`);
+    await assertNoHorizontalOverflow(page, "mobile places list");
+    await page.goto(`${origin}/admin`);
+    await assertNoHorizontalOverflow(page, "mobile dashboard");
+  })();
+
+  await record("logout", async () => {
+    await page.goto(`${origin}/admin`);
+    const accountMenu = page.locator(".admin-account-menu");
+    await accountMenu.evaluate((node) => { node.open = true; });
+    await page.locator('form[action="/api/admin/logout"]').evaluate((form) => form.requestSubmit());
+    await page.waitForURL(/\/admin\/login/);
+    await page.goto(`${origin}/admin`);
+    await page.waitForURL(/\/admin\/login/);
+  })();
+
+  await context.close();
+  await browser.close();
+  if (failures.length) {
+    console.error(`\n${failures.length} automated action group(s) failed.`);
+    for (const { name, error } of failures) console.error(`- ${name}: ${error.stack ?? error}`);
+    if (appLogs) console.error("\nAstro test-server output (tail):\n" + appLogs.slice(-6000));
+    process.exitCode = 1;
+  } else {
+    console.log("\nAll admin end-to-end action groups passed. Data was isolated in the in-memory mock backend.");
+  }
+} catch (error) {
+  console.error(error.stack ?? error);
+  if (app?.stderr) console.error("\nAstro test-server output (tail):\n" + (appLogs ?? "").slice(-6000));
+  process.exitCode = 1;
+} finally {
+  await browser?.close().catch(() => {});
+  if (app && app.exitCode === null) { app.kill(); await Promise.race([new Promise((resolve) => app.once("exit", resolve)), delay(3000)]); }
+  await new Promise((resolve) => mock.close(resolve));
+}
+
+async function assertNoHorizontalOverflow(page, label) {
+  const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+  assert.ok(dimensions.content <= dimensions.viewport + 1, `${label} horizontal overflow: ${dimensions.content}px > ${dimensions.viewport}px`);
+}

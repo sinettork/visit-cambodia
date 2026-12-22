@@ -1,0 +1,275 @@
+/* All effects are decorative. The static page is the default for print and reduced motion. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Keep the header still. Reveal each panel from the edge below its trigger. */
+  .masthead {
+    --menu-ease: cubic-bezier(.22, .72, .24, 1);
+    --menu-open: .32s var(--menu-ease);
+    --menu-close: .21s cubic-bezier(.4, 0, .6, 1);
+    --menu-enter: opacity .22s, clip-path var(--menu-open);
+    --menu-exit: opacity var(--menu-close), clip-path var(--menu-close);
+    --menu-edge: inset(0 -40px -40px);
+    --menu-fold: inset(0 -40px 100%);
+  }
+  .masthead summary { transition: color .2s; }
+  .masthead .chevron { transition: transform .28s var(--menu-ease), margin-bottom .28s var(--menu-ease); }
+
+  /* Cross-fade the existing menu/search icons and the close symbol in the same cell. */
+  .header-actions button svg, .header-actions button::before {
+    grid-area: 1 / 1; transition: opacity .16s, transform .28s var(--menu-ease);
+  }
+  .header-actions button::before {
+    content: "×" / ""; font: 32px/1 Arial, sans-serif; opacity: 0; transform: rotate(-45deg);
+  }
+  .header-actions button[aria-expanded="true"]::before { opacity: 1; transform: rotate(0); }
+  .header-actions button[aria-expanded="true"] svg { display: block; opacity: 0; transform: rotate(45deg); }
+
+  /* Native details keeps its content rendered just long enough for the exit. */
+  @supports selector(details::details-content) and (transition-behavior: allow-discrete) {
+    .masthead .menu::details-content {
+      transition: content-visibility var(--menu-close) allow-discrete;
+    }
+    .masthead .menu:not([open]) .menu-list { pointer-events: none; interactivity: inert; }
+    @media (min-width: 1025px) {
+      .masthead .menu-list {
+        opacity: 0; clip-path: var(--menu-fold);
+        transition: var(--menu-exit);
+      }
+      .masthead .menu[open] .menu-list {
+        opacity: 1; clip-path: var(--menu-edge);
+        transition: var(--menu-enter);
+      }
+    }
+    @media (max-width: 1024px) {
+      /* Matching track speeds prevent a height jump when switching sections. */
+      #site-navigation .menu::details-content {
+        display: grid; grid-template-rows: 0fr; opacity: 0; overflow: clip;
+        transition: grid-template-rows var(--menu-open), opacity .23s,
+          content-visibility var(--menu-open) allow-discrete;
+      }
+      #site-navigation .menu[open]::details-content {
+        grid-template-rows: 1fr; opacity: 1;
+      }
+      #site-navigation .menu .menu-list { min-height: 0; padding-bottom: 0; overflow: hidden; }
+      #site-navigation .menu-list a:last-child { margin-bottom: 10px; }
+    }
+  }
+
+  /* Allow display:none to take effect at the end of the close transition. */
+  @supports (transition-behavior: allow-discrete) {
+    #search-panel {
+      opacity: 1; clip-path: var(--menu-edge);
+      transition: var(--menu-enter), display var(--menu-open) allow-discrete;
+    }
+    #search-panel[hidden] {
+      opacity: 0; clip-path: var(--menu-fold); pointer-events: none; interactivity: inert;
+      transition: var(--menu-exit), display var(--menu-close) allow-discrete;
+    }
+    @starting-style {
+      #search-panel:not([hidden]) { opacity: 0; clip-path: var(--menu-fold); }
+    }
+    @media (max-width: 1024px) {
+      #site-navigation {
+        opacity: 0; clip-path: var(--menu-fold); pointer-events: none; interactivity: inert;
+        transition: var(--menu-exit), display var(--menu-close) allow-discrete;
+      }
+      #site-navigation.is-open {
+        opacity: 1; clip-path: var(--menu-edge); pointer-events: auto; interactivity: auto;
+        transition: var(--menu-enter), display var(--menu-open) allow-discrete;
+      }
+      @starting-style {
+        #site-navigation.is-open { opacity: 0; clip-path: var(--menu-fold); }
+      }
+    }
+  }
+
+  :root {
+    --travel-ease: cubic-bezier(.22, .68, .24, 1);
+    --travel-order: 0;
+    /* Lift. Photos open upwards and the copy follows the same movement. */
+    --enter-offset: 0 14px;
+    --row-offset: 0 6px;
+    --enter-scale: 1;
+    --photo-inset: 0 1% 12%;
+    --photo-drift: 0 2%;
+    --hero-drift: 0 4%;
+    --hero-start: scale(1.035);
+  }
+  :root[data-motion="glide"] {
+    --enter-offset: 10px 0;
+    --row-offset: 6px 0;
+    --photo-inset: 0 0 0 16%;
+    --photo-drift: 2% 0;
+    --hero-drift: -3% 1%;
+    --hero-start: translateX(1.8%) scale(1.04);
+  }
+  @media (max-width: 650px) {
+    /* The save button already extends 8px into the phone's 16px gutter. */
+    :root[data-motion="glide"] { --enter-offset: 6px 0; }
+  }
+  :root[data-motion="unfold"] {
+    --enter-offset: 0 0;
+    --row-offset: 0 0;
+    --enter-scale: .965;
+    --photo-inset: 5% 11%;
+    --photo-drift: 0 0;
+    --hero-drift: 0 0;
+    --hero-start: translateY(-1.5%) scale(1.035);
+  }
+  /* A shared photo or restored view replaces only the opening animation. */
+  :root[data-skip-intro] { --arrival: none; }
+
+  :root[data-photo-arrival] .place-picture { view-transition-name: destination-photo; }
+  ::view-transition-group(root) { animation-duration: .18s; }
+  ::view-transition-group(destination-photo) {
+    animation-duration: .4s;
+    animation-timing-function: cubic-bezier(.22, .68, .24, 1);
+  }
+  ::view-transition-image-pair(destination-photo) { overflow: clip; border-radius: var(--corner); }
+  ::view-transition-old(destination-photo), ::view-transition-new(destination-photo) {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+
+  /* Keep the original crop once the opening shot settles. */
+  .panorama { overflow: clip; }
+  .panorama img, .banner-photo img { animation: .9s var(--travel-ease) backwards var(--arrival, travel-settle); }
+  .panorama > :is(h1, p, a), .banner-copy, .place-intro .place-overview,
+  .guide-series > :first-child .guide-copy, .guide-row:not([data-reveal]) > .guide-copy,
+  .dish-pair figcaption, .converter, [data-reveal="intro"]:not(.travel-enter) {
+    animation: .55s var(--travel-ease) backwards var(--arrival, travel-rise);
+  }
+  .panorama > p { animation-delay: 60ms; }
+  .panorama > a { animation-delay: 120ms; }
+
+  .travel-enter { --travel-delay: calc(var(--travel-order) * 50ms); }
+  .travel-enter, .guide-row.travel-enter > .guide-copy, .dish-pair .travel-enter > figcaption,
+  .destination-grid .travel-enter .tile-caption,
+  .destination-grid .travel-enter .card-favorite-btn {
+    animation: travel-rise .45s var(--travel-ease) var(--travel-delay) backwards;
+  }
+  /* Move a row's photo and copy independently so the outer frame stays still. */
+  .destination-grid .travel-enter, .guide-row.travel-enter, .dish-pair .travel-enter { animation: none; }
+  [data-reveal="row"].travel-enter {
+    --enter-offset: var(--row-offset);
+    --travel-delay: calc(var(--travel-order) * 30ms);
+    animation-duration: .32s;
+  }
+  :root[data-motion="unfold"] [data-reveal="row"] { --enter-scale: .985; }
+  .travel-enter.section-title::after,
+  .travel-enter .section-title::after {
+    animation: travel-rule .46s var(--travel-ease) .08s backwards;
+  }
+  .place-heading .section-title::after {
+    animation: .46s var(--travel-ease) .08s backwards var(--arrival, travel-rule);
+  }
+  .shortcut-grid a:is(:hover, :focus-visible) path {
+    animation: travel-draw .38s ease-out;
+  }
+
+  /* Reveal the photograph inside its frame, leaving the caption and save control together. */
+  .travel-enter .tile-photo, .showcase-grid .travel-enter, .festival-section > img.travel-enter {
+    animation: travel-open .65s var(--travel-ease) var(--travel-delay) backwards;
+  }
+  .place-picture, .province-gallery-slides,
+  .guide-row:not([data-reveal]) > .tile-photo,
+  .guide-series > :first-child > .tile-photo, .dish-pair figure:not(.travel-enter) .tile-photo {
+    animation: .6s var(--travel-ease) backwards var(--arrival, travel-open);
+  }
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    .topic:not(:target)::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      block-size: 0;
+      transition: block-size .36s var(--travel-ease), content-visibility .36s allow-discrete;
+    }
+    .topic[open]:not(:target)::details-content {
+      block-size: auto;
+    }
+  }
+
+  /* Never delay an element receiving keyboard focus. */
+  :is(main, .site-footer) :is([data-reveal], .panorama, .place-intro, .guide-banner, .converter):focus-within,
+  :is(main, .site-footer) :is([data-reveal], .panorama, .place-intro, .guide-banner, .converter):focus-within * {
+    animation-delay: 0s;
+    animation-duration: 0s;
+  }
+
+  /* The browser drives these directly from scroll, with no pinning or scroll listeners. */
+  @supports (animation-timeline: view()) and (animation-range: exit-crossing 0% exit-crossing 100%) {
+    /* Keep timeline names out of the animation shorthand during CSS minification. */
+    #main-content { --scroll-ease: linear; }
+    .panorama {
+      view-timeline: --panorama block;
+      view-timeline-inset: var(--header) 0px;
+      animation: travel-frame var(--scroll-ease) both;
+      animation-timeline: --panorama;
+      animation-range: exit-crossing 0% exit-crossing 65%;
+    }
+    .banner-photo { view-timeline: --panorama block; view-timeline-inset: var(--header) 0px; }
+    .panorama img, .banner-photo img {
+      animation: .9s var(--travel-ease) backwards var(--arrival, travel-settle), travel-depth linear both;
+      animation-timeline: auto, --panorama;
+      animation-range: normal, exit-crossing 0% exit-crossing 100%;
+    }
+    .place-picture, .province-gallery-slides {
+      overflow: clip;
+      border-radius: var(--corner);
+      view-timeline: --guide-photo block;
+      view-timeline-inset: var(--header) 0px;
+    }
+    :is(.place-picture, .province-gallery-slides) img {
+      animation: travel-depth var(--scroll-ease) both;
+      animation-timeline: --guide-photo;
+      animation-range: exit-crossing 0% exit-crossing 140%;
+    }
+
+    /* Use scale separately from transform so hover zoom stays responsive. */
+    .showcase-grid > a, .tile-photo { view-timeline: --photo block; }
+    /* Keep the reveal in step with slow swipes. Settle before the full photo is visible. */
+    .showcase-grid .travel-enter, .travel-enter .tile-photo {
+      animation: travel-open var(--scroll-ease) backwards;
+      animation-timeline: --photo;
+      animation-range: entry 0% entry calc(68% + 8% * var(--travel-order));
+    }
+    .showcase-grid .travel-enter:focus-within, .travel-enter:focus-within .tile-photo {
+      animation: none;
+    }
+    .showcase-grid img, .tile-photo img {
+      animation: travel-approach var(--scroll-ease) both;
+      animation-timeline: --photo;
+      animation-range: entry 0% cover 42%;
+    }
+  }
+}
+
+@keyframes travel-settle {
+  from { transform: var(--hero-start); }
+  to { transform: none; }
+}
+@keyframes travel-frame {
+  from { clip-path: inset(0 round 0); }
+  to { clip-path: inset(0 calc((100% - var(--width)) / 2) 0 round 0 0 var(--corner) var(--corner)); }
+}
+@keyframes travel-depth {
+  from { scale: 1; translate: 0 0; }
+  to { scale: 1.09; translate: var(--hero-drift); }
+}
+@keyframes travel-rise {
+  from { opacity: .5; translate: var(--enter-offset); scale: var(--enter-scale); }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes travel-rule {
+  from { scale: 0 1; }
+  to { scale: 1 1; }
+}
+@keyframes travel-draw {
+  from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+}
+@keyframes travel-open {
+  from { clip-path: inset(var(--photo-inset) round var(--corner)); opacity: .7; translate: var(--enter-offset); }
+  to { clip-path: inset(0 round var(--corner)); opacity: 1; translate: 0 0; }
+}
+@keyframes travel-approach {
+  from { scale: 1.045; translate: var(--photo-drift); }
+  to { scale: 1; translate: 0 0; }
+}

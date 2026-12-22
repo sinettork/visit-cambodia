@@ -142,6 +142,9 @@ export type Database = {
           created_at: string
           id: number
           image_url: string | null
+          image_alt_en: string | null
+          image_alt_km: string | null
+          image_credit: string | null
           lat: number | null
           listing_type: string
           lng: number | null
@@ -169,6 +172,9 @@ export type Database = {
           created_at?: string
           id?: number
           image_url?: string | null
+          image_alt_en?: string | null
+          image_alt_km?: string | null
+          image_credit?: string | null
           lat?: number | null
           listing_type?: string
           lng?: number | null
@@ -196,6 +202,9 @@ export type Database = {
           created_at?: string
           id?: number
           image_url?: string | null
+          image_alt_en?: string | null
+          image_alt_km?: string | null
+          image_credit?: string | null
           lat?: number | null
           listing_type?: string
           lng?: number | null
@@ -308,28 +317,40 @@ export type Database = {
       provinces: {
         Row: {
           banner_image_url: string | null
+          banner_image_alt_en: string | null
+          banner_image_alt_km: string | null
+          banner_image_credit: string | null
           created_at: string
           id: number
           name_en: string
           name_km: string
+          publication_status: string
           slug: string
           updated_at: string
         }
         Insert: {
           banner_image_url?: string | null
+          banner_image_alt_en?: string | null
+          banner_image_alt_km?: string | null
+          banner_image_credit?: string | null
           created_at?: string
           id?: number
           name_en: string
           name_km: string
+          publication_status?: string
           slug: string
           updated_at?: string
         }
         Update: {
           banner_image_url?: string | null
+          banner_image_alt_en?: string | null
+          banner_image_alt_km?: string | null
+          banner_image_credit?: string | null
           created_at?: string
           id?: number
           name_en?: string
           name_km?: string
+          publication_status?: string
           slug?: string
           updated_at?: string
         }
@@ -340,7 +361,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      update_admin_user: {
+        Args: {
+          p_user_id: string
+          p_role: string
+          p_is_active: boolean
+        }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

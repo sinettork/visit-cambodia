@@ -1,0 +1,75 @@
+---
+import GuideHeader from "../../components/GuideHeader.astro";
+import Phrasebook from "../../components/Phrasebook.astro";
+import ActionLink from "../../components/ui/ActionLink.astro";
+import GuideRow from "../../components/ui/GuideRow.astro";
+import Topic from "../../components/ui/Topic.astro";
+import LocalTopic from "../../components/LocalTopic.astro";
+import { traditionalArts } from "../../data/cambodia-guides";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { getLang, T } from "../../lib/i18n";
+
+export const prerender = true;
+export function getStaticPaths() {
+  return [{ params: { lang: "en" } }, { params: { lang: "km" } }];
+}
+
+const lang = getLang(Astro.params.lang);
+const km = lang === "km";
+const title = T[lang].languageCulture;
+const culture = km ? "វប្បធម៌ និងសុជីវធម៌" : "Culture & etiquette";
+const description = km
+  ? "ស្វែងរកឃ្លាសន្ទនាខ្មែរ និងអង់គ្លេសសម្រាប់ការធ្វើដំណើរ។ ស្វែងយល់ពីការសំពះ ក្រមា និងទំនៀមទម្លាប់ពេលទៅលេងផ្ទះគេ ឬទៅវត្ត។"
+  : "Find everyday Khmer phrases with English translations and pronunciation guides. Learn the sampeah greeting and what to do when visiting a home or pagoda.";
+---
+<SiteLayout lang={lang} title={title} description={description} variant="language-culture">
+  <GuideHeader slot="banner" title={title} photo="national-museum-cambodia" layout="light">
+    <ActionLink slot="action" href="#culture" arrow="down">{culture}</ActionLink>
+  </GuideHeader>
+
+  <Phrasebook lang={lang} title={km ? "ឃ្លាខ្មែរប្រើប្រាស់ប្រចាំថ្ងៃ" : "Everyday Khmer"} />
+
+  <div class="guide-block">
+    <GuideRow id="culture" title={culture} image="/images/travel/siem-reap.webp"
+      alt={km ? "អ្នកជិះកង់តាមផ្លូវមួយនៅសៀមរាប" : "Cyclists on a street in Siem Reap"} reverse>
+      <p>
+        {km ? (
+          <>ពេលជួបមិត្តភក្តិ អ្នកអាចនិយាយថា «សួស្ដី»។ ពេលជួបចាស់ទុំ អ្នកអាចនិយាយថា «ជំរាបសួរ» ហើយសំពះដោយផ្គុំបាតដៃទាំងពីរ និងឱនក្បាលបន្តិច។</>
+        ) : (
+          <>With friends, try <strong lang="km">សួស្ដី</strong> (suos sdei). When greeting an elder, say <strong lang="km">ជំរាបសួរ</strong> (chum reap suor). Bring your palms together and bow your head slightly. This gesture is the <em>sampeah</em>.</>
+        )}
+      </p>
+      <div class="guide-topics">
+        <Topic label={km ? "ក្រមាក្នុងជីវភាពប្រចាំថ្ងៃ" : "The krama in daily life"}>
+          <p>{km
+            ? "ក្រមាជាក្រណាត់ត្បាញពីអំបោះកប្បាស ឬសូត្រ ដែលជាញឹកញាប់មានលំនាំក្រឡា។ គេអាចប្រើក្រមាសម្រាប់បង់ក ជួតក្បាល ឬចងជាអង្រឹងឱ្យកូនតូច។"
+            : "Look for the checked cotton or silk cloth called a krama. You might see someone wear one as a scarf, wrap it around their head or tie it into a hammock for a baby."}</p>
+          <p><a href="https://ich.unesco.org/en/RL/krama-traditional-weaving-in-cambodia-02115">
+            {km ? "ស្វែងយល់ពីក្រមាខ្មែរជាមួយអង្គការយូណេស្កូ" : "Explore krama weaving with UNESCO"}
+          </a></p>
+        </Topic>
+        {traditionalArts.map(art => <LocalTopic note={art} lang={lang} />)}
+        <Topic label={km ? "ពេលទៅលេងផ្ទះគេ" : "Visiting someone’s home"}>
+          <p>{km
+            ? "ដោះស្បែកជើងទុកនៅមាត់ទ្វារ ហើយធ្វើតាមការណែនាំរបស់ម្ចាស់ផ្ទះ។ បើអ្នកយកអំណោយទៅជូនចាស់ទុំ សូមហុចដោយដៃទាំងពីរ។"
+            : "Leave your shoes by the door and follow your host’s lead. If you bring a gift for an elder, offer it with both hands."}</p>
+        </Topic>
+        <Topic label={km ? "ពេលចូលវត្ត" : "Visiting a pagoda"}>
+          <p>{km
+            ? "សូមស្លៀកពាក់ឱ្យសមរម្យ ដោយគ្របស្មា និងជង្គង់។ ដោះមួក និងស្បែកជើងមុនចូលព្រះវិហារ ហើយគោរពតាមស្លាកណែនាំនៅទីនោះ។"
+            : "Wear clothing that covers your shoulders and knees. Take off your hat and shoes before entering the prayer hall and follow the signs at the entrance."}</p>
+        </Topic>
+        <Topic label={km ? "សុំការអនុញ្ញាតមុនថតរូប" : "Asking before taking a photo"}>
+          <p>{km
+            ? "មុនថតរូបនរណាម្នាក់ សូមសួរគាត់ជាមុនថា «តើខ្ញុំអាចថតរូបអ្នកបានទេ?»។ បើគាត់ស្ទាក់ស្ទើរ សូមទុកកាមេរ៉ាចុះ។"
+            : "Before photographing someone, ask their permission. If they seem unsure, put the camera away."}</p>
+        </Topic>
+      </div>
+      <p class="guide-note">
+        <a href="https://www.tourismcambodia.com/tripplanner/essential-information/do-s-and-don-ts-in-the-kingdom-of-wonder.htm">
+          {km ? "ទំនៀមទម្លាប់ខ្មែរ · Tourism Cambodia" : "Visitor etiquette · Tourism Cambodia"}
+        </a>
+      </p>
+    </GuideRow>
+  </div>
+</SiteLayout>

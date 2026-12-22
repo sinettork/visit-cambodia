@@ -9,23 +9,30 @@ const url = Astro.url;
 const status = ["draft", "published", "paused"].includes(url.searchParams.get("status") ?? "")
   ? url.searchParams.get("status")!
   : "";
+const attention = ["missing-image", "missing-coordinates"].includes(url.searchParams.get("attention") ?? "")
+  ? url.searchParams.get("attention")!
+  : "";
 const q = url.searchParams.get("q")?.trim() ?? "";
 const provinceId = Number(url.searchParams.get("province") ?? 0);
 const type = ["attraction", "accommodation", "restaurant"].includes(url.searchParams.get("type") ?? "")
   ? url.searchParams.get("type")!
   : "";
+const pageSize = 50;
+const requestedPage = Math.max(1, Number.parseInt(url.searchParams.get("page") ?? "1", 10) || 1);
 
-const [{ data: provinces }, placesResult] = await Promise.all([
+const [{ data: provinces, error: provincesError }, placesResult] = await Promise.all([
   context.supabase.from("provinces").select("id,name_en,name_km").order("name_en"),
   (async () => {
     let query = context.supabase
       .from("places")
-      .select("id,slug,name_en,name_km,listing_type,publication_status,views,province_id,image_url,updated_at,province:provinces!places_province_id_fkey(slug,name_en)", { count: "exact" })
+      .select("id,slug,name_en,name_km,listing_type,publication_status,views,province_id,image_url,image_alt_en,image_alt_km,updated_at,province:provinces!places_province_id_fkey(slug,name_en)", { count: "exact" })
       .order("updated_at", { ascending: false, nullsFirst: false })
       .order("views", { ascending: false })
-      .limit(100);
+      .range((requestedPage - 1) * pageSize, requestedPage * pageSize - 1);
 
     if (status) query = query.eq("publication_status", status);
+    if (attention === "missing-image") query = query.or("image_url.is.null,image_url.eq.,image_alt_en.is.null,image_alt_en.eq.,image_alt_km.is.null,image_alt_km.eq.");
+    if (attention === "missing-coordinates") query = query.or("lat.is.null,lng.is.null");
     if (provinceId) query = query.eq("province_id", provinceId);
     if (type) query = query.eq("listing_type", type);
     if (q) query = query.or("name_en.ilike.%" + q + "%,name_km.ilike.%" + q + "%,slug.ilike.%" + q + "%");
@@ -36,102 +43,138 @@ const [{ data: provinces }, placesResult] = await Promise.all([
 
 const places = placesResult.data ?? [];
 const total = placesResult.count ?? places.length;
+const loadError = placesResult.error || provincesError;
+const totalPages = Math.max(1, Math.ceil(total / pageSize));
+if (requestedPage > totalPages) {
+  const correctedUrl = new URL(url);
+  correctedUrl.searchParams.set("page", String(totalPages));
+  return Astro.redirect(correctedUrl.pathname + correctedUrl.search, 302);
+}
+const filterParams = new URLSearchParams();
+if (status) filterParams.set("status", status);
+if (attention) filterParams.set("attention", attention);
+if (q) filterParams.set("q", q);
+if (provinceId) filterParams.set("province", String(provinceId));
+if (type) filterParams.set("type", type);
+const pageHref = (page: number) => {
+  const params = new URLSearchParams(filterParams);
+  if (page > 1) params.set("page", String(page));
+  const queryString = params.toString();
+  return "/admin/places" + (queryString ? "?" + queryString : "");
+};
+const firstRecord = total === 0 ? 0 : (requestedPage - 1) * pageSize + 1;
+const lastRecord = Math.min(requestedPage * pageSize, total);
+const hasFilters = Boolean(status || attention || q || provinceId || type);
 ---
 
 <AdminLayout email={context.user.email ?? ""} displayName={context.admin.display_name} role={context.admin.role}>
-  <section class="admin-page">
-    <header class="admin-page-heading">
+  <section class="container-fluid">
+    <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
       <div>
-        <span class="admin-eyebrow">Content</span>
         <h1>Places</h1>
-        <p>{total} records · Search, review and publish destination listings.</p>
+        <p class="mb-0">{loadError ? "Catalogue unavailable" : `${total} records`}</p>
       </div>
-      <div class="admin-page-heading-actions">
-        <a class="admin-secondary-button" href="/admin">Dashboard</a>
-        <a class="admin-primary-button" href="/admin/places/new"><i class="fa-solid fa-plus" aria-hidden="true"></i> New place</a>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" href="/admin"><i class="fa-solid fa-gauge-high me-2" aria-hidden="true"></i>Dashboard</a>
+        <a class="btn btn-primary" href="/admin/places/new"><i class="fa-solid fa-plus me-2" aria-hidden="true"></i>New place</a>
       </div>
     </header>
 
-    <section class="admin-records-panel">
-      <div class="admin-tab-bar" aria-label="Publication status">
-        <a class={"admin-tab" + (!status ? " is-active" : "")} href="/admin/places">All</a>
-        <a class={"admin-tab" + (status === "published" ? " is-active" : "")} href="/admin/places?status=published">Published</a>
-        <a class={"admin-tab" + (status === "draft" ? " is-active" : "")} href="/admin/places?status=draft">Drafts</a>
-        <a class={"admin-tab" + (status === "paused" ? " is-active" : "")} href="/admin/places?status=paused">Paused</a>
-      </div>
+    <section class="mb-4">
+      {loadError && <p class="alert alert-danger" role="alert">Places could not be loaded. Refresh the page; if the problem continues, contact an administrator.</p>}
+      <ul class="nav nav-tabs mb-3" aria-label="Publication status">
+        <li class="nav-item"><a class={"nav-link" + (!status ? " active" : "")} aria-current={!status ? "page" : undefined} href="/admin/places">All</a></li>
+        <li class="nav-item"><a class={"nav-link" + (status === "published" ? " active" : "")} aria-current={status === "published" ? "page" : undefined} href="/admin/places?status=published">Published</a></li>
+        <li class="nav-item"><a class={"nav-link" + (status === "draft" ? " active" : "")} aria-current={status === "draft" ? "page" : undefined} href="/admin/places?status=draft">Drafts</a></li>
+        <li class="nav-item"><a class={"nav-link" + (status === "paused" ? " active" : "")} aria-current={status === "paused" ? "page" : undefined} href="/admin/places?status=paused">Paused</a></li>
+      </ul>
 
-      <form class="admin-filter-panel" method="get" action="/admin/places">
+      <nav class="d-flex flex-wrap align-items-center gap-2 mb-3" aria-label="Quick filters">
+        <span class="small text-body-secondary">Quick filters</span>
+        <a class={"btn btn-sm " + (attention === "missing-image" ? "btn-primary" : "btn-outline-secondary")} href="/admin/places?attention=missing-image">Missing images or alt text</a>
+        <a class={"btn btn-sm " + (attention === "missing-coordinates" ? "btn-primary" : "btn-outline-secondary")} href="/admin/places?attention=missing-coordinates">Missing coordinates</a>
+        {attention && <a class="btn btn-sm btn-link" href="/admin/places">Clear quick filter</a>}
+      </nav>
+
+      <form class="row g-3 align-items-end mb-3 admin-filter-form" method="get" action="/admin/places">
         {status && <input type="hidden" name="status" value={status} />}
-        <label class="admin-filter-item">
-          Search
-          <span class="admin-search-wrap">
-            <i class="fa-solid fa-magnifying-glass admin-search-icon" aria-hidden="true"></i>
-            <input class="admin-search-input" name="q" value={q} placeholder="Name or slug" />
-          </span>
-        </label>
-        <label class="admin-filter-item">
-          Province
-          <select class="admin-select" name="province">
+        {attention && <input type="hidden" name="attention" value={attention} />}
+        <div class="col-12 col-md-4">
+          <label class="form-label" for="placeSearch">Search</label>
+          <input id="placeSearch" class="form-control" name="q" value={q} placeholder="Name or slug" />
+        </div>
+        <div class="col-12 col-md-3">
+          <label class="form-label" for="placeProvince">Province</label>
+          <select id="placeProvince" class="form-select" name="province">
             <option value="0">All provinces</option>
             {(provinces ?? []).map((province) => <option value={province.id} selected={province.id === provinceId}>{province.name_en}</option>)}
           </select>
-        </label>
-        <label class="admin-filter-item">
-          Type
-          <select class="admin-select" name="type">
+        </div>
+        <div class="col-12 col-md-3">
+          <label class="form-label" for="placeType">Type</label>
+          <select id="placeType" class="form-select" name="type">
             <option value="">All types</option>
             <option value="attraction" selected={type === "attraction"}>Attraction</option>
             <option value="accommodation" selected={type === "accommodation"}>Accommodation</option>
             <option value="restaurant" selected={type === "restaurant"}>Restaurant</option>
           </select>
-        </label>
-        <button class="admin-primary-button" type="submit">Apply</button>
-        {(q || provinceId || type) && <a class="admin-clear-filters" href={status ? "/admin/places?status=" + status : "/admin/places"}>Clear filters</a>}
+        </div>
+        <div class="col-12 col-md-2 d-flex gap-2">
+          <button class="btn btn-primary" type="submit"><i class="fa-solid fa-filter me-2" aria-hidden="true"></i>Apply</button>
+          {(q || provinceId || type) && <a class="btn btn-outline-secondary" href={status ? "/admin/places?status=" + status : "/admin/places"}><i class="fa-solid fa-xmark me-2" aria-hidden="true"></i>Clear</a>}
+        </div>
       </form>
 
-      <div class="admin-record-toolbar">
-        <div>
+      <div class="row align-items-end g-3 mb-3">
+        <div class="col">
           <h2>Catalogue</h2>
-          <p>Showing up to 100 recently updated records.</p>
+          <p class="mb-0">Showing {firstRecord}-{lastRecord} of {total}</p>
         </div>
-        <span class="admin-record-count">{total} result{total === 1 ? "" : "s"}</span>
+        <span class="col-auto text-body-secondary small">Page {requestedPage} of {totalPages}</span>
       </div>
 
-      <div class="admin-table-wrap">
-        <table class="admin-data-table">
+      {!loadError && <div class="table-responsive admin-places-table-wrap">
+        <table class="table table-striped table-hover align-middle mb-0 admin-mobile-table">
+          <caption class="visually-hidden">Places in the catalogue</caption>
           <thead>
-            <tr><th>Name</th><th>Province</th><th>Type</th><th>Status</th><th>Views</th><th></th></tr>
+            <tr><th scope="col">Name</th><th scope="col">Province</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col" class="text-end">Views</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
           </thead>
           <tbody>
             {places.map((place) => (
               <tr>
                 <td>
-                  <a class="admin-table-title" href={"/admin/places/" + place.id}>
-                    <strong>{place.name_en}</strong>
-                    <small>{place.name_km}</small>
+                  <a class="link-body-emphasis text-decoration-none" href={"/admin/places/" + place.id}>
+                    <strong class="d-block">{place.name_en}</strong>
+                    <small class="d-block text-body-secondary">{place.name_km}</small>
                   </a>
                 </td>
-                <td>{place.province?.name_en ?? "—"}</td>
-                <td>{place.listing_type}</td>
-                <td>
-                  <span class={"admin-publication-chip is-" + place.publication_status}>
-                    <span class="admin-status-dot"></span>{place.publication_status}
+                <td data-label="Province">{place.province?.name_en ?? "—"}</td>
+                <td data-label="Type">{place.listing_type}</td>
+                <td data-label="Status">
+                  <span class={"badge " + (place.publication_status === "published" ? "text-bg-success" : place.publication_status === "draft" ? "text-bg-warning" : "text-bg-secondary")}>
+                    {place.publication_status}
                   </span>
                 </td>
-                <td>{place.views ?? 0}</td>
-                <td class="admin-td-actions">
-                  <a class="admin-action-btn" href={"/admin/places/" + place.id} aria-label={"Edit " + place.name_en} title="Edit">
-                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
-                  </a>
-                  {place.publication_status === "published" && <a class="admin-action-btn" href={"/" + "en/destinations/" + place.slug} target="_blank" rel="noreferrer" aria-label={"View " + place.name_en} title="View public page"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>}
+                <td class="text-end" data-label="Views">{place.views ?? 0}</td>
+                <td class="text-end text-nowrap" data-label="Actions">
+                  <div class="d-inline-flex gap-2">
+                    <a class="btn btn-sm btn-outline-secondary" href={"/admin/places/" + place.id} aria-label={"Edit " + place.name_en}><i class="fa-solid fa-pen-to-square me-1" aria-hidden="true"></i>Edit</a>
+                    {place.publication_status === "published" && <a class="btn btn-sm btn-outline-secondary" href={"/en/destinations/" + place.slug} target="_blank" rel="noreferrer" aria-label={"View " + place.name_en}><i class="fa-solid fa-arrow-up-right-from-square me-1" aria-hidden="true"></i>View</a>}
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
+      </div>}
 
-      {places.length === 0 && <p class="admin-empty-state">No places match the current filters.</p>}
+      {!loadError && places.length === 0 && <p class="alert alert-light">{hasFilters ? "No places match the current filters. " : "No places have been added yet. "}{hasFilters ? <a href="/admin/places">Clear filters</a> : <a href="/admin/places/new">Add a place</a>}</p>}
+      {totalPages > 1 && <nav class="mt-3" aria-label="Places pages">
+        <ul class="pagination justify-content-end mb-0">
+          <li class={"page-item" + (requestedPage === 1 ? " disabled" : "")}><a class="page-link" href={pageHref(Math.max(1, requestedPage - 1))} aria-label="Previous page" aria-disabled={requestedPage === 1 ? "true" : undefined}>Previous</a></li>
+          <li class={"page-item" + (requestedPage === totalPages ? " disabled" : "")}><a class="page-link" href={pageHref(Math.min(totalPages, requestedPage + 1))} aria-label="Next page" aria-disabled={requestedPage === totalPages ? "true" : undefined}>Next</a></li>
+        </ul>
+      </nav>}
     </section>
   </section>
 </AdminLayout>

@@ -1,4 +1,6 @@
 ---
+import Topic from "../../components/ui/Topic.astro";
+import GuideHeader from "../../components/GuideHeader.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { sampleEvents } from "../../data/events-data";
 import type { Lang } from "../../lib/catalog";
@@ -6,24 +8,39 @@ import type { Lang } from "../../lib/catalog";
 export const prerender = true;
 export function getStaticPaths(){ return [{params:{lang:"en"}},{params:{lang:"km"}}]; }
 const lang=(Astro.params.lang==="en"?"en":"km") as Lang;
+const km = lang === "km";
+const title = km ? "ព្រឹត្តិការណ៍ និងពិធីបុណ្យ" : "Events & Festivals";
+const types = km
+  ? { traditional: "ប្រពៃណី", national: "ជាតិ", cultural: "វប្បធម៌" }
+  : { traditional: "Traditional", national: "National", cultural: "Cultural" };
+const months = Array.from({ length: 12 }, (_, i) => new Date(2000, i).toLocaleString("en", { month: "long" }));
+const monthIndex = (month: string) => months.indexOf(month.split(" / ")[0]);
+const events = [...sampleEvents].sort((a, b) => monthIndex(a.month_en) - monthIndex(b.month_en));
 ---
-<SiteLayout lang={lang} title={lang==="km"?"ព្រឹត្តិការណ៍ និងពិធីបុណ្យ":"Events & Festivals"} variant="events">
-  <header class="page-header-block">
-    <h1>{lang==="km"?"ព្រឹត្តិការណ៍ និងពិធីបុណ្យ":"Events & Festivals"}</h1>
-    <p class="page-header-intro">{lang==="km"?"ស្វែងរកព្រឹត្តិការណ៍ និងពិធីបុណ្យសំខាន់ៗនៅកម្ពុជា។ កាលបរិច្ឆេទអាចផ្លាស់ប្តូរ ដូច្នេះសូមបញ្ជាក់ជាមុន។":"Explore Cambodia's major festivals and cultural events. Dates can vary, so confirm locally before travelling."}</p>
-  </header>
-  <div class="events-list">
-    {sampleEvents.map((event) => (
-      <article class="event-card" id={event.slug}>
-        <div class="event-date-badge"><span class="event-month">{lang==="km"?event.month_km:event.month_en}</span><span class="event-dates">{lang==="km"?event.typical_dates_km:event.typical_dates_en}</span></div>
-        <div class="event-card-content">
-          <h2>{lang==="km"?event.title_km:event.title_en}</h2>
-          <p class="event-location"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {lang==="km"?event.location_km:event.location_en}</p>
-          <p>{lang==="km"?event.summary_km:event.summary_en}</p>
-          <ul>{(lang==="km"?event.highlights_km:event.highlights_en).map((item)=><li>{item}</li>)}</ul>
-          <aside class="event-tip"><strong>{lang==="km"?"អ្នកទេសចរគួរដឹង":"Visitor tip"}</strong><p>{lang==="km"?event.visitor_tips_km:event.visitor_tips_en}</p></aside>
-        </div>
-      </article>
-    ))}
+<SiteLayout lang={lang} title={title} variant="events">
+  <GuideHeader slot="banner" title={title} photo="festival" position="50% 39%" />
+  <div class="festival-calendar">
+    <div class="guide-topics">
+      {events.map(event => (
+        <Topic id={event.slug} data-reveal meta={km ? event.month_km : event.month_en} label={km ? event.title_km : event.title_en}>
+          <p>{km ? event.typical_dates_km : event.typical_dates_en} · {km ? event.location_km : event.location_en}</p>
+          <p>{km ? event.summary_km : event.summary_en}</p>
+          <strong>{km ? "សកម្មភាពសំខាន់ៗ" : "Highlights"} · {types[event.type]}</strong>
+          <ul>{(km ? event.highlights_km : event.highlights_en).map(item => <li>{item}</li>)}</ul>
+          <strong>{km ? "អ្នកទេសចរគួរដឹង" : "Visitor tip"}</strong>
+          <p>{km ? event.visitor_tips_km : event.visitor_tips_en}</p>
+        </Topic>
+      ))}
+      <p class="guide-note">{km ? "កាលបរិច្ឆេទអាចផ្លាស់ប្តូរ ដូច្នេះសូមបញ្ជាក់ជាមុន។" : "Dates can vary. Confirm locally before travelling."}</p>
+    </div>
   </div>
+  <script>
+    // Festival links on the homepage point directly to individual entries.
+    const showFestival = () => {
+      const event = document.getElementById(location.hash.slice(1));
+      if (event instanceof HTMLDetailsElement) event.open = true;
+    };
+    showFestival();
+    window.addEventListener("hashchange", showFestival);
+  </script>
 </SiteLayout>

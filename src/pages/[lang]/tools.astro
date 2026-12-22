@@ -1,95 +1,55 @@
 ---
+import CurrencyConverter from "../../components/CurrencyConverter.astro";
+import ActionLink from "../../components/ui/ActionLink.astro";
+import Phrasebook from "../../components/Phrasebook.astro";
+import SectionTitle from "../../components/ui/SectionTitle.astro";
+import GuideHeader from "../../components/GuideHeader.astro";
+import ContactSources from "../../components/ContactSources.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
-import { phrasebookCategories, emergencyContacts } from "../../data/tools-data";
+import { emergencyContacts } from "../../data/tools-data";
 import type { Lang } from "../../lib/catalog";
+import { T } from "../../lib/i18n";
 
 export const prerender = true;
 export function getStaticPaths() {
   return [{ params: { lang: "en" } }, { params: { lang: "km" } }];
 }
 const lang = (Astro.params.lang === "en" ? "en" : "km") as Lang;
-const currencyRate = 4100;
-const rielBanknotes = [100, 500, 1000, 2000, 5000, 10000, 20000, 50000];
+const km = lang === "km";
+const title = km ? "ឧបករណ៍ធ្វើដំណើរ" : "Travel Tools";
 ---
-<SiteLayout lang={lang} title={lang === "km" ? "ឧបករណ៍ធ្វើដំណើរ" : "Travel Tools"} variant="tools">
-  <div class="tools-page-container">
-    <header class="page-header-block">
-      <h1>{lang === "km" ? "ឧបករណ៍ធ្វើដំណើរ" : "Travel tools"}</h1>
-      <p class="page-header-intro">{lang === "km" ? "ឧបករណ៍សាមញ្ញសម្រាប់អ្នកដំណើរ៖ ប្តូរប្រាក់ ឃ្លាខ្មែរ និងលេខសង្គ្រោះបន្ទាន់។" : "Practical tools for travellers: currency, Khmer phrases and emergency contacts."}</p>
-    </header>
+<SiteLayout lang={lang} title={title} variant="tools">
+  <GuideHeader slot="banner" title={title} photo="siem-reap" layout="compact" position="50% 37%">
+    <nav class="tool-links" aria-label={km ? "ក្នុងទំព័រនេះ" : "On this page"}>
+      <a href="#currency">{km ? "ប្តូរប្រាក់" : "Currency"}</a>
+      <a href="#phrasebook">{km ? "ឃ្លាសន្ទនា" : "Phrasebook"}</a>
+      <a href="#emergency">{km ? "លេខសង្គ្រោះបន្ទាន់" : "Emergency contacts"}</a>
+      <a href={"/" + lang + "/plan"}>{T[lang].essentials}</a>
+    </nav>
+  </GuideHeader>
 
-    <section id="currency" class="tools-section">
-      <div class="section-head no-action"><h2 class="section-title"><i class="fa-solid fa-money-bill-transfer" aria-hidden="true"></i> {lang === "km" ? "ឧបករណ៍ប្តូរប្រាក់ ដុល្លារ (USD) ↔ រៀល (KHR)" : "Currency Converter (USD ↔ KHR)"}</h2></div>
-      <div class="currency-converter-card">
-        <div class="converter-header">
-          <h3>{lang === "km" ? "ប្រាក់ដុល្លារ ↔ ប្រាក់រៀល" : "USD ↔ KHR"}</h3>
-          <p class="converter-rate-note">{lang === "km" ? "អត្រាគោល៖" : "Benchmark rate:"} <strong>1 USD = {currencyRate.toLocaleString()} KHR</strong></p>
-        </div>
-        <div class="converter-inputs-grid">
-          <div class="converter-field"><label for="usd-input">{lang === "km" ? "ប្រាក់ដុល្លារ (USD)" : "US Dollar (USD)"}</label><div class="input-with-symbol"><span class="symbol">$</span><input id="usd-input" type="number" min="0" step="any" value="10" /></div></div>
-          <div class="converter-switch-icon" aria-hidden="true"><i class="fa-solid fa-right-left"></i></div>
-          <div class="converter-field"><label for="khr-input">{lang === "km" ? "ប្រាក់រៀល (KHR)" : "Cambodian Riel (KHR)"}</label><div class="input-with-symbol"><span class="symbol">៛</span><input id="khr-input" type="text" value="41,000" /></div></div>
-        </div>
-        <div class="quick-amount-chips"><span>{lang === "km" ? "តម្លៃរហ័ស៖" : "Quick presets:"}</span>{[1,5,10,20,50,100].map((amount) => <button type="button" class="chip-btn" data-usd-preset={amount}>&#36;{amount}</button>)}</div>
-        <div class="custom-rate-toggle"><details><summary><i class="fa-solid fa-sliders" aria-hidden="true"></i> {lang === "km" ? "កែប្រែអត្រាប្តូរប្រាក់" : "Customize exchange rate"}</summary><div class="custom-rate-form"><label>1 USD = <input id="custom-rate" class="rate-input" type="number" min="1" value={currencyRate} /> KHR</label><button id="reset-rate" type="button" class="btn-reset-rate">{lang === "km" ? "កំណត់ 4,100" : "Reset to 4,100"}</button></div></details></div>
-        <section class="riel-notes-guide"><div class="riel-notes-copy"><h4>{lang === "km" ? "ស្គាល់ក្រដាសប្រាក់រៀល" : "Recognize Cambodian Riel notes"}</h4><p>{lang === "km" ? "ស្គាល់តម្លៃក្រដាសប្រាក់រៀលដែលអ្នកអាចជួបប្រទះពេលធ្វើដំណើរ និងពិនិត្យលេខតម្លៃមុនពេលទូទាត់។" : "Recognize common Cambodian riel denominations and always check the printed value before paying."}</p></div><ul class="riel-banknote-grid">{rielBanknotes.map((amount) => <li class="riel-banknote-card"><figure><img src={"/images/riel-" + amount + ".jpg"} alt={(lang === "km" ? "ក្រដាសប្រាក់ " + amount + " រៀល" : amount + " riel banknote")} loading="lazy" /><figcaption><strong>{amount.toLocaleString()} ៛</strong></figcaption></figure></li>)}</ul></section>
-      </div>
-      <p class="tools-note">{lang === "km" ? "អត្រាគោលជាតម្លៃឧទាហរណ៍ប៉ុណ្ណោះ។ សូមពិនិត្យអត្រាប្តូរប្រាក់ពិតប្រាកដមុនធ្វើប្រតិបត្តិការ។" : "Benchmark rate only. Check the current exchange rate before making a transaction."}</p>
-    </section>
+  <CurrencyConverter lang={lang} />
 
-    <section id="phrasebook" class="tools-section">
-      <div class="section-head no-action"><h2 class="section-title"><i class="fa-solid fa-comments" aria-hidden="true"></i> {lang === "km" ? "ឃ្លាសន្ទនាភាសាខ្មែរសំខាន់ៗ" : "Essential Khmer phrasebook"}</h2></div>
-      <div class="phrasebook-card">
-        <div class="phrasebook-header"><div><h3>{lang === "km" ? "ឃ្លាប្រចាំថ្ងៃសម្រាប់អ្នកដំណើរ" : "Practical daily phrases"}</h3><p class="phrasebook-intro">{lang === "km" ? "ស្វែងរកតាមអត្ថបទខ្មែរ សំឡេងអាន ឬអត្ថន័យជាភាសាអង់គ្លេស។" : "Search Khmer text, phonetics or English meaning."}</p></div><div class="phrasebook-search"><input id="phrase-search" type="search" placeholder={lang === "km" ? "ស្វែងរកពាក្យ..." : "Search phrases..."} /></div></div>
-        <div class="phrase-category-tabs" role="tablist">{phrasebookCategories.map((category,index) => <button type="button" class={"cat-tab-btn" + (index === 0 ? " active" : "")} data-category-tab={index}>{lang === "km" ? category.category_km : category.category_en}</button>)}</div>
-        <div class="phrases-grid" id="phrases-grid">{phrasebookCategories.flatMap((category,categoryIndex) => category.phrases.map((phrase) => <div class="phrase-item" data-category={categoryIndex} data-search={(phrase.km + " " + phrase.phonetic + " " + phrase.en).toLowerCase()}><div class="phrase-km">{phrase.km}</div><div class="phrase-phonetic"><i class="fa-solid fa-volume-high" aria-hidden="true"></i> <em>{phrase.phonetic}</em></div><div class="phrase-en">{phrase.en}</div></div>))}</div>
-        <p id="phrase-empty" class="phrase-empty" hidden>{lang === "km" ? "រកមិនឃើញពាក្យដែលអ្នកស្វែងរកទេ។" : "No phrases matched your search."}</p>
-      </div>
-    </section>
-
-    <section id="emergency" class="tools-section emergency-contacts-section">
-      <div class="section-head no-action"><h2 class="section-title"><i class="fa-solid fa-phone-volume" aria-hidden="true"></i> {lang === "km" ? "លេខទូរស័ព្ទសង្គ្រោះបន្ទាន់សំខាន់ៗ" : "Essential emergency contacts"}</h2></div>
-      <p class="emergency-intro-text">{lang === "km" ? "សូមរក្សាទុកលេខទាំងនេះសម្រាប់តម្រូវការបន្ទាន់ ខណៈពេលធ្វើដំណើរនៅកម្ពុជា។" : "Keep these contacts handy for urgent assistance, tourist police or medical emergencies while travelling in Cambodia."}</p>
-      <div class="emergency-cards-grid">{emergencyContacts.map((contact) => <div class={"emergency-card emergency-" + contact.category}><div class="emergency-icon-badge"><i class={contact.category === "police" ? "fa-solid fa-shield-halved" : contact.category === "medical" ? "fa-solid fa-truck-medical" : "fa-solid fa-fire-extinguisher"} aria-hidden="true"></i></div><div class="emergency-card-info"><h3>{lang === "km" ? contact.name_km : contact.name_en}</h3><p>{lang === "km" ? contact.description_km : contact.description_en}</p><a href={"tel:" + contact.number.replace(/\s+/g, "")} class="emergency-call-btn"><i class="fa-solid fa-phone" aria-hidden="true"></i> {contact.number}</a></div></div>)}</div>
-    </section>
+  <div class="guide-block">
+    <Phrasebook lang={lang} title={km ? "ឃ្លាសន្ទនាភាសាខ្មែរ" : "Khmer phrasebook"} />
+    <div class="guide-more" data-reveal>
+      <ActionLink href={`/${lang}/khmer-language-culture#culture`}>{T[lang].languageCulture}</ActionLink>
+    </div>
   </div>
 
-  <script>
-    const usd = document.querySelector<HTMLInputElement>("#usd-input");
-    const khr = document.querySelector<HTMLInputElement>("#khr-input");
-    const rateInput = document.querySelector<HTMLInputElement>("#custom-rate");
-    let rate = 4100;
-    const formatKhr = (value: number) => Math.round(value).toLocaleString("en-US");
-    const updateFromUsd = () => { const value = Number(usd?.value || 0); if (khr) khr.value = formatKhr(value * rate); };
-    const updateFromKhr = () => { const value = Number((khr?.value || "0").replaceAll(",", "")); if (usd) usd.value = (value / rate).toFixed(2); };
-    usd?.addEventListener("input", updateFromUsd);
-    khr?.addEventListener("input", updateFromKhr);
-    document.querySelectorAll<HTMLButtonElement>("[data-usd-preset]").forEach((button) => button.addEventListener("click", () => { if (usd) { usd.value = button.dataset.usdPreset || "0"; updateFromUsd(); } }));
-    rateInput?.addEventListener("input", () => { const next = Number(rateInput.value); if (Number.isFinite(next) && next > 0) { rate = next; updateFromUsd(); } });
-    document.querySelector<HTMLButtonElement>("#reset-rate")?.addEventListener("click", () => { rate = 4100; if (rateInput) rateInput.value = "4100"; updateFromUsd(); });
-
-    const items = [...document.querySelectorAll<HTMLElement>(".phrase-item")];
-    const tabs = [...document.querySelectorAll<HTMLButtonElement>("[data-category-tab]")];
-    const search = document.querySelector<HTMLInputElement>("#phrase-search");
-    const empty = document.querySelector<HTMLElement>("#phrase-empty");
-    let activeCategory = 0;
-    const renderPhrases = () => {
-      const query = (search?.value || "").trim().toLowerCase();
-      let visible = 0;
-      items.forEach((item) => {
-        const categoryMatch = query ? true : Number(item.dataset.category) === activeCategory;
-        const searchMatch = !query || (item.dataset.search || "").includes(query);
-        item.hidden = !(categoryMatch && searchMatch);
-        if (!item.hidden) visible++;
-      });
-      if (empty) empty.hidden = visible !== 0;
-    };
-    tabs.forEach((tab) => tab.addEventListener("click", () => {
-      activeCategory = Number(tab.dataset.categoryTab || 0);
-      tabs.forEach((item) => item.classList.toggle("active", item === tab));
-      renderPhrases();
-    }));
-    search?.addEventListener("input", renderPhrases);
-    renderPhrases();
-  </script>
+  <section id="emergency" class="guide-block">
+    <SectionTitle data-reveal>{km ? "លេខទូរស័ព្ទសង្គ្រោះបន្ទាន់" : "Emergency contacts"}</SectionTitle>
+    <div class="contact-list">
+      {emergencyContacts.map(contact => (
+        <div data-reveal>
+          <div>
+            <h3>{km ? contact.name_km : contact.name_en}</h3>
+            <p>{km ? contact.description_km : contact.description_en}</p>
+          </div>
+          <a href={"tel:" + contact.number.replace(/\s+/g, "").replace(/^0/, "+855")}>{contact.number}</a>
+        </div>
+      ))}
+    </div>
+    <ContactSources lang={lang} />
+  </section>
 </SiteLayout>

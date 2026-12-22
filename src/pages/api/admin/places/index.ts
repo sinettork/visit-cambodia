@@ -1,8 +1,8 @@
 import type { APIRoute } from "astro";
 import { getAdminContext } from "../../../../lib/admin";
+import { parseSourceUrls } from "../../../../lib/admin-publishing";
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
 export const POST: APIRoute = async ({ request, cookies, redirect }) => {
   const context = await getAdminContext(request, cookies);
   if (!context.user || !context.admin) return redirect("/admin/login", 303);
@@ -37,7 +37,10 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
     summary_en: String(form.get("summary_en") ?? ""),
     summary_km: String(form.get("summary_km") ?? ""),
     image_url: String(form.get("image_url") ?? "").trim() || null,
-    source_urls: [],
+    image_alt_en: String(form.get("image_alt_en") ?? "").trim() || null,
+    image_alt_km: String(form.get("image_alt_km") ?? "").trim() || null,
+    image_credit: String(form.get("image_credit") ?? "").trim() || null,
+    source_urls: parseSourceUrls(form.get("source_urls")),
   };
 
   const { data, error } = await context.supabase.from("places").insert(payload).select("id").single();

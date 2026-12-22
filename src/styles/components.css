@@ -1,0 +1,290 @@
+/* Reusable UI for all public routes. Layouts control the available width. */
+.section-title {
+  font-size: var(--title-size, clamp(26px, 2.45vw, 38px));
+  line-height: var(--title-leading, 1.3);
+  text-align: center;
+  text-wrap: balance;
+}
+.section-title:lang(km) { line-height: var(--title-leading, 1.6); }
+.section-title::after {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 2px;
+  margin: var(--title-gap, 14px) auto 0;
+  background: var(--red);
+}
+.section-title-start { text-align: start; }
+.section-title-start::after { margin-inline-start: 0; }
+
+/* Actions and links */
+.chevron { display: inline-block; width: .55em; height: .55em; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+.travel-link {
+  display: inline-flex; align-items: center; gap: 10px;
+  color: var(--red); line-height: 1.5;
+}
+.travel-link:lang(km) { line-height: 1.9; }
+.travel-link .chevron { flex: none; transition: translate .2s; }
+.travel-link .chevron-prev { transform: rotate(135deg); }
+.travel-link .chevron-down { transform: rotate(45deg); margin: 0 3px 4px 0; }
+.travel-link:hover { color: var(--red-hover); }
+.travel-link:hover .chevron { translate: 4px; }
+.travel-link:hover .chevron-prev { translate: -4px; }
+.travel-link:hover .chevron-down { translate: 0 3px; }
+.primary-action, .quiet-action, .preset-action {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: var(--control-height); border-radius: var(--control-radius);
+}
+.primary-action {
+  background: var(--red); color: white; padding: 10px 28px;
+  font-size: 16px; line-height: 1.5; text-align: center;
+}
+.primary-action:hover { color: white; background: var(--red-hover); }
+.quiet-action { color: var(--muted); font-size: 15px; }
+.quiet-action:enabled:hover { color: var(--red); text-decoration: underline; }
+.quiet-action:disabled { cursor: default; }
+.preset-action { background: white; min-width: 64px; padding: 6px 12px; }
+.preset-action:hover, .preset-action[data-selected] { color: var(--red); box-shadow: inset 0 0 0 1px currentColor; }
+.card-favorite-btn { flex: none; width: 44px; height: 44px; font-size: 20px; }
+.card-favorite-btn[aria-pressed="true"] { color: var(--red); }
+.favorite-large { font-size: 23px; }
+@media (max-width: 650px) {
+  .primary-action { font-size: 15px; padding: 10px 22px; }
+}
+
+/* Search fields keep a single focus surface, whether submitting a form or filtering in place. */
+.search-field {
+  display: flex; align-items: center; width: clamp(230px, 23vw, 344px); min-width: 0;
+  background: var(--field-surface, var(--paper)); border-radius: var(--control-radius);
+  color: var(--ink); transition: background-color .18s;
+}
+.search-field:focus-within { background: #eee; }
+.search-field:focus-within .search-icon { color: var(--red); }
+.search-field input {
+  flex: 1; width: 100%; border: 0; padding-inline: 16px 6px; background: none;
+  font-size: 16px; line-height: 1.5;
+}
+.search-field button { display: grid; place-items: center; width: 48px; height: var(--control-height); flex: none; }
+.search-icon {
+  position: relative; flex: none; width: 15px; height: 15px; margin: 0 3px 3px 0;
+  border: 1.5px solid currentColor; border-radius: 50%;
+}
+.search-icon::after {
+  content: ""; position: absolute; bottom: -2px; right: -5px; width: 7px; height: 1.5px;
+  border-radius: 1px; background: currentColor; transform: rotate(45deg);
+}
+.search-field > .search-icon { margin-inline: 12px 18px; cursor: text; }
+@media (forced-colors: active) {
+  .search-field, .preset-action { border: 1px solid ButtonText; }
+}
+
+.filter-bar, .tool-links {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 clamp(20px, 2.6vw, 44px);
+}
+.filter-bar { align-self: stretch; }
+.filter-bar > :is(a, button), .tool-links > a {
+  display: inline-flex; align-items: center; justify-content: center; align-self: stretch;
+  min-height: var(--control-height); border-bottom: 2px solid transparent; padding: 8px 0;
+}
+.filter-bar > :is([aria-pressed="true"], [aria-current="page"]), .tool-links > a:hover {
+  color: var(--red); border-color: currentColor;
+}
+.tool-links { justify-content: center; margin-top: 20px; }
+@media (max-width: 680px) {
+  .filter-bar, .tool-links { font-size: 14px; gap: 0 12px; }
+  .filter-bar { justify-content: space-between; }
+  .tool-links { margin-top: 14px; }
+}
+@media screen and (max-width: 560px) {
+  .directory-title .tool-links {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px;
+    max-width: 360px; margin-inline: auto; text-align: center; align-items: stretch;
+  }
+  .directory-title .tool-links a { padding-block: 7px; }
+}
+
+.empty-state {
+  text-align: center; padding: clamp(32px, 4vw, 60px) 20px; border-radius: var(--corner); background: var(--paper);
+}
+.empty-state :is(h2, h3) { font-size: var(--subheading); }
+.empty-state p { max-width: 54ch; margin: 12px auto 18px; }
+
+.place-path {
+  display: flex; align-items: center; gap: 14px; padding-block: 28px;
+  font-size: 14px; color: var(--muted);
+}
+.place-path .chevron { flex: none; width: 6px; height: 6px; border-width: 0 1px 1px 0; }
+.place-path a { flex: 0 1 auto; min-width: 0; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.place-path [aria-current] { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 780px) {
+  .place-path { padding: 10px 0; font-size: 14px; }
+  .place-path > :not(a:last-of-type) { display: none; }
+  .place-path a:last-of-type {
+    display: inline-flex; align-items: center; min-height: 44px; gap: 10px;
+    white-space: normal; overflow-wrap: anywhere;
+  }
+  .place-path a:last-of-type::before {
+    content: ""; flex: none; width: 7px; height: 7px; margin-left: 2px;
+    border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(135deg);
+  }
+}
+
+/* Photo rows and topic disclosures */
+.guide-series { display: grid; gap: clamp(48px, 6vw, 96px); }
+.guide-row {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center; gap: clamp(30px, 5vw, 84px);
+}
+.guide-row > :only-child { grid-column: 1 / -1; max-width: 74ch; }
+.guide-row .tile-photo img { width: 100%; aspect-ratio: 1.52; }
+.guide-copy > h2 { font-size: var(--subheading); }
+.guide-copy > p { font-size: clamp(16px, 1.3vw, 18px); max-width: 54ch; }
+.guide-copy > * + * { margin-top: 16px; }
+.guide-copy .travel-link { margin-top: 22px; }
+.guide-block, .page-width > .guide-row + .guide-row { margin-top: clamp(56px, 6vw, 96px); }
+.guide-block > .section-title { margin-bottom: clamp(24px, 3vw, 48px); }
+.guide-more { text-align: center; margin-top: 32px; }
+.guide-more p + a { margin-top: 16px; }
+.guide-note, .guide-topics p.guide-note { font-size: 14px; margin: 20px 0 0; }
+.guide-note a, .guide-copy p a { text-decoration: underline; text-underline-offset: 3px; }
+.guide-note a:hover { color: var(--red); }
+.topic li { margin-block: 5px; }
+.topic h3 { margin-bottom: 10px; font-size: 18px; }
+.guide-topics { min-width: 0; }
+.guide-links { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px 24px; }
+.guide-topics .guide-links { padding-bottom: 20px; }
+.topic { border-bottom: 1px solid var(--line); }
+.topic summary {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 18px 0; gap: 16px; list-style: none; font-size: 18px; font-weight: 700;
+}
+.topic summary::-webkit-details-marker { display: none; }
+.topic summary::after {
+  content: ""; flex: none; width: 16px; height: 16px;
+  background: linear-gradient(var(--red) 0 0) center / 100% 1.5px no-repeat,
+              linear-gradient(var(--red) 0 0) center / 1.5px 100% no-repeat;
+}
+.topic[open] summary::after { background-size: 100% 1.5px, 0 0; }
+.topic summary:hover, .topic a { color: var(--red); }
+.topic p, .topic ul { font-size: 16px; margin: 0 0 20px; overflow-wrap: anywhere; }
+.topic ul { padding-left: 20px; }
+@media (min-width: 781px) {
+  .guide-row-reverse { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  .guide-row-reverse figure { order: 1; }
+  .guide-row:has(.topic) figure { align-self: start; position: sticky; top: calc(var(--header) + 22px); }
+}
+@media (max-width: 780px) {
+  .guide-row { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .guide-row .tile-photo img { aspect-ratio: 1.6; }
+  .guide-copy > * + * { margin-top: 12px; }
+  .guide-copy .travel-link { margin-top: 14px; }
+}
+
+/* Card groups adapt to the visible list, including locally saved places. */
+.destination-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 38px var(--gap); margin: 0; padding: 0; list-style: none;
+}
+.place-card {
+  display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-content: start; min-width: 0;
+}
+.destination-tile { display: grid; grid-template-rows: subgrid; grid-area: 1 / 1 / 3 / 3; }
+.tile-photo { overflow: hidden; border-radius: var(--corner); }
+.tile-photo img { width: 100%; aspect-ratio: 1.62; transition: transform .45s; }
+
+/* Follow the subject across cards, guide rows, detail photos and gallery slides.
+   Match the original src so a replacement from the CMS keeps its own framing. */
+:is(.tile-photo, .place-intro) img[src="/images/travel/kep-crab-market.webp"] { object-position: 50% 20%; }
+:is(.tile-photo, .place-intro) img:is(
+  [src="/images/travel/prasat-preah-vihear.webp"],
+  [src="/images/travel/phnom-da.webp"]
+) { object-position: center top; }
+:is(.tile-photo, .place-intro) img[src="/images/travel/wat-phnom-yat.webp"] { object-position: 50% 17%; }
+:is(.tile-photo, .place-intro) img[src="/images/travel/national-museum-cambodia.webp"] { object-position: 50% 32%; }
+:is(.tile-photo, .place-intro) img[src="/images/travel/koh-rong.webp"] { object-position: 20% 20%; }
+:is(.tile-photo, .place-intro) img[src="/images/travel/mondulkiri.webp"] { object-position: 85% 88%; }
+.place-intro img[src="/images/travel/island.webp"] { object-position: 10% 12%; }
+.place-intro img[src="/images/travel/oudong-mountain-heritage.webp"] { object-position: 32% 50%; }
+.place-intro img[src="/images/travel/stung-treng-ramsar-site.webp"] { object-position: 80% 50%; }
+.place-intro img[src="/images/travel/malis-restaurant-phnom-penh.webp"] { object-position: 25% 50%; }
+.tile-photo img[src="/images/food/fish-amok.jpg"] { object-position: center bottom; }
+
+.destination-tile:hover img { transform: scale(1.045); }
+.tile-caption { grid-row: 2; padding: 16px 46px 0 1px; }
+.tile-caption h3 { font-size: clamp(18px, 1.55vw, 23px); line-height: 1.35; margin-bottom: 4px; }
+.tile-caption span { font-size: 15px; color: var(--muted); }
+.destination-grid .card-favorite-btn {
+  grid-area: 2 / 2; position: relative; align-self: start; margin: 6px -8px 0 0; justify-self: end;
+}
+.destination-grid.text-list { gap: 0 5%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.destination-grid:not([hidden]) + .text-list { margin-top: 38px; }
+.text-list li { padding-block: 22px; border-top: 1px solid var(--line); }
+.text-list .tile-caption { padding-top: 0; }
+.text-list .card-favorite-btn { margin-top: -9px; }
+.text-list p {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  margin-top: 10px; overflow: hidden; font-size: 15px;
+}
+.destination-grid[data-count="1"] {
+  grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 640px; margin-inline: auto;
+}
+@media (min-width: 961px) {
+  /* Use pairs for the last two or four photos so no card sits alone after a row of three. */
+  .photo-list.destination-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .photo-list > li { grid-column: span 2; }
+  .photo-list[data-remainder="1"] > li:where(:nth-last-child(-n+4 of :not([hidden]))),
+  .photo-list[data-remainder="2"] > li:where(:nth-last-child(-n+2 of :not([hidden]))) {
+    grid-column: span 3;
+  }
+  .photo-list[data-count="1"] > li { grid-column: 1 / -1; }
+  .place-list > .text-list[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .place-list:has(> .destination-grid[data-count="1"] + .text-list:not([hidden])) {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: start;
+  }
+  .place-list > .destination-grid[data-count="1"] + .text-list {
+    margin-top: 0; grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 960px) {
+  .destination-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 650px) {
+  .card-favorite-btn { margin-right: -8px; }
+  .destination-grid, .destination-grid.text-list { grid-template-columns: minmax(0, 1fr); row-gap: 28px; }
+  .destination-grid.text-list { row-gap: 0; }
+  .tile-caption { padding-top: 12px; }
+  .tile-caption h3 { font-size: 20px; }
+  .destination-grid .card-favorite-btn { margin-top: 3px; }
+  .text-list .card-favorite-btn { margin-top: -9px; }
+}
+
+/* The same phrasebook appears on Travel Tools and Khmer Language & Culture. */
+#phrasebook .filter-bar { border-bottom: 1px solid var(--line); }
+#phrasebook .filter-bar button { margin-bottom: -1px; }
+#phrasebook .phrase-hint { color: var(--muted); font-size: 14px; margin-block: 18px 6px; }
+#phrase-empty { padding-block: 24px; }
+.phrase-item {
+  display: grid; width: 100%; align-items: center; text-align: start;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 16px; gap: var(--gap);
+  border-bottom: 1px solid var(--line); padding-block: 18px;
+}
+.phrase-item strong { font-size: 18px; line-height: 1.85; }
+.phrase-item [lang="km-Latn"], #phrase-display [lang="km-Latn"] { color: var(--muted); }
+.phrase-item .chevron { color: var(--red); }
+#phrase-display {
+  width: min(92%, 720px); padding: clamp(24px, 5vw, 60px);
+  border: 0; border-radius: var(--corner); color: var(--ink); text-align: center;
+}
+#phrase-display::backdrop { background: #0008; }
+#large-khmer { display: block; font-size: clamp(34px, 6vw, 64px); line-height: 1.7; overflow-wrap: anywhere; }
+#phrase-display p { margin-top: 12px; font-size: 18px; }
+#phrase-display form { margin-top: 24px; }
+#phrase-display button { color: var(--red); padding-inline: 20px; }
+body:has(#phrase-display[open]) { overflow: hidden; }
+@media (max-width: 780px) {
+  .phrase-item { grid-template-columns: minmax(0, 1fr) 16px; gap: 4px 12px; padding-block: 16px; }
+  .phrase-item .chevron { grid-column: 2; grid-row: 1 / 4; }
+}
+@media (max-width: 580px) {
+  #phrasebook .filter-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; }
+}

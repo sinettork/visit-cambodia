@@ -1,32 +1,44 @@
 ---
+import ActionLink from "../../components/ui/ActionLink.astro";
+import GuideRow from "../../components/ui/GuideRow.astro";
+import GuideHeader from "../../components/GuideHeader.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
+import { T } from "../../lib/i18n";
 import type { Lang } from "../../lib/catalog";
 export const prerender=true;
 export function getStaticPaths(){return [{params:{lang:"en"}},{params:{lang:"km"}}];}
 const lang=(Astro.params.lang==="en"?"en":"km") as Lang;
 const sections=lang==="km"?[
-  ["ប្រវត្តិសាស្ត្រ","អរិយធម៌ខ្មែរបានរីកចម្រើនអស់រយៈពេលជាច្រើនសតវត្សរ៍។ សម័យអង្គរបានបន្សល់ទុកនូវប្រាសាទ និងស្នាដៃសិល្បៈដ៏អស្ចារ្យ។"],
-  ["ភូមិសាស្ត្រ និងធម្មជាតិ","ទន្លេមេគង្គ បឹងទន្លេសាប ជួរភ្នំ ព្រៃឈើ ទឹកជ្រោះ និងឆ្នេរសមុទ្រធ្វើឱ្យកម្ពុជាមានទេសភាពចម្រុះ។"],
-  ["វប្បធម៌ និងប្រពៃណី","ភាសាខ្មែរ ព្រះពុទ្ធសាសនា របាំ តន្ត្រី សិប្បកម្ម និងម្ហូបអាហារជាផ្នែកសំខាន់នៃអត្តសញ្ញាណខ្មែរ។"],
-  ["គន្លឹះមុនចេញដំណើរ","រៀបចំផែនការតាមតំបន់ ពិនិត្យស្ថានភាពផ្លូវ អាកាសធាតុ និងព័ត៌មានផ្លូវការមុនធ្វើដំណើរ។"]
+  ["ប្រវត្តិសាស្ត្រ","ចម្លាក់តាមថែវប្រាសាទបាយ័នបង្ហាញពីជីវភាពប្រជាជនក្នុងរាជ្យព្រះបាទជ័យវរ្ម័នទី៧។ នៅប្រាសាទតាព្រហ្មដែលព្រះអង្គបានកសាងឧទ្ទិសថ្វាយព្រះមាតានៅឆ្នាំ១១៨៦ អ្នកអាចឃើញឫសដើមស្ពង់ធំៗលូនគ្របលើថ្មប្រាសាទ។"],
+  ["ភូមិសាស្ត្រ និងធម្មជាតិ","ពីបឹងទន្លេសាបដល់ឆ្នេរសមុទ្រភាគខាងត្បូង ជីវភាពរបស់ប្រជាជនកម្ពុជាផ្សារភ្ជាប់នឹងទឹក។ នៅសហគមន៍ត្រពាំងសង្កែ ខេត្តកំពត អ្នកអាចដើរតាមស្ពានឈើកាត់ព្រៃកោងកាងដែលប្រជាសហគមន៍ចូលរួមដាំ និងថែរក្សា។"],
+  ["វប្បធម៌ និងប្រពៃណី","នំបញ្ចុកមួយចានមានរសជាតិខុសៗគ្នាតាមតំបន់។ នៅសៀមរាប សាកញ៉ាំនំបញ្ចុកទឹកប្រហុកជាមួយត្រីអាំង និងបន្លែស្រុះ។ នៅកំពត សាកនំបញ្ចុកទឹកម្ហិចដែលគេស្លពីត្រីសមុទ្រ។"],
+  ["គន្លឹះមុនចេញដំណើរ","ជាទូទៅ អាកាសធាតុត្រជាក់ជាងគេចាប់ពីខែវិច្ឆិកាដល់ខែកុម្ភៈ។ នៅខែមីនា និងមេសា គួរចេញទស្សនាប្រាសាទពីព្រលឹម មុនពេលក្ដៅខ្លាំង។ ពីខែឧសភាដល់ខែតុលា គួរទុកពេលបម្រុងសម្រាប់ថ្ងៃមានភ្លៀង។"]
 ]:[
-  ["History","Khmer civilization developed across many centuries, with the Angkorian period leaving an exceptional architectural and artistic legacy."],
-  ["Geography and nature","The Mekong, Tonle Sap, mountain ranges, forests, waterfalls and southern coastline give Cambodia a remarkably varied landscape."],
-  ["Culture and traditions","Khmer language, Theravada Buddhism, dance, music, crafts and food are central to Cambodia's living cultural identity."],
-  ["Before you travel","Plan by region, allow time for road journeys, and verify current transport, safety and opening information before setting out."]
+  ["History","The carvings in Bayon’s galleries show daily life during the reign of Jayavarman VII. At nearby Ta Prohm, giant spung trees spread their roots over the walls of the temple the king dedicated to his mother in 1186."],
+  ["Geography and nature","From Tonle Sap Lake to the southern coast, water shapes daily life in Cambodia. In Kampot, follow the wooden walkway at Trapeang Sangke through a mangrove forest that local residents help restore and protect."],
+  ["Culture and traditions","A bowl of num banh chok tastes different from one province to the next. In Siem Reap, try rice noodles with prahok, grilled fish and greens. In Kampot, ask for teuk m’hech, made with a broth of sea fish."],
+  ["Before you travel","November to February is usually cooler. In the hotter months of March and April, plan temple walks for early morning. From May to October, leave room in your itinerary for rain."]
+];
+const km = lang === "km";
+const title = km ? "ស្វែងយល់ពីកម្ពុជា" : "Discover Cambodia";
+const features = [
+  ["ta-prohm", "explore?category=history", km ? "តំបន់ប្រវត្តិសាស្ត្រ" : "Explore historic sites"],
+  ["kampot", "explore?category=nature", km ? "ស្វែងយល់ពីធម្មជាតិ" : "Explore nature"],
+  ["national-museum-cambodia", "food", km ? "ស្វែងរកម្ហូប" : "Discover Khmer food"],
+  ["siem-reap", "plan", T[lang].essentials],
 ];
 ---
-<SiteLayout lang={lang} title={lang==="km"?"ស្វែងយល់ពីកម្ពុជា":"Discover Cambodia"} variant="discover">
-  <header class="discover-page-heading">
-    <h1>{lang==="km"?"ស្វែងយល់ពីកម្ពុជា":"Discover Cambodia"}</h1>
-    <p>{lang==="km"?"កម្ពុជា​ជាប្រទេសដែលមានប្រវត្តិសាស្ត្រយូរអង្វែង វប្បធម៌រស់រវើក និងទេសភាពចម្រុះ។":"Cambodia is a country of long history, living traditions and varied landscapes."}</p>
-  </header>
-  <nav class="discover-actions" aria-label={lang==="km"?"ជំហានបន្ទាប់":"Next steps"}>
-    <a href={"/"+lang+"/explore"}>{lang==="km"?"ស្វែងរកគោលដៅ":"Explore destinations"} ›</a>
-    <a href={"/"+lang+"/food"}>{lang==="km"?"ស្វែងរកម្ហូប":"Explore food"} ›</a>
-    <a href={"/"+lang+"/itineraries"}>{lang==="km"?"គម្រោងដំណើរ":"Itineraries"} ›</a>
-  </nav>
-  <div class="discover-sections">
-    {sections.map((section,index)=><section class="discover-section"><span class="discover-number">{String(index+1).padStart(2,"0")}</span><div><h2>{section[0]}</h2><p>{section[1]}</p></div></section>)}
+<SiteLayout lang={lang} title={title} variant="discover">
+  <GuideHeader slot="banner" title={title} photo="angkor-wat" layout="center" />
+  <div class="guide-series">
+    {sections.map(([heading, copy], index) => {
+      const [photo, path, link] = features[index];
+      return (
+        <GuideRow title={heading} image={"/images/travel/" + photo + ".webp"} eager={index === 0} reverse={index % 2 === 1}>
+          <p>{copy}</p>
+          <ActionLink href={"/" + lang + "/" + path}>{link}</ActionLink>
+        </GuideRow>
+      );
+    })}
   </div>
 </SiteLayout>

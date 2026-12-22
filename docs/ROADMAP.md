@@ -1,6 +1,6 @@
 # Visit Cambodia roadmap
 
-Updated 5 October 2026
+Updated 21 December 2026
 
 ## Phase 1 — Make the site easy to orient in
 
@@ -21,6 +21,8 @@ Next.
 - Show a clear “last checked” date and a way to report incorrect information.
 
 ## Phase 3 — Add trip-planning information
+
+Travel Essentials is available under Plan Your Trip in English and Khmer. The [visitor research and source register](travel-essentials.md) covers the checklist, printable saved places, visitor contacts and dated border advice.
 
 - Organize practical guidance around trip preparation, regional travel, cultural etiquette, accessibility and visitor services.
 - Link to official information for rules and services that can change; avoid presenting old travel details as current.

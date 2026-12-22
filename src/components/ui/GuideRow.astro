@@ -1,0 +1,27 @@
+---
+interface Props {
+  as?: "section" | "article";
+  id?: string;
+  title: string;
+  image: string | null;
+  alt?: string;
+  srcset?: string;
+  reverse?: boolean;
+  eager?: boolean;
+  reveal?: boolean;
+}
+const { as: Row = "section", id, title, image, alt = "", srcset, reverse, eager, reveal = true } = Astro.props;
+---
+<Row id={id} class:list={["guide-row", { "guide-row-reverse": reverse }]} data-reveal={reveal || undefined}>
+  {image && (
+    <figure class="tile-photo">
+      <img src={image} alt={alt} srcset={srcset}
+        sizes={srcset && "(max-width: 780px) 90vw, (max-width: 1400px) 46vw, 640px"}
+        loading={eager ? "eager" : "lazy"} decoding="async" />
+    </figure>
+  )}
+  <div class="guide-copy">
+    <h2>{title}</h2>
+    <slot />
+  </div>
+</Row>

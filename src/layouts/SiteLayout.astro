@@ -1,207 +1,294 @@
 ---
-import "@fontsource/roboto-condensed/400.css";
-import "@fontsource/roboto-condensed/500.css";
-import "@fontsource/roboto-condensed/600.css";
-import "@fontsource/roboto-condensed/700.css";
+import Button from "../components/ui/Button.astro";
+import SearchField from "../components/ui/SearchField.astro";
 import "@fortawesome/fontawesome-free/css/fontawesome.min.css";
 import "@fortawesome/fontawesome-free/css/solid.min.css";
 import "@fortawesome/fontawesome-free/css/regular.min.css";
-import "../styles/site.css";
-import { getPopular, getProvinces, type Lang } from "../lib/catalog";
-import { T, type Lang as LegacyLang } from "../lib/i18n";
+import "../styles/public.css";
+import { T, type Lang } from "../lib/i18n";
 
 interface Props {
   lang: Lang;
   title?: string;
   description?: string;
   q?: string;
-  active?: string;
   type?: string;
   variant?: string;
 }
 
-const { lang, title, description, q = "", active, type = "", variant = "results" } = Astro.props;
-const t = T[lang as LegacyLang];
-const provinces = await getProvinces();
-const popular = await getPopular();
-const cleanPath = Astro.url.pathname.replace(/^\/(?:km|en)(?=\/|$)/, "") || "/";
-const otherLang = lang === "en" ? "km" : "en";
-const isExploreRoute = ["/explore", "/regions/", "/destinations/", "/map", "/food"].some((path) => cleanPath === path || cleanPath.startsWith(path));
-const isPlanRoute = cleanPath === "/itineraries" || cleanPath === "/events";
-const isGuideRoute = ["/discover", "/laws", "/tools"].some((path) => cleanPath === path || cleanPath.startsWith(path + "/"));
+const { lang, title, description, q = "", type = "", variant = "results" } = Astro.props;
+const hasBanner = Astro.slots.has("banner");
+const km = lang === "km";
+const t = T[lang];
+const base = "/" + lang;
+const path = variant === "error" ? "" : Astro.url.pathname.slice(base.length).replace(/\/$/, "");
+const langHref = (locale: Lang) => "/" + locale + path;
+const otherLang = km ? "en" : "km";
+const savedCurrent = path === "/saved" ? "page" : undefined;
+const pageTitle = title ? title + " | Visit Cambodia" : "Visit Cambodia";
+const pageDescription = description ?? t.homeIntro;
 
-const pageTitle = title ? title + " | Visit Cambodia" : "Visit Cambodia | ទេសចរណ៍កម្ពុជា";
-const pageDescription = description ?? "Discover places to visit, food, stays and travel ideas across Cambodia.";
-const langHref = (nextLang: Lang) => "/" + nextLang + (cleanPath === "/" ? "" : cleanPath);
-const siteClass = "site site-" + variant;
+const explore = [
+  [t.destinations, "/explore"],
+  [t.provinces, "/explore#province-list"],
+  [km ? "ផែនទី" : "Interactive Map", "/map"],
+  [t.discover, "/discover"],
+];
+const experiences = [
+  [km ? "ប្រាសាទ និងបេតិកភណ្ឌ" : "Temples & Heritage", "/explore?category=history"],
+  [t.cats.nature, "/explore?category=nature"],
+  [km ? "ឆ្នេរ និងកោះ" : "Beaches & Islands", "/explore?category=beach"],
+  [t.cats.adventure, "/explore?category=adventure"],
+  [t.cats.culture, "/explore?category=culture"],
+];
+const planning = [
+  [t.essentials, "/plan"],
+  [t.itineraries, "/itineraries"],
+  [t.languageCulture, "/khmer-language-culture"],
+  [t.whereToStay, "/explore?type=accommodation"],
+  [t.whereToEat, "/explore?type=restaurant"],
+  [t.homeOfficial, "/laws"],
+  [t.savedPlaces, "/saved"],
+];
+const tools = [
+  [km ? "ប្តូរប្រាក់" : "Currency Converter", "/tools#currency"],
+  [km ? "ឃ្លាសន្ទនាខ្មែរ" : "Khmer Phrasebook", "/tools#phrasebook"],
+  [km ? "លេខសង្គ្រោះបន្ទាន់" : "Emergency Contacts", "/tools#emergency"],
+];
+const things = km ? t.thingsToDo : "Things to Do";
+const plan = km ? "រៀបចំដំណើរ" : "Plan Your Trip";
+const food = km ? "ម្ហូបខ្មែរ" : "Food & Drink";
+const planLinks = [
+  ...planning.filter(([, url]) => url !== "/saved"),
+  [km ? "ផែនទី" : "Interactive Map", "/map"],
+  [t.toolsTitle, "/tools"],
+];
+const links = [
+  { label: t.destinations, url: "/explore", selected: ["place", "region", "results"].includes(variant) },
+  { label: things, items: [[t.discover, "/discover"], ...experiences], selected: path === "/discover" },
+  { label: food, url: "/food", selected: path === "/food" },
+  { label: t.events, url: "/events", selected: path === "/events" },
+  { label: plan, items: planLinks, selected: planLinks.some(([, url]) => path === url || path.startsWith(url + "/")) },
+];
+const footer = [
+  { label: t.explore, items: explore },
+  { label: things, items: [[food, "/food"], [t.events, "/events"], ...experiences.slice(0, 3)] },
+  { label: plan, items: planning },
+  { label: t.toolsTitle, items: tools },
+];
 ---
-
 <html lang={lang}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
     <meta name="description" content={pageDescription} />
-    <meta name="keywords" content="Cambodia travel, Cambodia tourism, Cambodia destinations, ទេសចរណ៍កម្ពុជា" />
-    <meta name="robots" content="index,follow" />
-    <meta name="theme-color" content="#333333" />
+    <meta name="robots" content={variant === "error" ? "noindex" : "index,follow"} />
+    <meta name="theme-color" content="#ffffff" />
     <title>{pageTitle}</title>
+    <style is:inline>
+      /* The browser needs the opt-in before it reveals the incoming document. */
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition { navigation: auto; }
+      }
+    </style>
+    <script is:inline data-variant={variant}>
+      // Choose one style before paint. Remember only the last style per page type.
+      {
+        const root = document.documentElement;
+        const key = "visit-cambodia:motion:" + document.currentScript.dataset.variant;
+        const styles = ["lift", "glide", "unfold"];
+        function chooseMotion() {
+          if (!matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+          try {
+            const last = styles.indexOf(localStorage.getItem(key));
+            root.dataset.motion = styles[(last + 1) % styles.length];
+            localStorage.setItem(key, root.dataset.motion);
+          } catch {
+            root.dataset.motion = styles[Math.floor(Math.random() * styles.length)];
+          }
+        }
+        chooseMotion();
+        if (performance.getEntriesByType("navigation")[0]?.type === "back_forward") {
+          root.dataset.skipIntro = "";
+        }
+        window.addEventListener("pageshow", event => {
+          if (!event.persisted) return;
+          root.dataset.skipIntro = "";
+          chooseMotion();
+        });
+        window.addEventListener("pagereveal", ({ viewTransition }) => {
+          if (!viewTransition) return;
+          if (!document.querySelector(".place-picture")) {
+            viewTransition.ready.catch(() => {});
+            return viewTransition.skipTransition();
+          }
+          root.dataset.skipIntro = "";
+          root.dataset.photoArrival = "";
+          const clear = () => delete root.dataset.photoArrival;
+          viewTransition.finished.then(clear, clear);
+        });
+      }
+    </script>
+    {km && <link rel="preload" href="/fonts/google-sans-khmer-400-700.woff2" as="font" type="font/woff2" crossorigin="anonymous" />}
+    <link rel="preload" href="/fonts/HuaweiSans-Regular.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href="/fonts/HuaweiSans-Bold.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="icon" type="image/svg+xml" href="/images/temple.svg" />
     <link rel="alternate" hreflang="en" href={langHref("en")} />
     <link rel="alternate" hreflang="km" href={langHref("km")} />
   </head>
-
-  <body>
-    <a class="skip-link" href="#main-content">{lang === "km" ? "រំលងទៅមាតិកា" : "Skip to content"}</a>
-
-    <div class={siteClass}>
-      <header class="header">
-        <div class="header-inner">
-          <a href={"/" + lang} class="logo">Visit Cambodia</a>
-
-          <form class="search" action={"/" + lang + "/explore"} role="search">
-            <input name="q" value={q} placeholder={t.search} aria-label={t.search} />
-            <select name="type" value={type} aria-label={t.browseByType}>
-              <option value="">{t.all}</option>
-              {Object.entries(t.placeTypes).map(([value, label]) => <option value={value}>{label}</option>)}
-            </select>
-            <button type="submit" aria-label={t.searchAction}>
-              <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-            </button>
-          </form>
-
-          <nav class="language-switch" aria-label="Language">
-            <a href={langHref(otherLang)}>{otherLang === "en" ? "EN" : "KH"}</a>
-            <a href={langHref(lang)} aria-current="page">{lang === "en" ? "EN" : "KH"}</a>
-          </nav>
+  <body id="top" class={"site-" + variant}>
+    <a class="skip-link" href="#main-content">{km ? "រំលងទៅមាតិកា" : "Skip to content"}</a>
+    <header class="masthead">
+      <div class="masthead-row">
+        <a href={base} class="wordmark"><img src="/images/temple.svg" width="48" height="35" alt="" />Visit Cambodia</a>
+        <nav id="site-navigation" aria-label={km ? "ការរុករកចម្បង" : "Main navigation"}>
+          {links.map(link => link.items ? (
+            <details class:list={["menu", { current: link.selected }]} name="header-panel">
+              <summary>{link.label} <span class="chevron"></span></summary>
+              <div class="menu-list">
+                {link.items.map(([label, url]) => <a href={base + url} aria-current={path === url ? "page" : undefined}>{label}</a>)}
+              </div>
+            </details>
+          ) : (
+            <a href={base + link.url} class:list={{ current: link.selected }}>{link.label}</a>
+          ))}
+          <a class="mobile-only" href={langHref(otherLang)} hreflang={otherLang} lang={otherLang}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#utility-globe"/></svg>
+            {km ? "English" : "ភាសាខ្មែរ"}
+          </a>
+        </nav>
+        <div class="header-actions">
+          <a class="saved-link" href={base + "/saved"} aria-current={savedCurrent} title={t.savedPlaces}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.8 13A5.8 5.8 0 0 1 12 4.9 5.8 5.8 0 0 1 20.2 13Z"/></svg>
+            <span class="sr-only">{t.savedPlaces}</span>
+            <span data-saved-count hidden></span>
+          </a>
+          <details class="menu language-menu" name="header-panel">
+            <summary aria-label={km ? "ខ្មែរ — ប្តូរភាសា" : "EN — Change language (English)"}>
+              <svg id="utility-globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.4" ry="10"/><path d="M2 12h20"/></svg>
+              {km ? "ខ្មែរ" : "EN"} <span class="chevron"></span>
+            </summary>
+            <div class="menu-list languages">
+              {(["en", "km"] as const).map(locale => (
+                <a href={langHref(locale)} lang={locale} hreflang={locale} aria-current={lang === locale ? "page" : undefined}>
+                  {locale === "en" ? "English" : "ភាសាខ្មែរ"}
+                </a>
+              ))}
+            </div>
+          </details>
+          <button type="button" id="search-toggle" aria-label={t.searchAction} aria-expanded="false" aria-controls="search-panel">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="8"/><path d="m16.5 16.5 5.5 5.5"/></svg>
+          </button>
+          <button type="button" id="site-mobile-menu" aria-label={t.menu} aria-expanded="false" aria-controls="site-navigation">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20"/></svg>
+          </button>
         </div>
-      </header>
-
-      <button class="mobile-menu" type="button" id="site-mobile-menu" aria-controls="site-navigation" aria-expanded="false">
-        <i class="fa-solid fa-bars" aria-hidden="true"></i> {lang === "km" ? "ម៉ឺនុយ" : "Menu"}
-      </button>
-
-      <nav id="site-navigation" class="nav" aria-label={lang === "km" ? "ការរុករកចម្បង" : "Main navigation"}>
-        <a href={"/" + lang} class={cleanPath === "/" ? "current" : ""}>{t.home}</a>
-
-        <details class={"nav-dropdown" + (isExploreRoute ? " current" : "")}>
-          <summary aria-current={isExploreRoute ? "page" : undefined}>{t.explore} <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
-          <div class="nav-dropdown-menu nav-dropdown-explore-menu">
-            <a href={"/" + lang + "/explore"}>{t.destinations}</a>
-            <a href={"/" + lang + "/#province-list"}>{t.provinces}</a>
-            <a href={"/" + lang + "/map"}>{lang === "km" ? "ផែនទី" : "Map"}</a>
-            <a href={"/" + lang + "/food"}>{t.cats.food}</a>
-          </div>
-        </details>
-
-        <details class={"nav-dropdown" + (isPlanRoute ? " current" : "")}>
-          <summary aria-current={isPlanRoute ? "page" : undefined}>{lang === "km" ? "រៀបចំដំណើរ" : "Plan"} <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
-          <div class="nav-dropdown-menu nav-dropdown-plan-menu">
-            <a href={"/" + lang + "/itineraries"}>{t.itineraries}</a>
-            <a href={"/" + lang + "/events"}>{t.events}</a>
-          </div>
-        </details>
-
-        <a href={"/" + lang + "/saved"} class={"nav-saved-link" + (cleanPath === "/saved" ? " current" : "")}>
-          <span>{t.savedPlaces}</span>
-          <span class="nav-saved-badge" data-saved-count hidden>0</span>
-        </a>
-
-        <details class={"nav-dropdown" + (isGuideRoute ? " current" : "")}>
-          <summary aria-current={isGuideRoute ? "page" : undefined}>{lang === "km" ? "មគ្គុទ្ទេសក៍" : "Guides"} <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
-          <div class="nav-dropdown-menu nav-dropdown-guides-menu">
-            <a href={"/" + lang + "/discover"}>{t.discover}</a>
-            <a href={"/" + lang + "/laws"}>{lang === "km" ? "ច្បាប់សម្រាប់អ្នកទេសចរណ៍" : "Travel laws"}</a>
-            <a href={"/" + lang + "/tools#currency"}>{lang === "km" ? "ប្តូរប្រាក់" : "Currency converter"}</a>
-            <a href={"/" + lang + "/tools#phrasebook"}>{lang === "km" ? "ឃ្លាសន្ទនាខ្មែរ" : "Khmer phrasebook"}</a>
-            <a href={"/" + lang + "/tools#emergency"}>{lang === "km" ? "លេខសង្គ្រោះបន្ទាន់" : "Emergency contacts"}</a>
-          </div>
-        </details>
-      </nav>
-
-      <div class="columns">
-        <aside class="left-side">
-          <h2 id="province-list">{t.provinces}</h2>
-          <div class="brands">
-            {provinces.map((province) => (
-              <a href={"/" + lang + "/regions/" + province.slug} class={active === province.slug ? "active-brand" : ""}>
-                {lang === "km" ? province.name_km : province.name_en}
-              </a>
-            ))}
-          </div>
-          <a class="all-brands" href={"/" + lang + "/explore"}>{t.destinations} <b>›</b></a>
-        </aside>
-
-        <main id="main-content"><slot /></main>
-
-        <aside class="right-side">
-          <h2>{t.popular}</h2>
-          <div class="phones">
-            {popular.map((place) => (
-              <a href={"/" + lang + "/destinations/" + place.slug}>
-                <img src={place.image_url || "/images/angkor-wat-header.jpg"} alt="" loading="lazy" decoding="async" />
-                <span>{lang === "km" ? place.name_km : place.name_en}</span>
-              </a>
-            ))}
-          </div>
-        </aside>
       </div>
-
-      <footer class="site-footer">
-        <div class="footer-main">
-          <div class="footer-brand">
-            <a href={"/" + lang} class="footer-wordmark">Visit Cambodia<span>.</span></a>
-            <p>{lang === "km"
-              ? "ស្វែងយល់ពីបេតិកភណ្ឌ វប្បធម៌រស់រវើក ទេសភាព និងរសជាតិរបស់កម្ពុជា ហើយរៀបចំដំណើរដោយគោរពប្រជាជន និងទីកន្លែងដែលអ្នកបានជួប។"
-              : "Discover Cambodia through its heritage, living culture, landscapes and flavours—then plan a journey that respects the people and places you meet."}</p>
-          </div>
-          <nav class="footer-group">
-            <h2>{lang === "km" ? "ស្វែងយល់" : "Explore"}</h2>
-            <a href={"/" + lang + "/explore"}>{t.destinations}</a>
-            <a href={"/" + lang + "/discover"}>{t.discover}</a>
-            <a href={"/" + lang + "/events"}>{t.events}</a>
-            <a href={"/" + lang + "/food"}>{t.cats.food}</a>
-            <a href={"/" + lang + "/map"}>{lang === "km" ? "ផែនទី" : "Map"}</a>
-          </nav>
-          <nav class="footer-group">
-            <h2>{lang === "km" ? "រៀបចំដំណើរ" : "Plan your trip"}</h2>
-            <a href={"/" + lang + "/itineraries"}>{t.itineraries}</a>
-            <a href={"/" + lang + "/saved"}>{t.savedPlaces}</a>
-            <a href={"/" + lang + "/tools"}>{t.tools}</a>
-            <a href={"/" + lang + "/laws"}>{lang === "km" ? "ច្បាប់សម្រាប់អ្នកទេសចរណ៍" : "Travel laws"}</a>
-          </nav>
+      <div id="search-panel" hidden>
+        <form action={base + "/explore"} role="search" class="site-search">
+          <SearchField id="navbar-search" name="q" value={q} label={t.search} />
+          <select name="type" aria-label={t.browseByType}>
+            <option value="">{t.allTypes}</option>
+            {Object.entries(t.placeTypes).map(([value, label]) => <option value={value} selected={value === type}>{label}</option>)}
+          </select>
+          <Button type="submit">{t.searchAction}</Button>
+        </form>
+      </div>
+    </header>
+    <main id="main-content" class:list={{ "page-width": variant !== "home" && !hasBanner }}>
+      <slot name="banner" />
+      {hasBanner ? <div class="page-width"><slot /></div> : <slot />}
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="footer-top">
+          <a href={base}>{t.home}</a>
+          <form action={base + "/explore"} role="search">
+            <SearchField name="q" label={t.search} submitLabel={t.searchAction} />
+          </form>
+          <a href="#top" class="back-to-top" aria-label={km ? "ត្រឡប់ទៅកំពូល" : "Back to top"}>↑</a>
+        </div>
+        <div class="footer-groups">
+          {footer.map(group => (
+            <nav aria-label={group.label} data-reveal="row">
+              <h2>{group.label}</h2>
+              {group.items.map(([label,url]) => <a href={base + url}>{label}</a>)}
+            </nav>
+          ))}
         </div>
         <div class="footer-bottom">
-          <p>{lang === "km" ? "ព័ត៌មានអាចផ្លាស់ប្តូរ។ សូមបញ្ជាក់ព័ត៌មានជាមួយប្រភពមូលដ្ឋានមុនចេញដំណើរ។" : "Details can change. Confirm information with local sources before travelling."}</p>
-          <span>© {new Date().getFullYear()} Visit Cambodia</span>
+          <span data-reveal="row">© {new Date().getFullYear()} Visit Cambodia</span>
+          <span data-reveal="row">{km ? "សូមបញ្ជាក់ព័ត៌មានជាមួយប្រភពមូលដ្ឋានមុនចេញដំណើរ។" : "Confirm local details before travelling."}</span>
         </div>
-      </footer>
-    </div>
+      </div>
+    </footer>
 
-    <button class="back-to-top" type="button" aria-label={lang === "km" ? "ត្រឡប់ទៅកំពូល" : "Back to top"}>↑</button>
+    <p id="favorite-error" role="status" data-message={km
+      ? "កម្មវិធីរុករកនេះមិនអាចរក្សាទុកការផ្លាស់ប្តូរបានទេ។ សូមអនុញ្ញាតឱ្យគេហទំព័ររក្សាទុកទិន្នន័យ រួចព្យាយាមម្តងទៀត។"
+      : "Changes couldn’t be saved. Allow site storage in this browser and try again."}></p>
     <script>
-      const mobileMenu = document.querySelector("#site-mobile-menu");
-      const siteNavigation = document.querySelector("#site-navigation");
-      mobileMenu?.addEventListener("click", () => {
-        const open = mobileMenu.getAttribute("aria-expanded") === "true";
-        mobileMenu.setAttribute("aria-expanded", String(!open));
-        siteNavigation?.classList.toggle("is-open", !open);
-      });
-      const closeNavigation = () => {
-        mobileMenu?.setAttribute("aria-expanded", "false");
-        siteNavigation?.classList.remove("is-open");
-        document.querySelectorAll<HTMLDetailsElement>(".nav-dropdown[open]").forEach((menu) => { menu.open = false; });
-      };
-      siteNavigation?.querySelectorAll("a").forEach((link) => link.addEventListener("click", closeNavigation));
-      siteNavigation?.querySelectorAll("summary").forEach((summary) => summary.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") closeNavigation();
-      }));
-      document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") closeNavigation();
-      });
+      import "../lib/scrollMotion";
+      import { favoritesKey, readTripList, saveFavorites } from "../lib/tripStorage";
 
-      const favoriteKey = "visit-cambodia-favorites";
+      const header = document.querySelector<HTMLElement>(".masthead")!;
+      const mobile = header.querySelector<HTMLButtonElement>("#site-mobile-menu")!;
+      const search = header.querySelector<HTMLButtonElement>("#search-toggle")!;
+      const searchPanel = header.querySelector<HTMLElement>("#search-panel")!;
+      const nav = header.querySelector("nav")!;
+      const closePanels = () => {
+        mobile.setAttribute("aria-expanded", "false");
+        search.setAttribute("aria-expanded", "false");
+        nav.classList.remove("is-open");
+        searchPanel.hidden = true;
+        header.querySelectorAll("details").forEach(el => el.open = false);
+      };
+      mobile.addEventListener("click", () => {
+        const show = !nav.classList.contains("is-open");
+        closePanels();
+        nav.classList.toggle("is-open", show);
+        mobile.setAttribute("aria-expanded", String(show));
+        if (show) nav.querySelector("a")?.focus({ preventScroll: true });
+      });
+      search.addEventListener("click", () => {
+        const show = searchPanel.hidden;
+        closePanels();
+        searchPanel.hidden = !show;
+        search.setAttribute("aria-expanded", String(show));
+        if (show) searchPanel.querySelector("input")?.focus();
+      });
+      header.querySelectorAll("summary").forEach(summary => summary.addEventListener("click", () => {
+        if (summary.parentElement?.hasAttribute("open")) return;
+        if (!nav.contains(summary)) closePanels();
+        else {
+          search.setAttribute("aria-expanded", "false");
+          searchPanel.hidden = true;
+        }
+      }));
+      const syncLanguageLinks = () => header.querySelectorAll<HTMLAnchorElement>("a[hreflang]").forEach(link => {
+        link.search = location.search;
+        link.hash = location.hash;
+      });
+      syncLanguageLinks();
+      window.addEventListener("hashchange", syncLanguageLinks);
+      window.addEventListener("popstate", syncLanguageLinks);
+      window.addEventListener("map-filters-changed", syncLanguageLinks);
+      const dismiss = (event: Event) => {
+        if (!header.contains(event.target as Node)) closePanels();
+      };
+      document.addEventListener("click", dismiss);
+      document.addEventListener("focusin", dismiss);
+      document.addEventListener("keydown", event => {
+        if (event.key !== "Escape") return;
+        const focus = !searchPanel.hidden ? search : nav.classList.contains("is-open")
+          ? mobile : header.querySelector("details[open] summary");
+        closePanels();
+        if (focus instanceof HTMLElement) focus.focus();
+      });
+      window.matchMedia("(max-width: 1024px)").addEventListener("change", closePanels);
+
       const savedButtons = () => document.querySelectorAll<HTMLButtonElement>("[data-favorite]");
       const refreshFavorites = () => {
-        const saved = new Set<string>(JSON.parse(localStorage.getItem(favoriteKey) ?? "[]"));
+        const saved = readTripList(favoritesKey);
         savedButtons().forEach((button) => {
           const slug = button.dataset.favorite;
           if (!slug) return;
@@ -224,21 +311,23 @@ const siteClass = "site site-" + variant;
         event.preventDefault();
         const slug = button.dataset.favorite;
         if (!slug) return;
-        const saved = new Set<string>(JSON.parse(localStorage.getItem(favoriteKey) ?? "[]"));
+        const saved = readTripList(favoritesKey);
         if (saved.has(slug)) saved.delete(slug); else saved.add(slug);
-        localStorage.setItem(favoriteKey, JSON.stringify([...saved]));
-        refreshFavorites();
-        window.dispatchEvent(new CustomEvent("cambodia_favorites_updated", { detail: { favorites: [...saved] } }));
+        saveFavorites(saved);
       });
       refreshFavorites();
       window.addEventListener("storage", refreshFavorites);
+      window.addEventListener("pageshow", refreshFavorites);
       window.addEventListener("cambodia_favorites_updated", refreshFavorites);
 
-      const btn = document.querySelector(".back-to-top");
-      const onScroll = () => btn?.classList.toggle("visible", window.scrollY > 500);
-      window.addEventListener("scroll", onScroll, { passive: true });
-      btn?.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-      onScroll();
+      const notice = document.getElementById("favorite-error")!;
+      let noticeTimeout: number;
+      window.addEventListener("cambodia_favorites_error", () => {
+        notice.textContent = notice.dataset.message!;
+        window.clearTimeout(noticeTimeout);
+        noticeTimeout = window.setTimeout(() => notice.textContent = "", 8000);
+      });
+      window.addEventListener("cambodia_favorites_updated", () => notice.textContent = "");
     </script>
   </body>
 </html>

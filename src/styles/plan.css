@@ -1,0 +1,56 @@
+/* Travel essentials uses the same photo rows and disclosures as the other guides. */
+.site-plan .guide-copy a, #trip-note a { color: var(--red); }
+.site-plan .guide-copy a:hover, #trip-note a:hover { text-decoration: underline; }
+.site-plan #guide .guide-topics { margin-top: 10px; }
+.trip-sheet {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(36px, 7vw, 110px); padding-top: clamp(36px, 4vw, 64px); border-top: 1px solid var(--line);
+}
+.sheet-title { display: none; }
+.trip-sheet h2 { font-size: var(--subheading); }
+#progress, #reset-trip:disabled { color: var(--muted); font-size: 15px; }
+.trip-sheet .tool-heading, .trip-sheet #emergency h2 { margin-bottom: 20px; }
+.trip-items label, .quick-numbers a {
+  display: flex; align-items: center; gap: 14px; padding: 12px 0; min-height: 50px;
+  cursor: pointer; border-bottom: 1px solid var(--line);
+}
+.trip-items input { flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; accent-color: var(--red); cursor: pointer; }
+.trip-items label:has(:checked) { color: var(--muted); }
+.sheet-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-top: 22px; }
+.quick-numbers a { justify-content: space-between; }
+.quick-numbers strong { font-size: 19px; color: var(--red); white-space: nowrap; }
+.quick-numbers + a { margin-top: 24px; }
+.trip-places { grid-column: 1 / -1; }
+.trip-places ul { margin: 0; padding: 0; }
+.trip-places li {
+  display: grid; grid-template-columns: minmax(0, 1fr) 24% 23%; align-items: center;
+  gap: 6px 16px; padding: 14px 0; border-bottom: 1px solid var(--line); break-inside: avoid;
+}
+.trip-places li > a:first-child { display: flex; gap: 4px 16px; flex-wrap: wrap; align-items: baseline; }
+.trip-coordinates { color: var(--red); justify-self: end; }
+.trip-closed { color: var(--red); font-size: .9em; }
+@media (max-width: 780px) {
+  .trip-sheet { grid-template-columns: minmax(0, 1fr); }
+  .trip-places li { grid-template-columns: 1fr; }
+  .trip-coordinates { justify-self: start; }
+  .sheet-controls { gap: 8px 16px; }
+  .sheet-controls .primary-action { padding-inline: 16px; }
+  .trip-sheet .tool-heading, .trip-sheet #emergency h2 { margin-bottom: 8px; }
+}
+@media print {
+  .site-plan :is(.masthead, .skip-link, .site-footer, .back-to-top, .directory-title, .sheet-controls, .travel-link),
+  .site-plan .guide-row, #trip-note, #progress { display: none; }
+  body.site-plan main, .site-plan .page-width { width: 100%; padding: 0; }
+  .trip-sheet { display: block; border: 0; margin: 0; padding: 0; font-size: 11pt; }
+  .trip-sheet .sheet-title { display: block; margin: 0; font-size: 20pt; }
+  .trip-sheet section { margin-top: 1.5em; }
+  .trip-sheet h2 { font-size: 14pt; break-after: avoid; }
+  .trip-sheet .tool-heading, .trip-sheet #emergency h2 { margin-bottom: 8px; }
+  .trip-items label, .quick-numbers a { min-height: 0; padding: 5px 0; gap: 8px; break-inside: avoid; }
+  .trip-items input { width: 14px; height: 14px; }
+  .quick-numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; }
+  .quick-numbers strong { color: black; font-size: 11pt; }
+  .trip-sheet .guide-note { margin-top: 8px; font-size: 9pt; }
+  .trip-places li { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 5px 0; gap: 2px 12px; }
+  .trip-coordinates { color: black; }
+}

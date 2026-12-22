@@ -1,9 +1,16 @@
 ---
+import ActionLink from "../../components/ui/ActionLink.astro";
+import Button from "../../components/ui/Button.astro";
+import EmptyState from "../../components/ui/EmptyState.astro";
+import FilterBar from "../../components/ui/FilterBar.astro";
+import SearchField from "../../components/ui/SearchField.astro";
+import SectionTitle from "../../components/ui/SectionTitle.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
-import PlaceCard from "../../components/PlaceCard.astro";
-import { buildExploreUrl, normalizeQuery } from "../../lib/search";
+import GuideHeader from "../../components/GuideHeader.astro";
+import DestinationGrid from "../../components/DestinationGrid.astro";
+import { buildExploreUrl, matchProvince, normalizeQuery } from "../../lib/search";
 import { getPlaces, getProvinces, type Lang, type Place } from "../../lib/catalog";
-import { T } from "../../lib/i18n";
+import { pick, T } from "../../lib/i18n";
 
 const lang = (Astro.params.lang === "en" ? "en" : "km") as Lang;
 const q = normalizeQuery(Astro.url.searchParams.get("q"));
@@ -11,66 +18,153 @@ const province = normalizeQuery(Astro.url.searchParams.get("province"));
 const category = normalizeQuery(Astro.url.searchParams.get("category"));
 const rawType = normalizeQuery(Astro.url.searchParams.get("type"));
 const type = ["attraction","accommodation","restaurant"].includes(rawType) ? rawType as Place["listing_type"] : undefined;
-const page = Math.max(1, Number(Astro.url.searchParams.get("page") || 1));
-const result = await getPlaces({ q, province, category, type, page, pageSize: 12 });
-const provinces = await getProvinces();
-const selectedProvince = province ? provinces.find((item) => item.slug === province) : null;
+const requestedPage = Number(Astro.url.searchParams.get("page"));
+const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+const provinceList = getProvinces();
+const match = q ? matchProvince(await provinceList, q) : undefined;
+const conflict = !!(match && province && match.slug !== province);
+const pageSize = 12;
+const [result, provinces] = await Promise.all([
+  conflict
+    ? { items: [], total: 0, pageSize }
+    : getPlaces({ q: match ? undefined : q, province: match?.slug ?? province, category, type, page, pageSize }),
+  provinceList,
+]);
+const selectedProvince = province ? provinces.find((item) => item.slug === province) : match;
 const t = T[lang];
-const currentContext = selectedProvince ? (lang === "km" ? selectedProvince.name_km : selectedProvince.name_en)
-  : category ? (t.cats as Record<string,string>)[category] ?? category
-  : type ? t.placeTypes[type] : q ? t.searchTitle : t.destinations;
-const title = selectedProvince
-  ? currentContext + " · " + (type ? t.placeTypes[type] : t.destinations)
-  : type ? t.placeTypes[type] : category ? ((t.cats as Record<string,string>)[category] ?? category)
-  : q ? t.searchTitle : t.directoryTitle;
-const totalPages = Math.max(1, Math.ceil(result.total / result.pageSize));
+const km = lang === "km";
+const tabs = [["", t.all], ...Object.entries(t.placeFilters)];
+const activeFilters = [
+  selectedProvince && pick(selectedProvince, "name", lang),
+  category && t.cats[category as keyof typeof t.cats],
+].filter(Boolean);
+const title = [...activeFilters, type && t.placeTypes[type], match || !q ? t.destinations : q].filter(Boolean).join(" · ");
+const totalPages = Math.ceil(result.total / result.pageSize);
+if (totalPages > 0 && page > totalPages) {
+  return Astro.redirect(buildExploreUrl(lang, {
+    q, province, category, type, page: totalPages > 1 ? totalPages : undefined,
+  }), 302);
+}
+const hasSearch = !!(q || province || category || type);
+const base = "/" + lang + "/explore";
+const covers = {
+  beach: ["island", "50% 81%"],
+  nature: ["mondulkiri", "50% 34%"],
+  adventure: ["mondulkiri", "50% 79%"],
+  culture: ["national-museum-cambodia", "50% 13%"],
+  history: ["angkor-dawn", "50% 53%"],
+  food: ["kep-pepper", "50% 31%"],
+  attraction: ["bayon-temple", "50% 15%"],
+  accommodation: ["koh-rong", "50% 66%"],
+  restaurant: ["kep-pepper", "50% 31%"],
+  all: ["kampot", "50% 56%"],
+} as const;
+const [photo, position] = category && Object.hasOwn(covers, category)
+  ? covers[category as keyof typeof covers] : covers[type ?? "all"];
 ---
-<SiteLayout lang={lang} title={title} q={q} type={type ?? ""} active={province} variant="results">
-  <header class="browse-heading directory-heading">
-    <nav class="detail-breadcrumb" aria-label={lang === "km" ? "ទីតាំងបច្ចុប្បន្ន" : "Breadcrumb"}>
-      <a href={"/" + lang}>{t.home}</a><span aria-hidden="true">›</span><span aria-current="page">{currentContext}</span>
-    </nav>
-    <h1>{title}</h1>
-    <p>{q || province || category || type ? t.browseIntro : t.directoryIntro}</p>
-    {q && <p class="browse-query">{t.selectedSearch}: <strong>{q}</strong></p>}
-  </header>
+<SiteLayout lang={lang} title={title} q={q} type={type ?? ""} variant="results">
+  <GuideHeader slot="banner" title={t.destinations} photo={photo} position={position} />
 
-  <div class="browse-toolbar browse-toolbar-enhanced">
-    <nav class="place-type-filters" aria-label={t.browseByType}>
-      <a href={buildExploreUrl(lang, { q, province, category })} class={!type ? "active" : ""}>{t.allTypes}</a>
-      {Object.entries(t.placeTypes).map(([value, label]) => <a href={buildExploreUrl(lang, { q, province, category, type: value })} class={type === value ? "active" : ""}>{label}</a>)}
-    </nav>
-
-    <form class="browse-refinement-form" method="get" action={"/" + lang + "/explore"}>
-      {q && <input type="hidden" name="q" value={q} />}
-      {type && <input type="hidden" name="type" value={type} />}
+  <form action={base} class="directory-tools" method="get" role="search" aria-label={t.destinations}>
+    <FilterBar navigation label={t.browseByType}>
+      {tabs.map(([value, label]) => (
+        <a href={buildExploreUrl(lang, { q, province, category, type: value })}
+          aria-current={value === (type ?? "") ? "page" : undefined}>{label}</a>
+      ))}
+    </FilterBar>
+    {type && <input type="hidden" name="type" value={type} />}
+    <div class="directory-search">
+      <SearchField name="q" value={q} label={t.searchAction} submitLabel={t.searchAction} />
+      <button type="button" id="options-toggle" hidden aria-controls="directory-options" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M2 7h3m5 0h12M2 17h12m5 0h3"/><circle cx="7.5" cy="7" r="2.5"/><circle cx="16.5" cy="17" r="2.5"/>
+        </svg>
+        {km ? "ច្រោះ" : "Filters"}
+      </button>
+    </div>
+    <div id="directory-options">
       <label>
         <span>{t.provinces}</span>
-        <select name="province" onchange="this.form.submit()">
-          <option value="">{t.all}</option>
-          {provinces.map((item) => <option value={item.slug} selected={province === item.slug}>{lang === "km" ? item.name_km : item.name_en}</option>)}
+        <select name="province">
+          <option value="">{km ? "គ្រប់ខេត្ត/ក្រុង" : "All provinces"}</option>
+          {provinces.map(item => <option value={item.slug} selected={province === item.slug}>{pick(item, "name", lang)}</option>)}
         </select>
       </label>
       <label>
         <span>{t.category}</span>
-        <select name="category" onchange="this.form.submit()">
-          <option value="">{t.all}</option>
+        <select name="category">
+          <option value="">{km ? "គ្រប់ប្រភេទ" : "All categories"}</option>
           {Object.entries(t.cats).map(([value, label]) => <option value={value} selected={category === value}>{label}</option>)}
         </select>
       </label>
-      {(q || province || category || type) && <a class="clear-filters" href={"/" + lang + "/explore"}>{t.clearFilters}</a>}
-    </form>
-  </div>
+      <Button type="submit">{km ? "អនុវត្ត" : "Apply filters"}</Button>
+    </div>
+  </form>
 
-  <div class="section-head browse-results-head"><h2>{t.results}</h2><span>{result.total}</span></div>
-
-  {result.items.length === 0 ? <p class="region-empty">{type ? t.noListings : t.none}</p> : <div class="review-grid">{result.items.map((place) => <PlaceCard place={place} lang={lang} />)}</div>}
+  <section aria-labelledby="results-heading">
+    <div class="directory-count">
+      <h2 id="results-heading">
+        {result.total} {km ? "កន្លែង" : result.total === 1 ? "place" : "places"}
+        {activeFilters.length > 0 && <span> · {activeFilters.join(" · ")}</span>}
+      </h2>
+      {hasSearch && <ActionLink href={base} arrow="none">{km ? "សម្អាត" : "Clear all"}</ActionLink>}
+      {match && !conflict ? (
+        <ActionLink class="province-guide" href={`/${lang}/regions/${match.slug}`}>
+          {km ? "មគ្គុទ្ទេសក៍ទេសចរណ៍ · " : "Travel guide · "}{pick(match, "name", lang)}
+        </ActionLink>
+      ) : <ActionLink class="province-jump" href="#province-list" arrow="down">{t.homeRegions}</ActionLink>}
+    </div>
+    {conflict && match ? (
+      <EmptyState as="h3" title={km ? "ឈ្មោះខេត្តមិនត្រូវនឹងតម្រង" : "Your search and province filter differ"}>
+        <ActionLink href={buildExploreUrl(lang, { province: match.slug, category, type })}>
+          {km ? "មើលកន្លែងនៅ" : "Show places in "}{pick(match, "name", lang)}
+        </ActionLink>
+      </EmptyState>
+    ) : result.items.length > 0 ? <DestinationGrid places={result.items} lang={lang} priority /> : (
+      <EmptyState as="h3" title={km ? "រកមិនឃើញកន្លែង" : "No places found"}>
+        <p>{km ? "សូមសាកល្បងពាក្យផ្សេង ឬផ្លាស់ប្តូរតម្រង។" : "Try another name or change the filters."}</p>
+        <ActionLink href={base}>{t.homeAllRegions}</ActionLink>
+      </EmptyState>
+    )}
+  </section>
 
   {totalPages > 1 && (
-    <nav class="pagination" aria-label={lang === "km" ? "ការបែងចែកទំព័រ" : "Pagination"}>
-      {page > 1 && <a href={buildExploreUrl(lang, { q, province, category, type, page: page - 1 })}>{t.previous}</a>}
+    <nav class="directory-pagination" aria-label={km ? "ការបែងចែកទំព័រ" : "Pagination"}>
+      {page > 1 && <ActionLink arrow="prev" rel="prev" href={buildExploreUrl(lang, { q, province, category, type, page: page - 1 })}>{t.previous}</ActionLink>}
       <span aria-current="page">{t.pageOf} {page} / {totalPages}</span>
-      {page < totalPages && <a href={buildExploreUrl(lang, { q, province, category, type, page: page + 1 })}>{t.next}</a>}
+      {page < totalPages && <ActionLink arrow="next" rel="next" href={buildExploreUrl(lang, { q, province, category, type, page: page + 1 })}>{t.next}</ActionLink>}
     </nav>
   )}
+
+  <section id="province-list" aria-labelledby="province-title">
+    <SectionTitle id="province-title" data-reveal>{t.homeRegions}</SectionTitle>
+    <div class="province-index">
+      {provinces.map(item => (
+        <a href={`/${lang}/regions/${item.slug}`} data-reveal="row">{pick(item, "name", lang)}</a>
+      ))}
+    </div>
+    <p class="guide-note">
+      <a href="https://data.mef.gov.kh/datasets/pd_68e370856a965e00074a5e7b">
+        {km ? "បញ្ជីឈ្មោះភូមិសាស្ត្រកម្ពុជា" : "Cambodia Geographical List"} · DataEF
+      </a>
+    </p>
+  </section>
+
+  <script>
+    const toggle = document.querySelector<HTMLButtonElement>("#options-toggle")!;
+    const options = document.querySelector<HTMLElement>("#directory-options")!;
+    const setOpen = (open: boolean) => {
+      options.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+    };
+    toggle.hidden = false;
+    setOpen(false);
+    toggle.addEventListener("click", () => setOpen(options.hasAttribute("hidden")));
+    options.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+  </script>
 </SiteLayout>

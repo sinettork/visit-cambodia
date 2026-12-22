@@ -1,0 +1,9 @@
+/* The Khmer subset leaves Latin text to each layout's existing typeface. */
+@font-face {
+  font-family: "Google Sans";
+  src: url("/fonts/google-sans-khmer-400-700.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC;
+}

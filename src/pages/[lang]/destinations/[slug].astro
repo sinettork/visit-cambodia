@@ -1,9 +1,20 @@
 ---
+import Breadcrumb from "../../../components/ui/Breadcrumb.astro";
+import ActionLink from "../../../components/ui/ActionLink.astro";
+import SectionTitle from "../../../components/ui/SectionTitle.astro";
+import Topic from "../../../components/ui/Topic.astro";
 import SiteLayout from "../../../layouts/SiteLayout.astro";
+import BorderAdvice from "../../../components/BorderAdvice.astro";
+import { restrictedTemples, sources as travelSources } from "../../../data/travel-essentials";
+import { unconfirmedHours, verifiedHours, visitNotes } from "../../../data/visit-notes";
+import { placeHighlight } from "../../../data/cambodia-guides";
 import PlaceCard from "../../../components/PlaceCard.astro";
+import PhotoCredit from "../../../components/PhotoCredit.astro";
+import { destinationPhoto } from "../../../lib/destinationPhotos";
 import FavoriteButton from "../../../components/FavoriteButton.astro";
-import { getAllPlaces, getNearbyPlaces, getPlace, getPlaceGuide, type Lang } from "../../../lib/catalog";
-import { T } from "../../../lib/i18n";
+import { getAllPlaces, getPlace, getPlaceGuide, type Lang } from "../../../lib/catalog";
+import { nearbyPlaces } from "../../../lib/nearby";
+import { pick, T } from "../../../lib/i18n";
 
 export const prerender = true;
 
@@ -17,159 +28,185 @@ export async function getStaticPaths() {
 const lang = (Astro.params.lang === "en" ? "en" : "km") as Lang;
 const place = Astro.params.slug ? await getPlace(Astro.params.slug) : null;
 
-if (!place) Astro.redirect("/" + lang + "/explore");
+if (!place) return Astro.redirect("/" + lang + "/explore");
 
-const guide = place ? await getPlaceGuide(place.id) : null;
-const nearby = place ? await getNearbyPlaces(place) : [];
+const [guide, related] = await Promise.all([getPlaceGuide(place.id), getAllPlaces()]);
+const nearby = nearbyPlaces(place, related.filter(item => !restrictedTemples.has(item.slug)));
 const t = T[lang];
-const name = place ? (lang === "km" ? place.name_km : place.name_en) : "";
-const summary = place ? (lang === "km" ? place.summary_km : place.summary_en) : "";
-const province = place?.province ? (lang === "km" ? place.province.name_km : place.province.name_en) : "";
-const sourceUrls = place && Array.isArray(place.source_urls)
-  ? place.source_urls.filter((value): value is string => typeof value === "string" && value.startsWith("http"))
-  : [];
+const km = lang === "km";
+const name = pick(place, "name", lang);
+const summary = pick(place, "summary", lang);
+const province = place.province && pick(place.province, "name", lang);
+const regionUrl = place.province && `/${lang}/regions/${place.province.slug}`;
+const photo = destinationPhoto(place);
+const coordinates = place.lat != null && place.lng != null
+  ? `${Number(place.lat).toFixed(4)}, ${Number(place.lng).toFixed(4)}` : "";
+const mapUrl = coordinates
+  ? `https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=15/${place.lat}/${place.lng}` : "";
+
+const amount = place.ticket_usd == null ? null : Number(place.ticket_usd);
+const restricted = restrictedTemples.has(place.slug);
+const note = visitNotes[place.slug];
+const schedule = note?.schedule?.[lang];
+const hours = place.open_hours?.trim().replace(/(\d)-(\d)/g, "$1–$2");
+const daily = restricted ? undefined : verifiedHours(place.slug, place.open_hours);
+let hoursText = hours || unconfirmedHours(place.slug, lang);
+if (hours === "24/7" && place.listing_type === "accommodation") {
+  hoursText = km ? "សូមបញ្ជាក់ម៉ោងចូលស្នាក់នៅ" : "Confirm check-in with the hotel";
+} else if (hours === "24/7" && place.slug === "koh-rong-sanloem-saracen-bay") {
+  hoursText = km ? "សូមបញ្ជាក់ម៉ោងទូក" : "Confirm ferry times with the operator";
+}
+const access = !restricted && (pick(place, "access", lang) || note?.access[lang]);
+const plan = !restricted && ((guide && pick(guide, "visit_plan", lang)) || note?.plan?.[lang]);
+const admission = place.ticket_status === "free" ? t.ticketFree
+  : amount != null && Number.isFinite(amount) ? "$" + amount.toLocaleString("en-US", { maximumFractionDigits: 2 })
+  : place.ticket_status === "unknown" ? t.ticketUnknown : t.ticketCheck;
+const showTicket = place.ticket_status || place.ticket_url || (place.listing_type === "attraction" && amount != null);
+const about = guide && pick(guide, "about", lang);
+const highlight = restricted ? undefined : placeHighlight(place.slug, lang, guide?.["highlights_" + lang]);
+const sections = [
+  { id: "place-history", title: t.destinationHistory, text: guide && pick(guide, "history", lang) },
+  { id: "place-highlights", title: t.destinationHighlights, text: highlight?.text ?? (guide && pick(guide, "highlights", lang)) },
+  { id: "place-access", title: t.access, text: about && access },
+  { id: "place-tips", title: t.travelerTips, text: guide && pick(guide, "tips", lang) },
+].filter(section => section.text);
+const sources = [daily?.source, note?.source, highlight?.source, restricted && travelSources.advisory, place.source_urls, guide?.source_urls].flat();
+const sourceUrls = [...new Set(sources.filter((url): url is string =>
+  typeof url === "string" && /^https?:\/\//i.test(url) && URL.canParse(url)
+))];
 ---
-<SiteLayout lang={lang} title={name} description={summary ?? undefined} active={place?.province?.slug} variant="place">
-  {place && (
-    <>
-      <nav class="detail-breadcrumb" aria-label={lang === "km" ? "ទីតាំងបច្ចុប្បន្ន" : "Breadcrumb"}>
-        <a href={"/" + lang + "/explore"}>{t.destinations}</a>
-        <span aria-hidden="true">›</span>
-        <a href={"/" + lang + "/regions/" + place.province?.slug}>{province}</a>
-        <span aria-hidden="true">›</span>
-        <span aria-current="page">{name}</span>
-      </nav>
+<SiteLayout lang={lang} title={name} description={summary} variant="place">
+  <Breadcrumb lang={lang} current={name} links={[
+    { href: `/${lang}/explore`, label: t.destinations },
+    ...(regionUrl && province ? [{ href: regionUrl, label: province }] : []),
+  ]} />
 
-      <article class={"destination-page destination-category-" + place.category}>
-        <header class="destination-hero" aria-labelledby="destination-title">
-          <img src={place.image_url || "/images/angkor-wat-header.jpg"} alt={name} fetchpriority="high" />
-          <div class="destination-hero-shade" aria-hidden="true"></div>
-          <div class="destination-hero-content">
-            <span class="destination-hero-eyebrow">{province}</span>
-            <h1 id="destination-title">{name}</h1>
+  <article>
+    <header class:list={["place-intro", { "without-photo": !photo }]}>
+      {photo && (
+        <figure>
+          <div class="place-picture">
+            <img src={photo.src} alt={photo.attribution?.alt[lang] || pick(place, "image_alt", lang) || name} fetchpriority="high" />
           </div>
-          <FavoriteButton slug={place.slug} lang={lang} size="large" />
-        </header>
-
-        {summary && <p class="destination-summary">{summary}</p>}
-
-        <table class="spec-table">
-          <tbody>
-            <tr><th>{t.province}</th><td>{province}</td></tr>
-            {place.ticket_status && (
-              <tr>
-                <th>{t.ticket}</th>
-                <td>
-                  {place.ticket_status === "free"
-                    ? t.ticketFree
-                    : place.ticket_usd
-                      ? "$" + place.ticket_usd + " — " + t.ticketCheck
-                      : t.ticketCheck}
-                  {place.ticket_url && (
-                    <>{" · "}<a class="ticket-purchase-link" href={place.ticket_url} target="_blank" rel="noopener noreferrer">
-                      {lang === "km" ? "ព័ត៌មានសំបុត្រ ↗" : "Ticket information ↗"}
-                    </a></>
-                  )}
-                </td>
-              </tr>
-            )}
-            {place.open_hours && <tr><th>{t.hours}</th><td>{place.open_hours}</td></tr>}
-            {place.access_en && <tr><th>{t.access}</th><td>{lang === "km" ? place.access_km : place.access_en}</td></tr>}
-          </tbody>
-        </table>
-
-        {guide && (
-          <nav class="place-jump-nav" aria-label={lang === "km" ? "មាតិកាទីតាំង" : "Place sections"}>
-            {(guide.about_km || guide.about_en) && <a href="#place-guide-title">{t.aboutPlace}</a>}
-            {(guide.history_km || guide.history_en) && <a href="#place-history">{t.destinationHistory}</a>}
-            {(guide.highlights_km || guide.highlights_en) && <a href="#place-highlights">{t.destinationHighlights}</a>}
-            {(guide.visit_plan_km || guide.visit_plan_en) && <a href="#place-plan">{t.planYourVisit}</a>}
-            {(guide.tips_km || guide.tips_en) && <a href="#place-tips">{t.travelerTips}</a>}
-            {sourceUrls.length > 0 && <a href="#place-sources">{t.sources}</a>}
-          </nav>
-        )}
-
-        {guide && (
-          <section class="place-editorial" aria-labelledby="place-guide-title">
-            <div class="section-head">
-              <h2 id="place-guide-title">{t.aboutPlace} {name}</h2>
-            </div>
-
-            {(guide.about_km || guide.about_en) && (
-              <div class="place-editorial-lead">
-                <p>{lang === "km" ? guide.about_km : guide.about_en}</p>
-              </div>
-            )}
-
-            <div class="place-editorial-grid">
-              {(guide.history_km || guide.history_en) && (
-                <article id="place-history" class="place-editorial-item">
-                  <span class="place-editorial-index">01</span>
-                  <div><h3>{t.destinationHistory}</h3><p>{lang === "km" ? guide.history_km : guide.history_en}</p></div>
-                </article>
-              )}
-              {(guide.highlights_km || guide.highlights_en) && (
-                <article id="place-highlights" class="place-editorial-item">
-                  <span class="place-editorial-index">02</span>
-                  <div><h3>{t.destinationHighlights}</h3><p>{lang === "km" ? guide.highlights_km : guide.highlights_en}</p></div>
-                </article>
-              )}
-              {(guide.visit_plan_km || guide.visit_plan_en) && (
-                <article id="place-plan" class="place-editorial-item">
-                  <span class="place-editorial-index">03</span>
-                  <div><h3>{t.planYourVisit}</h3><p>{lang === "km" ? guide.visit_plan_km : guide.visit_plan_en}</p></div>
-                </article>
-              )}
-              {(guide.tips_km || guide.tips_en) && (
-                <article id="place-tips" class="place-editorial-item">
-                  <span class="place-editorial-index">04</span>
-                  <div><h3>{t.travelerTips}</h3><p>{lang === "km" ? guide.tips_km : guide.tips_en}</p></div>
-                </article>
-              )}
-            </div>
-          </section>
-        )}
-
-        <aside class="place-detail-facts destination-quick-facts">
-          <h2>{t.quickFacts}</h2>
-          {place.ticket_status && <div><strong>{t.ticket}</strong><span>{place.ticket_status === "free" ? t.ticketFree : place.ticket_usd ? "$" + place.ticket_usd : t.ticketCheck}</span></div>}
-          {place.open_hours && <div><strong>{t.hours}</strong><span>{place.open_hours}</span></div>}
-          {place.lat != null && <div><strong>{t.location}</strong><span>{Number(place.lat).toFixed(4)}, {Number(place.lng).toFixed(4)}</span></div>}
-          {place.access_en && <div><strong>{t.access}</strong><span>{lang === "km" ? place.access_km : place.access_en}</span></div>}
-        </aside>
-
-        {sourceUrls.length > 0 && (
-          <section class="place-sources" id="place-sources">
-            <h2>{t.sources}</h2>
-            <ul>
-              {sourceUrls.map((url) => <li><a href={url} target="_blank" rel="noreferrer">{new URL(url).hostname.replace(/^www\./, "")}</a></li>)}
-            </ul>
-          </section>
-        )}
-
-        <div class="destination-actions">
-          {place.lat != null && place.lng != null && (
-            <a
-              class="destination-map-link"
-              href={"https://www.openstreetmap.org/?mlat=" + place.lat + "&mlon=" + place.lng + "#map=15/" + place.lat + "/" + place.lng}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <i class="fa-solid fa-location-dot" aria-hidden="true"></i> {t.map}
-            </a>
-          )}
-          <a class="destination-region-link" href={"/" + lang + "/regions/" + place.province?.slug}>
-            <i class="fa-solid fa-compass" aria-hidden="true"></i> {t.moreInRegion}
-          </a>
-        </div>
-      </article>
-
-      {nearby.length > 0 && (
-        <section class="region-section">
-          <div class="section-head"><h2>{t.nearby}</h2></div>
-          <div class="review-grid">{nearby.map((item) => <PlaceCard place={item} lang={lang} />)}</div>
-        </section>
+          {photo.credit && <figcaption><PhotoCredit photo={photo} lang={lang} /></figcaption>}
+        </figure>
       )}
-    </>
+      <div class="place-overview">
+        <div class="place-heading">
+          <SectionTitle as="h1" align="start">{name}</SectionTitle>
+          <FavoriteButton slug={place.slug} name={name} lang={lang} size="large" />
+        </div>
+        {summary && <p>{summary}</p>}
+        <BorderAdvice lang={lang} place={place.slug} province={place.province?.slug} />
+        <dl class="place-facts">
+          {province && (
+            <div>
+              <dt>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                {t.location}
+              </dt>
+              <dd><a href={regionUrl}>{province}</a></dd>
+            </div>
+          )}
+          {!restricted && (
+            <div>
+              <dt>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></svg>
+                {schedule || hours === "24/7" ? (km ? "ពេលវេលា" : "Times") : t.hours}
+              </dt>
+              <dd>
+                {daily ? (
+                  <a class="schedule-link" href={daily.source} target="_blank" rel="noopener noreferrer">
+                    {km ? "រាល់ថ្ងៃ" : "Daily"} {daily.hours} ↗
+                  </a>
+                ) : schedule && note ? (
+                  <a class="schedule-link" href={note.source} target="_blank" rel="noopener noreferrer">{schedule} ↗</a>
+                ) : hoursText}
+              </dd>
+            </div>
+          )}
+          {!restricted && showTicket && (
+            <div>
+              <dt>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4ZM14 5v2m0 4v2m0 4v2"/></svg>
+                {km ? t.ticket : "Admission"}
+              </dt>
+              <dd>
+                {admission}
+                {place.ticket_url ? (
+                  <a class="ticket-purchase-link" href={place.ticket_url} target="_blank" rel="noopener noreferrer">
+                    {km ? "ព័ត៌មានសំបុត្រ ↗" : "Ticket information ↗"}
+                  </a>
+                ) : amount != null && place.ticket_status !== "free" && <small>{km ? t.ticketCheck : "Confirm before visiting"}</small>}
+              </dd>
+            </div>
+          )}
+        </dl>
+        {mapUrl && <ActionLink title={coordinates} href={mapUrl} target="_blank" rel="noreferrer">{t.map}</ActionLink>}
+      </div>
+    </header>
+
+    {(about || access || plan || sections.length > 0 || sourceUrls.length > 0) && (
+      <section class="place-reading" aria-label={t.aboutPlace} data-reveal>
+        {(about || access) && (
+          <div id={!about ? "place-access" : undefined}>
+            <SectionTitle align="start" id="place-guide-title">{about ? t.aboutPlace : t.access}</SectionTitle>
+            <p>{about || access}</p>
+          </div>
+        )}
+        {(!restricted || sections.length > 0 || sourceUrls.length > 0) && (
+          <div class="guide-topics">
+            {!restricted && (
+              <Topic id="place-plan" label={t.planYourVisit}>
+                {plan && <p>{plan}</p>}
+                <div class="place-plan-links">
+                  {place.province && <ActionLink href={`/${lang}/map?province=${place.province.slug}`}>{km ? "ផែនទី" : "Interactive Map"}</ActionLink>}
+                  <ActionLink href={`/${lang}/plan#checklist`}>{km ? "បញ្ជីដំណើរ" : "Trip checklist"}</ActionLink>
+                </div>
+              </Topic>
+            )}
+            {sections.map(section => (
+              <Topic id={section.id} label={section.title}>
+                <p>{section.text}</p>
+              </Topic>
+            ))}
+            {sourceUrls.length > 0 && (
+              <Topic id="place-sources" label={t.sources}>
+                <ul>
+                  {sourceUrls.map(url => <li><a href={url} target="_blank" rel="noreferrer">{new URL(url).hostname.replace(/^www\./, "")} ↗</a></li>)}
+                </ul>
+              </Topic>
+            )}
+          </div>
+        )}
+      </section>
+    )}
+  </article>
+
+  {nearby.items.length > 0 && (
+    <section class="nearby-section" aria-labelledby="nearby-heading">
+      <SectionTitle id="nearby-heading" data-reveal>{nearby.furtherAway ? t.furtherAway : t.nearby}</SectionTitle>
+      <ul class="destination-grid nearby-list" data-count={nearby.items.length}>
+        {nearby.items.map(({ place, distance }) => (
+          <PlaceCard place={place} lang={lang} distanceKm={distance} />
+        ))}
+      </ul>
+      <p class="guide-note">{km ? "ចម្ងាយគិតតាមបន្ទាត់ត្រង់។" : "Distances are measured in a straight line."}</p>
+      {regionUrl && (
+        <div class="region-more" data-reveal>
+          <ActionLink href={regionUrl}>{km ? t.moreInRegion : "Explore " + province}</ActionLink>
+        </div>
+      )}
+    </section>
   )}
+
+  <script>
+    // Keep links to individual guide sections usable when a topic starts closed.
+    function openTopic() {
+      const topic = document.getElementById(location.hash.slice(1));
+      if (topic instanceof HTMLDetailsElement) topic.open = true;
+    }
+    openTopic();
+    window.addEventListener("hashchange", openTopic);
+  </script>
 </SiteLayout>

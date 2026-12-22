@@ -1,0 +1,60 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import { getAdminContext } from "../../../lib/admin";
+import AdminMediaUrlField from "../../../components/admin/AdminMediaUrlField.astro";
+import { getAdminMediaOptions } from "../../../lib/admin-media";
+
+const context = await getAdminContext(Astro.request, Astro.cookies);
+if (!context.user || !context.admin) return Astro.redirect("/admin/login");
+const mediaAssets = await getAdminMediaOptions(context.supabase);
+const error = Astro.url.searchParams.get("error");
+const errorText = error === "duplicate-slug"
+  ? "That slug is already in use. Choose another one."
+  : error === "create-failed"
+    ? "The province could not be created. Check the details and try again."
+    : "";
+---
+
+<AdminLayout email={context.user.email ?? ""} displayName={context.admin.display_name} role={context.admin.role}>
+  <section class="container-fluid">
+    <nav class="mb-3" aria-label="Breadcrumb">
+      <a class="link-secondary" href="/admin/provinces">Provinces</a>
+      <span class="text-body-secondary mx-2">/</span><span>New province</span>
+    </nav>
+
+    <header class="mb-4"><h1>New province</h1></header>
+    <p class="alert alert-info" role="status">New provinces start as unpublished drafts. Complete the guide before publishing it.</p>
+    {errorText && <div class="alert alert-danger" role="alert">{errorText}</div>}
+
+    <form method="post" action="/api/admin/provinces" class="row g-3 admin-form-panel">
+      <div class="col-12 admin-save-bar d-flex justify-content-end gap-2">
+        <a class="btn btn-outline-secondary" href="/admin/provinces">Cancel</a>
+        <button class="btn btn-primary" type="submit"><i class="fa-solid fa-plus me-2" aria-hidden="true"></i>Create province</button>
+      </div>
+      <label class="col-md-6">
+        <span class="form-label">Name (English)</span>
+        <input name="name_en" required maxlength="120" class="form-control" data-slug-source="provinceSlug" />
+      </label>
+      <label class="col-md-6">
+        <span class="form-label">Name (Khmer)</span>
+        <input name="name_km" required maxlength="120" class="form-control" />
+      </label>
+      <label class="col-md-6">
+        <span class="form-label">Slug</span>
+        <input id="provinceSlug" name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="120" class="form-control" aria-describedby="provinceSlugHelp" data-slug-target />
+        <span id="provinceSlugHelp" class="form-text">Use lowercase letters, numbers and hyphens.</span>
+      </label>
+        <div class="col-md-6"><AdminMediaUrlField id="provinceBannerImage" name="banner_image_url" label="Banner image" assets={mediaAssets} /></div>
+    </form>
+  </section>
+  <script>
+    const nameInput = document.querySelector<HTMLInputElement>('[data-slug-source="provinceSlug"]');
+    const slugInput = document.querySelector<HTMLInputElement>("[data-slug-target]");
+    let slugWasEdited = false;
+    slugInput?.addEventListener("input", () => { slugWasEdited = slugInput.value.length > 0; });
+    nameInput?.addEventListener("input", () => {
+      if (slugWasEdited || !slugInput) return;
+      slugInput.value = nameInput.value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    });
+  </script>
+</AdminLayout>

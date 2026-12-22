@@ -1,70 +1,91 @@
 ---
 import AdminLayout from "../../../layouts/AdminLayout.astro";
 import { getAdminContext } from "../../../lib/admin";
+import AdminMediaUrlField from "../../../components/admin/AdminMediaUrlField.astro";
+import { getAdminMediaOptions } from "../../../lib/admin-media";
 
 const context = await getAdminContext(Astro.request, Astro.cookies);
 if (!context.user || !context.admin) return Astro.redirect("/admin/login");
-const { data: provinces } = await context.supabase.from("provinces").select("id,name_en,name_km").order("name_en");
+const [{ data: provinces, error: provincesError }, mediaAssets] = await Promise.all([
+  context.supabase.from("provinces").select("id,name_en,name_km").eq("publication_status", "published").order("name_en"),
+  getAdminMediaOptions(context.supabase),
+]);
 const error = Astro.url.searchParams.get("error");
 const errorText = error === "create-failed" ? "We could not create the place. Check the required fields and slug, then try again." : "";
 ---
 
 <AdminLayout email={context.user.email ?? ""} displayName={context.admin.display_name} role={context.admin.role}>
-  <section class="admin-page">
-    <nav class="admin-breadcrumb" aria-label="Breadcrumb">
-      <a class="admin-breadcrumb-link" href="/admin/places"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Places</a>
-      <span class="admin-breadcrumb-sep">/</span><span>New place</span>
+  <section class="container-fluid">
+    <nav class="mb-3" aria-label="Breadcrumb">
+      <a class="link-secondary" href="/admin/places"> Places</a>
+      <span class="text-body-secondary mx-2">/</span><span>New place</span>
     </nav>
 
-    <header class="admin-page-heading">
+    <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
       <div>
-        <span class="admin-eyebrow">Content</span>
         <h1>New place</h1>
-        <p>Create a draft first. Publish only after the required visitor information is complete.</p>
       </div>
     </header>
 
-    {errorText && <div class="admin-alert" role="alert">{errorText}</div>}
+    {errorText && <div class="alert alert-danger " role="alert">{errorText}</div>}
+    {provincesError && <div class="alert alert-danger" role="alert">Province options could not be loaded. Refresh the page; if the problem continues, contact an administrator.</div>}
 
-    <form class="admin-editor-form" method="post" action="/api/admin/places">
-      <div class="admin-editor-body">
-        <section class="admin-panel">
-          <div class="admin-field-group">
-            <h2 class="admin-field-group-title">Identity</h2>
-            <div class="admin-fields-grid">
-              <label class="admin-field"><span class="admin-field-label">Name (English)</span><input name="name_en" required /></label>
-              <label class="admin-field"><span class="admin-field-label">Name (Khmer)</span><input name="name_km" required /></label>
-              <label class="admin-field"><span class="admin-field-label">Slug</span><input name="slug" required placeholder="angkor-wat" /><small>Use lowercase letters, numbers and hyphens.</small></label>
-              <label class="admin-field"><span class="admin-field-label">Province</span><select name="province_id" required><option value="">Select province</option>{(provinces ?? []).map((province)=><option value={province.id}>{province.name_en} · {province.name_km}</option>)}</select></label>
+    <form method="post" action="/api/admin/places" class="admin-editor-form">
+      <div >
+        <section class="mb-4">
+          <div class="admin-save-bar d-flex flex-wrap justify-content-end align-items-center gap-2">
+            <a class="btn btn-outline-secondary" href="/admin/places"><i class="fa-solid fa-xmark me-2" aria-hidden="true"></i>Cancel</a>
+            <button class="btn btn-primary" type="submit" disabled={Boolean(provincesError) || !provinces?.length}><i class="fa-solid fa-plus me-2" aria-hidden="true"></i>Create draft</button>
+          </div>
+          <div class="mb-4">
+            <h2 class="h2 fs-5 mb-3">Identity</h2>
+            <div class="row g-3">
+              <label class="col-md-6"><span class="form-label ">Name (English)</span><input name="name_en" required class="form-control" data-slug-source="placeSlug" /></label>
+              <label class="col-md-6"><span class="form-label ">Name (Khmer)</span><input name="name_km" required class="form-control" /></label>
+              <label class="col-md-6"><span class="form-label ">Slug</span><input id="placeSlug" name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" class="form-control" data-slug-target /></label>
+              <label class="col-md-6"><span class="form-label ">Province</span><select name="province_id" required class="form-select" disabled={Boolean(provincesError) || !provinces?.length}><option value="">{provincesError ? "Province options unavailable" : !provinces?.length ? "No published provinces available" : "Select province"}</option>{(provinces ?? []).map((province)=><option value={province.id}>{province.name_en} · {province.name_km}</option>)}</select></label>
             </div>
           </div>
 
-          <div class="admin-field-group">
-            <h2 class="admin-field-group-title">Classification</h2>
-            <div class="admin-fields-grid">
-              <label class="admin-field"><span class="admin-field-label">Listing type</span><select name="listing_type"><option value="attraction">Attraction</option><option value="accommodation">Accommodation</option><option value="restaurant">Restaurant</option></select></label>
-              <label class="admin-field"><span class="admin-field-label">Category</span><select name="category"><option value="history">History</option><option value="nature">Nature</option><option value="beach">Beach</option><option value="adventure">Adventure</option><option value="culture">Culture</option><option value="food">Food</option></select></label>
-              <label class="admin-field"><span class="admin-field-label">Business type</span><input name="business_type" placeholder="hotel, cafe, guest_house…" /></label>
+          <details class="admin-optional-fields mb-4">
+            <summary>Add optional details</summary>
+            <div class="admin-optional-content">
+              <p class="small text-body-secondary">You can create the draft first and add these details later.</p>
+          <div class="mb-4">
+            <h2 class="h2 fs-5 mb-3">Classification</h2>
+            <div class="row g-3">
+              <label class="col-md-6"><span class="form-label ">Listing type</span><select name="listing_type" class="form-select"><option value="attraction">Attraction</option><option value="accommodation">Accommodation</option><option value="restaurant">Restaurant</option></select></label>
+              <label class="col-md-6"><span class="form-label ">Category</span><select name="category" class="form-select"><option value="history">History</option><option value="nature">Nature</option><option value="beach">Beach</option><option value="adventure">Adventure</option><option value="culture">Culture</option><option value="food">Food</option></select></label>
+              <label class="col-md-6"><span class="form-label ">Business type</span><input name="business_type" class="form-control" /></label>
             </div>
           </div>
 
-          <div class="admin-field-group">
-            <h2 class="admin-field-group-title">Visitor content</h2>
-            <div class="admin-fields-grid">
-              <label class="admin-field admin-field-wide"><span class="admin-field-label">Summary (English)</span><textarea name="summary_en" rows="5"></textarea></label>
-              <label class="admin-field admin-field-wide"><span class="admin-field-label">Summary (Khmer)</span><textarea name="summary_km" rows="5"></textarea></label>
-              <label class="admin-field admin-field-wide"><span class="admin-field-label">Image URL</span><input name="image_url" placeholder="/images/…" /></label>
+          <div class="mb-4">
+            <h2 class="h2 fs-5 mb-3">Visitor content</h2>
+            <div class="row g-3">
+              <label class="col-md-6 col-12"><span class="form-label ">Summary (English)</span><textarea id="summary_en" name="summary_en" rows="5" class="form-control"></textarea></label>
+              <label class="col-md-6 col-12"><span class="form-label ">Summary (Khmer)</span><textarea id="summary_km" name="summary_km" rows="5" class="form-control"></textarea></label>
+              <div class="col-md-6 col-12"><AdminMediaUrlField id="placeImageUrl" name="image_url" label="Image" assets={mediaAssets} /></div>
+              <label class="col-md-6 col-12"><span class="form-label">Image alt text (English)</span><input name="image_alt_en" maxlength="240" class="form-control" /></label>
+              <label class="col-md-6 col-12"><span class="form-label">Image alt text (Khmer)</span><input name="image_alt_km" maxlength="240" class="form-control" /></label>
+              <label class="col-md-6 col-12"><span class="form-label">Photo credit</span><input name="image_credit" maxlength="160" class="form-control" placeholder="Photographer or source" /></label>
+              <label class="col-md-6 col-12"><span class="form-label">Content sources</span><textarea id="source_urls" name="source_urls" rows="3" class="form-control" placeholder="One https URL per line"></textarea></label>
             </div>
           </div>
+            </div>
+          </details>
         </section>
-      </div>
-      <div class="admin-save-bar">
-        <div class="admin-save-bar-inner">
-          <a class="admin-secondary-button" href="/admin/places">Cancel</a>
-          <span class="admin-save-alert">New places start as drafts.</span>
-          <button class="admin-primary-button" type="submit">Create draft</button>
-        </div>
       </div>
     </form>
   </section>
+  <script>
+    const nameInput = document.querySelector<HTMLInputElement>('[data-slug-source="placeSlug"]');
+    const slugInput = document.querySelector<HTMLInputElement>("[data-slug-target]");
+    let slugWasEdited = false;
+    slugInput?.addEventListener("input", () => { slugWasEdited = slugInput.value.length > 0; });
+    nameInput?.addEventListener("input", () => {
+      if (slugWasEdited || !slugInput) return;
+      slugInput.value = (nameInput.value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""));
+    });
+  </script>
 </AdminLayout>

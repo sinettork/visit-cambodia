@@ -5,15 +5,16 @@ interface Props {
   lang: Lang;
   class?: string;
   size?: "default" | "large";
+  name?: string;
 }
-const { slug, lang, class: className = "", size = "default" } = Astro.props;
+const { slug, lang, name, class: className = "", size = "default" } = Astro.props;
 const label = lang === "km" ? "រក្សាទុកកន្លែងនេះ" : "Save this place";
 ---
 <button
-  class={"card-favorite-btn" + (size === "large" ? " destination-hero-favorite" : "") + (className ? " " + className : "")}
+  class:list={["card-favorite-btn", { "favorite-large": size === "large" }, className]}
   type="button"
   data-favorite={slug}
-  aria-label={label}
+  aria-label={name ? (lang === "km" ? "រក្សាទុក " : "Save ") + name : label}
   aria-pressed="false"
 >
   <i class="fa-regular fa-heart" aria-hidden="true"></i>

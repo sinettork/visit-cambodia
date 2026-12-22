@@ -6,18 +6,52 @@ const routes = [
   "/en/explore",
   "/km/explore",
   "/en/regions/siem-reap",
+  "/km/regions/siem-reap",
   "/en/destinations/angkor-wat",
+  "/km/destinations/angkor-wat",
   "/en/tools",
-  "/en/itineraries",
-  "/en/events",
-  "/en/map",
-  "/en/food",
-  "/en/discover",
-  "/en/laws",
+  "/km/tools",
+  "/en/plan",
+  "/km/plan",
+  "/plan?lang=en",
+  "/en/destinations/prasat-preah-vihear",
+  "/km/regions/oddar-meanchey",
+  ...["itineraries", "khmer-language-culture", "events", "map", "food", "discover", "laws", "laws/road-traffic"]
+    .flatMap(path => ["/en/" + path, "/km/" + path]),
   "/en/saved",
+  "/km/saved",
   "/explore?lang=en",
   "/destinations/angkor-wat?lang=en"
 ];
+
+function checkPublicUI(route, html) {
+  const problems = [];
+  if ((html.match(/<h1\b/g) ?? []).length !== 1) problems.push("expected one page heading");
+  const fields = html.match(/<input\b[^>]*type="search"[^>]*>/g) ?? [];
+  const expected = /\/(explore|tools|khmer-language-culture)$/.test(route) ? 3 : 2;
+  if (fields.length !== expected || fields.some(tag => !/aria-label="[^"]+"/.test(tag))) {
+    problems.push("missing search field or accessible name");
+  }
+  const cards = html.match(/<a\b[^>]*class="destination-tile"[^>]*>[\s\S]*?<\/a>/g) ?? [];
+  const saves = html.match(/<button\b[^>]*data-favorite="[^"]+"[^>]*>/g) ?? [];
+  const detail = route.includes("/destinations/");
+  // Each link takes its accessible name directly from the visible place title and metadata.
+  if (cards.some(card => !/<h3\b[^>]*>\s*[^\s<]/.test(card) || !/href="\/(en|km)\/destinations\/[^"]+"/.test(card)) ||
+      saves.length !== cards.length + Number(detail)) {
+    problems.push("place link or save control missing");
+  }
+  const languagePath = route.slice(0, 3) + "/khmer-language-culture";
+  if (!html.match(/<header\b[\s\S]*?<\/header>/)?.[0].includes('href="' + languagePath + '"')) {
+    problems.push("missing language and culture navigation");
+  }
+  if (route === languagePath && !html.includes('id="culture"')) problems.push("missing culture section");
+  if (/\/(tools|khmer-language-culture)$/.test(route) &&
+      !['id="phrasebook"', 'id="phrase-search"', 'id="phrase-display"', "អរគុណ"].every(value => html.includes(value))) {
+    problems.push("missing Khmer phrasebook controls or content");
+  }
+  if (problems.length) console.error(route, problems);
+  return !problems.length;
+}
 
 async function waitForServer() {
   for (let attempt = 0; attempt < 30; attempt += 1) {
@@ -36,7 +70,24 @@ let failed = false;
 for (const route of routes) {
   const response = await fetch(new URL(route, base), { redirect: "manual" });
   const location = response.headers.get("location") ?? "";
-  const ok = response.status >= 200 && response.status < 400;
+  let ok = response.status >= 200 && response.status < 400;
+  if (route === "/plan?lang=en") {
+    ok = response.status === 301 && new URL(location, base).pathname === "/en/plan";
+  }
+  const localized = /^\/(en|km)(?:\/|$)/.test(route);
+  const html = localized ? await response.text() : "";
+  if (localized) ok = response.status === 200 && checkPublicUI(route, html);
+  if (/^\/(en|km)\/(plan|tools)$/.test(route)) {
+    const required = ['lang="' + route.slice(1, 3) + '"', 'id="emergency"', 'tel:117"', 'tel:118"', 'tel:119"'];
+    if (route.endsWith("/plan")) {
+      required.push('id="checklist"', 'id="print-trip"', 'href="https://arrival.gov.kh/', 'href="https://www.evisa.gov.kh/');
+    } else {
+      required.push('id="bank-rate"', 'id="example-rate"', 'id="custom-rate"', 'id="reset-rate"', 'href="https://data.mef.gov.kh/datasets/');
+    }
+    const missing = required.filter(fragment => !html.includes(fragment));
+    if (missing.length) console.error(route, "missing visitor information", missing);
+    ok = ok && missing.length === 0;
+  }
   console.log(`${ok ? "PASS" : "FAIL"} ${response.status} ${route}${location ? ` → ${location}` : ""}`);
   if (!ok) failed = true;
 }

@@ -1,0 +1,92 @@
+---
+import { phrasebookCategories } from "../data/tools-data";
+import type { Lang } from "../lib/i18n";
+import Button from "./ui/Button.astro";
+import FilterBar from "./ui/FilterBar.astro";
+import SearchField from "./ui/SearchField.astro";
+
+interface Props {
+  lang: Lang;
+  title: string;
+}
+const { lang, title } = Astro.props;
+const km = lang === "km";
+---
+<section id="phrasebook" aria-labelledby="phrase-heading">
+  <div class="tool-heading">
+    <h2 id="phrase-heading" data-reveal>{title}</h2>
+    <SearchField id="phrase-search" label={km ? "ស្វែងរកឃ្លា" : "Search all phrases"} />
+  </div>
+  <FilterBar label={km ? "ប្រភេទឃ្លា" : "Phrase categories"}>
+    {phrasebookCategories.map((category, index) => (
+      <button type="button" data-category-tab={index} aria-pressed={index === 0}
+        title={km ? category.category_km : category.category_en}>
+        {category.label[lang]}
+      </button>
+    ))}
+  </FilterBar>
+  <p class="phrase-hint" id="phrase-hint" data-reveal="row">
+    {km ? "ចុចលើឃ្លាដើម្បីបង្ហាញអក្សរខ្មែរធំៗ។ ការសរសេរសំឡេងជាអក្សរឡាតាំងគ្រាន់តែជាការណែនាំប៉ុណ្ណោះ។"
+      : "Tap a phrase to show it in large Khmer script. Pronunciations are approximate."}
+  </p>
+  <div class="phrase-list" aria-describedby="phrase-hint" role="group" aria-labelledby="phrase-heading">
+    {phrasebookCategories.flatMap((category, index) => category.phrases.map(phrase => (
+      <button type="button" class="phrase-item" data-reveal="row" data-category={index} hidden={index !== 0} aria-haspopup="dialog">
+        <strong lang="km">{phrase.km}</strong>
+        <span lang="km-Latn">{phrase.phonetic}</span>
+        <span lang="en">{phrase.en}</span>
+        <span class="chevron" aria-hidden="true"></span>
+      </button>
+    )))}
+  </div>
+  <p id="phrase-empty" role="status" hidden>{km ? "រកមិនឃើញពាក្យដែលអ្នកស្វែងរកទេ។" : "No phrases matched your search."}</p>
+</section>
+<dialog id="phrase-display" aria-labelledby="large-khmer" aria-describedby="large-sound large-meaning">
+  <strong id="large-khmer" lang="km"></strong>
+  <p id="large-sound" lang="km-Latn"></p>
+  <p id="large-meaning" lang="en"></p>
+  <form method="dialog">
+    <Button type="submit" variant="quiet">{km ? "បិទ" : "Close"}</Button>
+  </form>
+</dialog>
+<script>
+  const root = document.querySelector<HTMLElement>("#phrasebook")!;
+  const tabs = root.querySelectorAll<HTMLButtonElement>("[data-category-tab]");
+  const search = root.querySelector<HTMLInputElement>("#phrase-search")!;
+  const empty = root.querySelector<HTMLElement>("#phrase-empty")!;
+  const display = document.querySelector<HTMLDialogElement>("#phrase-display")!;
+
+  // Treat common spellings of the greeting and spaces in romanized Khmer alike.
+  const normalize = (text: string) => text.normalize("NFC").toLowerCase()
+    .replaceAll("សួស្តី", "សួស្ដី").replaceAll("ជម្រាប", "ជំរាប")
+    .replace(/[\s\u200b’'-]+/g, "");
+  const items = [...root.querySelectorAll<HTMLButtonElement>(".phrase-item")].map(button => {
+    const values = [...button.querySelectorAll<HTMLElement>("[lang]")].map(el => el.textContent ?? "");
+    button.addEventListener("click", () => {
+      display.querySelector("#large-khmer")!.textContent = values[0];
+      display.querySelector("#large-sound")!.textContent = values[1];
+      display.querySelector("#large-meaning")!.textContent = values[2];
+      display.showModal();
+    });
+    return { button, words: values.map(normalize) };
+  });
+
+  let active = "0";
+  const render = () => {
+    const query = normalize(search.value);
+    let visible = 0;
+    tabs.forEach(tab => tab.setAttribute("aria-pressed", String(!query && tab.dataset.categoryTab === active)));
+    items.forEach(({ button, words }) => {
+      button.hidden = query ? !words.some(word => word.includes(query)) : button.dataset.category !== active;
+      if (!button.hidden) visible++;
+    });
+    empty.hidden = visible > 0;
+  };
+  tabs.forEach(tab => tab.addEventListener("click", () => {
+    active = tab.dataset.categoryTab!;
+    search.value = "";
+    render();
+  }));
+  search.addEventListener("input", render);
+  render();
+</script>

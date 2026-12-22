@@ -1,0 +1,13 @@
+---
+interface Props {
+  title: string;
+  as?: "h2" | "h3";
+  id?: string;
+  hidden?: boolean;
+}
+const { title, as: Heading = "h2", id, hidden } = Astro.props;
+---
+<div class="empty-state" id={id} hidden={hidden} data-reveal="intro">
+  <Heading>{title}</Heading>
+  <slot />
+</div>

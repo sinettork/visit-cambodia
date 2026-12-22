@@ -1,0 +1,198 @@
+---
+// Use the smaller local photograph when the rendered panel is narrow.
+const photos = {
+  "angkor-wat": ["angkor-wat-tile", 700, 1440],
+  "angkor-dawn": ["angkor-dawn-small", 1080, 2560],
+  "bayon-temple": ["bayon-temple-tile", 700, 1280],
+  "royal-palace": ["royal-palace-tile", 700, 1600],
+  "national-museum-cambodia": ["national-museum-cambodia-tile", 700, 1100],
+  "kep-crab-market": ["kep-crab-market-tile", 700, 1280],
+  "phnom-penh-river": ["phnom-penh-river-small", 1080, 2160],
+  "koh-rong": ["koh-rong-small", 1080, 1600],
+  kampot: ["kampot-small", 1080, 1800],
+} as const;
+
+interface Props {
+  title: string;
+  photo: keyof typeof photos | "island" | "festival" | "siem-reap" | "phnom-penh" | "mondulkiri" | "kep-pepper";
+  layout?: "landscape" | "center" | "right" | "light" | "split" | "compact";
+  position?: string;
+  subtitle?: string;
+}
+const { title, photo, layout = "landscape", position, subtitle } = Astro.props;
+const src = photo === "kep-pepper" ? "/images/food/kep-crab-market.jpg" : `/images/travel/${photo}.webp`;
+const sizes = layout === "split" ? "(max-width: 680px) 100vw, 52vw" : layout === "compact" ? "58vw" : "100vw";
+const pair = Object.hasOwn(photos, photo) ? photos[photo as keyof typeof photos] : null;
+---
+<header class="directory-title">
+  <div class:list={["guide-banner", "banner-" + layout]} data-photo={photo} style={{ "--crop": position }}>
+    <div class="banner-photo">
+      <img src={src} alt="" fetchpriority="high"
+        srcset={pair && `/images/travel/${pair[0]}.webp ${pair[1]}w, ${src} ${pair[2]}w`}
+        sizes={pair && sizes} />
+    </div>
+    <div class="page-width">
+      <div class="banner-copy">
+        <h1>{title}</h1>
+        {subtitle && <p>{subtitle}</p>}
+        <slot name="action" />
+      </div>
+    </div>
+  </div>
+  {Astro.slots.has("default") && <div class="page-width"><slot /></div>}
+</header>
+
+<style>
+  .directory-title { margin-bottom: clamp(28px, 4vw, 64px); }
+  :global(:is(.site-results, .site-saved, .site-map)) .directory-title {
+    margin-bottom: clamp(18px, 2.1vw, 32px);
+  }
+  .guide-banner {
+    --height: clamp(232px, 22vw, 400px);
+    --shadow: 6 17 31;
+    --sky: #f5f6f7;
+    --shade: linear-gradient(90deg, rgb(var(--shadow) / .7), rgb(var(--shadow) / .52) 36%, transparent 76%);
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-items: center;
+    min-height: var(--height);
+    background: #25333a;
+    color: white;
+  }
+  .banner-photo, .banner-photo::after { position: absolute; inset: 0; }
+  .banner-photo { z-index: -1; overflow: hidden; }
+  .banner-photo::after { content: ""; background: var(--shade); }
+  .banner-photo img { width: 100%; height: 100%; object-position: var(--crop, center); }
+
+  /* Carry the light and shadow colors of each scene into the title area. */
+  [data-photo="royal-palace"] { --sky: #e1eef0; }
+  [data-photo="national-museum-cambodia"] { --sky: #eaf2f7; --shadow: 53 27 22; --crop: 50% 13%; }
+  [data-photo="phnom-penh"] { --sky: #e5ebf2; }
+  [data-photo="phnom-penh-river"] { --sky: #e0ebf1; }
+  [data-photo="siem-reap"] { --sky: #f3eee8; }
+  [data-photo="angkor-wat"] { --shadow: 29 18 12; --crop: 50% 11%; }
+  [data-photo="angkor-dawn"] { --shadow: 23 25 22; }
+  [data-photo="bayon-temple"] { --shadow: 32 30 18; }
+  [data-photo="festival"] { --shadow: 28 12 6; }
+  [data-photo="mondulkiri"] { --shadow: 22 31 15; }
+  [data-photo="kampot"] { --shadow: 1 34 57; }
+  [data-photo="kep-pepper"] { --shadow: 27 24 22; }
+  [data-photo="island"] { --shadow: 0 34 63; }
+  [data-photo="koh-rong"] { --shadow: 8 28 55; }
+
+  /* On panoramic banners, keep tall subjects intact and extend the scene
+     into the space behind the title. Narrow frames use the whole photo area. */
+  :is(.banner-landscape, .banner-light, .banner-right) .banner-photo { container-type: size; }
+  .banner-right[data-photo="island"] {
+    background: linear-gradient(#0065d3 30%, #0174ca 58%, #51a0ca 81%, #457d96 91%, #476a80);
+  }
+  .banner-right[data-photo="koh-rong"] {
+    background: linear-gradient(#405ca0, #8fa3ca 55%, #7391bd 80%, #47b5c6);
+  }
+  .banner-landscape[data-photo="national-museum-cambodia"] {
+    background: linear-gradient(170deg, #4a565c, #97b7c7 59%, #c48770 83%);
+  }
+  .banner-landscape[data-photo="bayon-temple"] {
+    background: linear-gradient(170deg, #676d78 10%, #c9d0df 62%, #887c6e 83%);
+  }
+  .banner-landscape[data-photo="mondulkiri"] {
+    background: linear-gradient(170deg, #353e26, #536030);
+  }
+  @container (aspect-ratio > 1.9) {
+    .banner-right img {
+      width: auto;
+      aspect-ratio: 1.9;
+      mask-image: linear-gradient(270deg, transparent, #0002 8%, #000b 27%, black 50%);
+    }
+  }
+  @container (aspect-ratio > 2.7) {
+    :is([data-photo="national-museum-cambodia"], [data-photo="bayon-temple"]) .banner-photo img {
+      width: auto;
+      margin-left: auto;
+      aspect-ratio: 2.7;
+      mask-image: linear-gradient(90deg, transparent, #0002 8%, #000b 24%, black 38%);
+    }
+  }
+  @container (aspect-ratio > 5.4) {
+    .banner-landscape[data-photo="mondulkiri"] img {
+      width: auto;
+      margin-left: auto;
+      aspect-ratio: 5.4;
+      mask-image: linear-gradient(90deg, transparent, black 35%);
+    }
+  }
+
+  .banner-copy { width: 52%; padding-block: 36px; }
+  h1 { font-size: clamp(34px, 3.4vw, 60px); line-height: 1.16; text-wrap: balance; }
+  h1:lang(km) { font-size: clamp(30px, 3vw, 50px); line-height: 1.6; }
+  .guide-banner .banner-copy p {
+    color: inherit;
+    max-width: 38ch;
+    font-size: clamp(16px, 1.32vw, 21px);
+    line-height: 1.55;
+    margin-top: 14px;
+    text-wrap: pretty;
+  }
+  .banner-copy :global(.travel-link) { margin-top: 24px; min-height: 44px; }
+  :global(.site-results) .guide-banner { --height: clamp(170px, 16vw, 288px); }
+  :global(.site-saved) .guide-banner { --height: clamp(172px, 18vw, 310px); }
+  .banner-center {
+    --height: clamp(300px, 33vw, 640px);
+    --shade: linear-gradient(0deg, rgb(var(--shadow) / .8), rgb(var(--shadow) / .4) 35%, transparent 72%);
+    align-items: end;
+    text-align: center;
+  }
+  .banner-center .banner-copy { width: 100%; padding-bottom: clamp(36px, 4vw, 72px); }
+  .banner-right { --shade: linear-gradient(270deg, rgb(var(--shadow) / .7), rgb(var(--shadow) / .55) 36%, transparent 74%); }
+  .banner-right .banner-copy { margin-left: auto; width: fit-content; max-width: 50%; }
+  .banner-light, .banner-compact, .banner-split { --shade: none; color: #222; background: #f5f6f7; }
+  .banner-light, .banner-compact { background: var(--sky); }
+  .banner-light .banner-photo {
+    left: 19%;
+    mask-image: linear-gradient(90deg, transparent, #0002 20%, #0008 40%, #000e 56%, black 66%);
+  }
+  .banner-split { --height: clamp(260px, 24vw, 430px); }
+  .banner-split .banner-photo { left: 49%; }
+  .banner-split .banner-copy { width: 44%; }
+  :global(.site-food) .banner-split { background: #f7f4ef; }
+  .banner-compact { --height: clamp(120px, 10vw, 180px); }
+  .banner-compact .banner-photo {
+    left: 42%;
+    mask-image: linear-gradient(90deg, transparent, #0002 12%, #0009 32%, #000e 48%, black 60%);
+  }
+  .banner-compact h1 { font-size: clamp(28px, 2.6vw, 44px); }
+  @media (max-width: 680px) {
+    .guide-banner { --height: 192px; }
+    .banner-copy { width: 100%; padding-block: 28px; }
+    h1, h1:lang(km) { font-size: clamp(26px, 7.4vw, 34px); }
+    :global(.site-results) .guide-banner { --height: 138px; }
+    :global(.site-saved) .guide-banner { --height: 154px; }
+    .banner-center { --height: 220px; }
+    .banner-center .banner-copy { padding-bottom: 26px; }
+    .banner-landscape, .banner-right {
+      --shade: linear-gradient(0deg, rgb(var(--shadow) / .82), rgb(var(--shadow) / .5) 42%, transparent);
+      align-items: end;
+    }
+    .banner-right .banner-copy { width: 100%; max-width: none; }
+    .banner-light { --height: 156px; }
+    .banner-light .banner-photo {
+      left: 0;
+      mask-image: linear-gradient(90deg, #0001, #0003 46%, #0009 72%, black);
+    }
+    .banner-light .banner-copy { width: 72%; }
+    .banner-compact { --height: 106px; }
+    .banner-compact .banner-photo { left: 50%; }
+    .banner-compact .banner-copy { width: 61%; padding-block: 15px; }
+    .banner-compact h1 { font-size: clamp(22px, 5.7vw, 28px); }
+    .banner-split { --height: auto; }
+    .banner-split .banner-photo { position: relative; left: 0; height: clamp(144px, 40vw, 208px); }
+    .banner-split .banner-copy { width: 100%; padding-block: 22px; }
+    .banner-copy :global(.travel-link) { margin-top: 6px; }
+    .guide-banner .banner-copy p { margin-top: 8px; }
+  }
+  @media print {
+    .guide-banner { min-height: auto; color: black; background: none; }
+    .banner-photo { display: none; }
+  }
+</style>

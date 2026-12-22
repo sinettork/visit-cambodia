@@ -1,0 +1,19 @@
+---
+import type { Lang } from "../lib/catalog";
+import type { DestinationPhoto } from "../lib/destinationPhotos";
+
+interface Props {
+  photo: DestinationPhoto;
+  lang: Lang;
+}
+const { photo, lang } = Astro.props;
+const { attribution } = photo;
+---
+{attribution ? (
+  <>
+    <a href={attribution.source} title={attribution.title} target="_blank" rel="noreferrer">{attribution.author}</a>
+    {" · "}
+    <a href={attribution.licenseUrl} target="_blank" rel="license noreferrer">{attribution.license}</a>
+    {attribution.license !== "Unsplash" && (lang === "km" ? " · ប្តូរទំហំ និងទ្រង់ទ្រាយ" : " · Resized for web")}
+  </>
+) : photo.credit}

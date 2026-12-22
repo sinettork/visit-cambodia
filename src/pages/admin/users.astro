@@ -4,29 +4,45 @@ import { getAdminContext, isAdminRole } from "../../lib/admin";
 const context = await getAdminContext(Astro.request, Astro.cookies);
 if (!context.user || !context.admin) return Astro.redirect("/admin/login");
 if (!isAdminRole(context.admin.role)) return Astro.redirect("/admin");
-const { data: users } = await context.supabase.from("admin_users").select("user_id,display_name,role,is_active,created_at,updated_at").order("created_at");
+const { data: users, error: usersError } = await context.supabase.from("admin_users").select("user_id,display_name,role,is_active,created_at,updated_at").order("created_at");
+const error = Astro.url.searchParams.get("error");
+const saved = Astro.url.searchParams.get("saved") === "1";
+const errorText = error === "last-super-admin"
+  ? "At least one active super admin must remain."
+  : error === "self-update"
+    ? "You cannot change your own role or access here."
+    : error === "forbidden"
+      ? "Only a super admin can change administrator access."
+      : error
+        ? "Administrator access could not be updated. Try again."
+        : "";
 ---
 <AdminLayout email={context.user.email ?? ""} displayName={context.admin.display_name} role={context.admin.role}>
-  <section class="admin-page">
-    <header class="admin-page-heading"><h1>Administrators</h1><p>Role assignments are linked to Supabase Auth user IDs.</p></header>
-    <section class="admin-records-panel">
-      <div class="admin-table-wrap">
-        <table class="admin-data-table">
-          <thead><tr><th>User ID</th><th>Name</th><th>Role</th><th>Status</th><th>Created</th></tr></thead>
+  <section class="container-fluid">
+    <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4"><h1>Administrators</h1></header>
+    <section class="mb-4">
+      {saved && <p class="alert alert-success" role="status">Administrator access updated.</p>}
+      {errorText && <p class="alert alert-danger" role="alert">{errorText}</p>}
+      {usersError && <p class="alert alert-danger" role="alert">Administrator accounts could not be loaded. Refresh the page; if the problem continues, contact a super admin.</p>}
+      {!usersError && <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle mb-0 admin-mobile-table">
+          <caption class="visually-hidden">Administrator accounts</caption>
+          <thead class="table-light"><tr><th scope="col">User ID</th><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
           <tbody>
             {(users ?? []).map((user) => (
               <tr>
-                <td><code>{user.user_id}</code></td>
-                <td>{user.display_name}</td>
-                <td>{user.role}</td>
-                <td>{user.is_active ? "Active" : "Disabled"}</td>
-                <td>{new Date(user.created_at).toLocaleDateString()}</td>
+                <td data-label="User ID"><code>{user.user_id}</code></td>
+                <td data-label="Name">{user.display_name}</td>
+                <td data-label="Role">{user.role}</td>
+                <td data-label="Status"><span class={"badge " + (user.is_active ? "text-bg-success" : "text-bg-secondary")}>{user.is_active ? "Active" : "Disabled"}</span></td>
+                <td data-label="Created">{new Date(user.created_at).toLocaleDateString()}</td>
+                <td class="text-end" data-label="Actions">{context.admin.role === "super_admin" ? <a class="btn btn-sm btn-outline-secondary" href={"/admin/users/" + user.user_id}><i class="fa-solid fa-user-gear me-1" aria-hidden="true"></i>Manage access</a> : <span class="text-body-secondary small">Read only</span>}</td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
-      {(!users || users.length === 0) && <p class="admin-empty-state">No admin users are linked yet. Create the first user in Supabase Auth, then add its UUID to public.admin_users.</p>}
+      </div>}
+      {!usersError && (!users || users.length === 0) && <p class="alert alert-light">No administrator accounts are linked yet. Ask a super admin to set up the first account.</p>}
     </section>
   </section>
 </AdminLayout>

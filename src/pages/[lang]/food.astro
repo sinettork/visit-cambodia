@@ -1,19 +1,53 @@
 ---
+import ActionLink from "../../components/ui/ActionLink.astro";
+import SectionTitle from "../../components/ui/SectionTitle.astro";
+import GuideHeader from "../../components/GuideHeader.astro";
+import LocalTopic from "../../components/LocalTopic.astro";
+import { regionalDishes } from "../../data/cambodia-guides";
 import SiteLayout from "../../layouts/SiteLayout.astro";
-import PlaceCard from "../../components/PlaceCard.astro";
+import DestinationGrid from "../../components/DestinationGrid.astro";
 import { getPlaces, type Lang } from "../../lib/catalog";
 export const prerender=true;
 export function getStaticPaths(){return [{params:{lang:"en"}},{params:{lang:"km"}}];}
 const lang=(Astro.params.lang==="en"?"en":"km") as Lang;
 const result=await getPlaces({category:"food",page:1,pageSize:48});
+const km = lang === "km";
+const title = km ? "ម្ហូបខ្មែរ" : "Cambodian Food";
+const dishes = [
+  ["fish-amok", km ? "អាម៉ុកត្រី" : "Fish amok",
+    km ? "ត្រីចំហុយជាមួយខ្ទិះដូង និងគ្រឿងខ្មែរ ដាក់ក្នុងកន្ទោងស្លឹកចេក។" : "Fish steamed with coconut milk and Khmer curry paste in a folded banana leaf."],
+  ["kampot-pepper-crab", km ? "ក្ដាមឆាម្រេចកំពត" : "Kampot pepper crab",
+    km ? "ក្ដាមសមុទ្រឆាជាមួយម្រេចខ្ចីកំពត ជាម្ហូបដ៏ពេញនិយមនៅកែប។" : "Along the coast in Kep, cooks stir-fry fresh crab with clusters of green Kampot pepper."],
+];
 ---
-<SiteLayout lang={lang} title={lang==="km"?"ម្ហូបខ្មែរ":"Cambodian Food"} variant="food">
-  <header class="page-header-block">
-    <h1>{lang==="km"?"រសជាតិ និងម្ហូបខ្មែរ":"Cambodian food & flavours"}</h1>
-    <p class="page-header-intro">{lang==="km"?"ស្វែងរកម្ហូបប្រចាំតំបន់ ភោជនីយដ្ឋាន និងទីផ្សារអាហារនៅទូទាំងប្រទេស។":"Explore Cambodian dishes, local flavours, markets and food-focused places across the country."}</p>
-  </header>
-  <section class="food-intro-panel">
-    <p>{lang==="km"?"ម្ហូបខ្មែរមានរសជាតិជ្រៅពីគ្រឿងទេស ស្លឹកឈើ និងគ្រឿងផ្សំតាមតំបន់។ កន្លែងខ្លះអាចផ្លាស់ប្តូរម៉ោងបើក ឬតម្លៃតាមរដូវ។":"Cambodian cooking draws deeply on herbs, spices and regional ingredients. Opening hours and prices can change by season."}</p>
+<SiteLayout lang={lang} title={title} variant="food">
+  <GuideHeader slot="banner" title={title} photo="kep-crab-market" layout="split" position="50% 18%">
+    <ActionLink slot="action" href="#where-to-eat">{km ? "កន្លែងញ៉ាំអាហារ" : "Where to eat"}</ActionLink>
+  </GuideHeader>
+  <div class="dish-pair">
+    {dishes.map(([photo, dish, copy]) => (
+      <figure data-reveal>
+        <div class="tile-photo">
+          <img src={"/images/food/" + photo + ".jpg"} alt="" decoding="async" />
+        </div>
+        <figcaption class="guide-copy">
+          <h2>{dish}</h2>
+          <p>{copy}</p>
+        </figcaption>
+      </figure>
+    ))}
+  </div>
+  <section class="guide-block" id="regional-food">
+    <SectionTitle data-reveal>{km ? "មុខម្ហូបតាមតំបន់" : "Regional specialities"}</SectionTitle>
+    <div class="guide-topics guide-topics-compact" data-reveal>
+      {regionalDishes.map(dish => <LocalTopic note={dish} lang={lang} region={dish.region[lang]} />)}
+    </div>
   </section>
-  <div class="review-grid">{result.items.map((place)=><PlaceCard place={place} lang={lang}/>)}</div>
+  <section class="guide-block" id="where-to-eat">
+    <SectionTitle data-reveal>{km ? "កន្លែងញ៉ាំអាហារ" : "Where to eat"}</SectionTitle>
+    <DestinationGrid places={result.items} lang={lang} />
+    <div class="guide-more" data-reveal>
+      <ActionLink href={"/" + lang + "/explore?type=restaurant"}>{km ? "មើលភោជនីយដ្ឋានទាំងអស់" : "All restaurants"}</ActionLink>
+    </div>
+  </section>
 </SiteLayout>

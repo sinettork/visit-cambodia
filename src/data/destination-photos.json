@@ -1,0 +1,376 @@
+{
+  "angkor-wat": {
+    "title": "Angkor Wat",
+    "author": "Vicky T",
+    "source": "https://unsplash.com/photos/angkor-wat-cambodia-EY3tC81nFt0",
+    "license": "Unsplash",
+    "licenseUrl": "https://unsplash.com/license",
+    "alt": {
+      "en": "Angkor Wat reflected in a pond at sunrise",
+      "km": "ប្រាសាទអង្គរវត្តឆ្លុះក្នុងទឹកស្រះពេលថ្ងៃរះ"
+    }
+  },
+  "bayon-temple": {
+    "title": "Bayon Temple",
+    "author": "PhotographyCourse",
+    "source": "https://unsplash.com/photos/green-grass-field-near-brown-rock-formation-under-white-clouds-during-daytime-bRJJV2jAIAc",
+    "license": "Unsplash",
+    "licenseUrl": "https://unsplash.com/license",
+    "alt": {
+      "en": "Stone towers of the Bayon above the temple walls",
+      "km": "ប៉មថ្មនៃប្រាសាទបាយ័ននៅពីលើកំពែងប្រាសាទ"
+    }
+  },
+  "ta-prohm": {
+    "title": "Ta Prohm Temple",
+    "author": "Daniel Lienert",
+    "source": "https://unsplash.com/photos/concrete-temple-with-tree-root-on-top-LAI8am-RdVM",
+    "license": "Unsplash",
+    "licenseUrl": "https://unsplash.com/license",
+    "alt": {
+      "en": "Tree roots draped over the stone walls of Ta Prohm",
+      "km": "ឫសឈើគ្របលើជញ្ជាំងថ្មនៃប្រាសាទតាព្រហ្ម"
+    }
+  },
+  "raffles-grand-hotel-angkor": {
+    "title": "Grand Hotel d'Angkor.jpg",
+    "author": "Christophe95",
+    "source": "https://commons.wikimedia.org/wiki/File:Grand_Hotel_d%27Angkor.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": {
+      "en": "Raffles Grand Hotel d’Angkor seen across the gardens",
+      "km": "សណ្ឋាគារ Raffles Grand Hotel d’Angkor មើលពីសួនច្បារ"
+    }
+  },
+  "royal-palace": {
+    "title": "Royal Palace & Silver Pagoda",
+    "author": "an thet",
+    "source": "https://unsplash.com/photos/golden-palace-with-ornate-roof-under-blue-sky-fW7XJlcFXH0",
+    "license": "Unsplash",
+    "licenseUrl": "https://unsplash.com/license",
+    "alt": {
+      "en": "The golden spires of the Royal Palace in Phnom Penh",
+      "km": "ដំបូលពណ៌មាសនៃព្រះបរមរាជវាំងនៅរាជធានីភ្នំពេញ"
+    }
+  },
+  "national-museum-cambodia": {
+    "title": "National Museum of Cambodia",
+    "author": "Chanratanak Nay",
+    "source": "https://unsplash.com/photos/a-building-that-has-a-lot-of-plants-in-front-of-it-GRK6KO4exaI",
+    "license": "Unsplash",
+    "licenseUrl": "https://unsplash.com/license",
+    "alt": {
+      "en": "Red tiled roofs and garden at the National Museum of Cambodia",
+      "km": "ដំបូលក្បឿងក្រហម និងសួនច្បារនៅសារមន្ទីរជាតិកម្ពុជា"
+    }
+  },
+  "rosewood-phnom-penh": {
+    "title": "rosewood phnom penh cambodia",
+    "author": "lazy fri13th",
+    "source": "https://www.flickr.com/photos/fri13th/54785778813/",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "alt": {
+      "en": "A table overlooking the city at Rosewood Phnom Penh",
+      "km": "តុក្បែរបង្អួចមើលឃើញទីក្រុងនៅ Rosewood Phnom Penh"
+    }
+  },
+  "malis-restaurant-phnom-penh": {
+    "title": "Phnom Penh, Malis Restaurant, Cambodge",
+    "author": "Pierre André LECLERCQ",
+    "source": "https://www.flickr.com/photos/paleclercq/49334435121/",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "alt": {
+      "en": "Dining room at Malis Restaurant in Phnom Penh",
+      "km": "បន្ទប់ទទួលទានអាហារនៅភោជនីយដ្ឋានម្លិះ ភ្នំពេញ"
+    }
+  },
+  "bokor-national-park": {
+    "title": "Bokor National Park",
+    "author": "SAM sokkolinmony",
+    "source": "https://unsplash.com/photos/a-large-building-sitting-on-top-of-a-lush-green-hillside-GVUe3QtQx_s",
+    "license": "Unsplash",
+    "licenseUrl": "https://unsplash.com/license",
+    "alt": {
+      "en": "Hilltop buildings framed by trees on Bokor Mountain",
+      "km": "អគារលើភ្នំបូកគោនៅចន្លោះដើមឈើ"
+    }
+  },
+  "la-plantation-pepper-farm": {
+    "title": "03-La Plantation Pepper Farm, Kampot Province-nX-4.jpg",
+    "author": "PsamatheM",
+    "source": "https://commons.wikimedia.org/wiki/File:03-La_Plantation_Pepper_Farm,_Kampot_Province-nX-4.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": {
+      "en": "Rows of climbing pepper vines at La Plantation in Kampot",
+      "km": "ជួរដើមម្រេចនៅកសិដ្ឋាន La Plantation ខេត្តកំពត"
+    }
+  },
+  "kep-crab-market": {
+    "title": "Kep Crab Market",
+    "author": "Johm Kann",
+    "source": "https://unsplash.com/photos/woman-sitting-beside-plastic-tray-of-vegetable-KPqlSvDnNrU",
+    "license": "Unsplash",
+    "licenseUrl": "https://unsplash.com/license",
+    "alt": {
+      "en": "A vendor selling shellfish at Kep Crab Market",
+      "km": "អ្នកលក់គ្រឿងសមុទ្រនៅផ្សារក្តាមខេត្តកែប"
+    }
+  },
+  "kep-national-park": {
+    "title": "Kep National Park 2.jpg",
+    "author": "Mx. Granger",
+    "source": "https://commons.wikimedia.org/wiki/File:Kep_National_Park_2.jpg",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "alt": {
+      "en": "View of the coast through the trees in Kep National Park",
+      "km": "ទេសភាពឆ្នេរសមុទ្រពីឧទ្យានជាតិកែប"
+    }
+  },
+  "koh-rong": {
+    "title": "Koh Rong Island",
+    "author": "allPhoto Bangkok",
+    "source": "https://unsplash.com/photos/a-beach-with-palm-trees-and-blue-water-K9hnAQxJ1V0",
+    "license": "Unsplash",
+    "licenseUrl": "https://unsplash.com/license",
+    "alt": {
+      "en": "Palm trees along the white sand beach on Koh Rong",
+      "km": "ដើមដូងតាមឆ្នេរខ្សាច់សនៅកោះរ៉ុង"
+    }
+  },
+  "koh-rong-sanloem-saracen-bay": {
+    "title": "Looking across Saracen Bay at Koh Rong Sanloem.jpg",
+    "author": "Hardlinerr",
+    "source": "https://commons.wikimedia.org/wiki/File:Looking_across_Saracen_Bay_at_Koh_Rong_Sanloem.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": {
+      "en": "The white sand and turquoise water of Saracen Bay",
+      "km": "ឆ្នេរខ្សាច់ស និងទឹកសមុទ្រពណ៌ខៀវនៅឈូងសមុទ្រសារ៉ាសេន"
+    }
+  },
+  "phnom-sampeau-bat-caves": {
+    "title": "02-Wrinkle-lipped Bats Phnom Sampeau nX-07323.jpg",
+    "author": "PsamatheM",
+    "source": "https://commons.wikimedia.org/wiki/File:02-Wrinkle-lipped_Bats_Phnom_Sampeau_nX-07323.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": {
+      "en": "Bats flying past the limestone cliff at Phnom Sampeau",
+      "km": "ហ្វូងប្រចៀវហើរកាត់ជញ្ជាំងភ្នំសំពៅ"
+    }
+  },
+  "bambootrain-battambang": {
+    "title": "Bamboo Train 3.JPG",
+    "author": "Isderion",
+    "source": "https://commons.wikimedia.org/wiki/File:Bamboo_Train_3.JPG",
+    "license": "CC BY-SA 3.0 de",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/",
+    "alt": {
+      "en": "A worker dismantling a bamboo train on the tracks in Battambang",
+      "km": "អ្នកបើកបរកំពុងដោះគ្រឿងនរីលើផ្លូវដែកនៅបាត់ដំបង"
+    }
+  },
+  "bou-sra-waterfall": {
+    "title": "Bou Sra Waterfall, Mondulkiri, Cambodia.jpg",
+    "author": "Dtfman",
+    "source": "https://commons.wikimedia.org/wiki/File:Bou_Sra_Waterfall,_Mondulkiri,_Cambodia.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": {
+      "en": "Water pouring over the rocky ledge at Bou Sra",
+      "km": "ទឹកហូរធ្លាក់ពីលើផ្ទាំងថ្មនៅទឹកជ្រោះប៊ូស្រា"
+    }
+  },
+  "elephant-valley-project-mondulkiri": {
+    "title": "Elephant conservation and indigenous experiences in Cambodia Project.jpg",
+    "author": "Peoumono",
+    "source": "https://commons.wikimedia.org/wiki/File:Elephant_conservation_and_indigenous_experiences_in_Cambodia_Project.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": {
+      "en": "A group standing beneath the Elephant Valley Project entrance sign in Mondulkiri",
+      "km": "មនុស្សមួយក្រុមឈរនៅក្រោមស្លាកច្រកចូលគម្រោងជ្រលងដំរី ខេត្តមណ្ឌលគិរី"
+    }
+  },
+  "yeak-laom-lake": {
+    "title": "Yak Loum.jpg",
+    "author": "Ethan Crowley, of Ethan Crowley Productions",
+    "source": "https://commons.wikimedia.org/wiki/File:Yak_Loum.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": {
+      "en": "Aerial view of the circular, forested shore of Yeak Laom Lake",
+      "km": "ទិដ្ឋភាពពីលើអាកាសនៃបឹងយក្សឡោមដែលព័ទ្ធជុំវិញដោយព្រៃឈើ"
+    }
+  },
+  "prasat-preah-vihear": {
+    "title": "Preah-vihear.jpg",
+    "author": "William Brehm",
+    "source": "https://commons.wikimedia.org/wiki/File:Preah-vihear.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "alt": {
+      "en": "Carved stone entrance at Preah Vihear Temple",
+      "km": "ច្រកចូលថ្មមានចម្លាក់នៅប្រាសាទព្រះវិហារ"
+    }
+  },
+  "koh-ker-pyramid": {
+    "title": "Koh Ker, Prasat Thom (6225843693).jpg",
+    "author": "Arian Zwegers",
+    "source": "https://commons.wikimedia.org/wiki/File:Koh_Ker,_Prasat_Thom_(6225843693).jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "alt": {
+      "en": "The stepped pyramid of Prasat Thom at Koh Ker",
+      "km": "ប្រាសាទធំរាងពីរ៉ាមីតនៅកោះកេរ"
+    }
+  },
+  "wat-nokor-bachey": {
+    "title": "02-Nokor Bachey Pagoda-nX-32.jpg",
+    "author": "PsamatheM",
+    "source": "https://commons.wikimedia.org/wiki/File:02-Nokor_Bachey_Pagoda-nX-32.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": {
+      "en": "Stone gateway at Wat Nokor Bachey",
+      "km": "ខ្លោងទ្វារថ្មនៅវត្តនគរបាជ័យ"
+    }
+  },
+  "oudong-mountain-heritage": {
+    "title": "Udong 0001.jpg",
+    "author": "Stefan Fussan",
+    "source": "https://commons.wikimedia.org/wiki/File:Udong_0001.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": {
+      "en": "Stupas on Oudong Mountain beyond a row of sugar palms",
+      "km": "ព្រះចេតិយលើភ្នំឧដុង្គនៅខាងក្រោយជួរដើមត្នោត"
+    }
+  },
+  "kampi-dolphins-kratie": {
+    "title": "Kratie site des dauphins de l'Irrawaddy (7).jpg",
+    "author": "Pierre André",
+    "source": "https://commons.wikimedia.org/wiki/File:Kratie_site_des_dauphins_de_l%27Irrawaddy_(7).jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": {
+      "en": "An Irrawaddy dolphin surfacing in the Mekong at Kampi",
+      "km": "ផ្សោតងើបពីទឹកទន្លេមេគង្គនៅអន្លង់កាំពី"
+    }
+  },
+  "banteay-chhmar": {
+    "title": "Banteay Chhmar Temple Entrance.JPG",
+    "author": "Andrew Marino (WT-shared Andrewjmarino)",
+    "source": "https://commons.wikimedia.org/wiki/File:Banteay_Chhmar_Temple_Entrance.JPG",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": {
+      "en": "Stone entrance and trees at Banteay Chhmar Temple",
+      "km": "ច្រកចូលថ្ម និងដើមឈើនៅប្រាសាទបន្ទាយឆ្មារ"
+    }
+  },
+  "kampong-chhnang-floating-villages": {
+    "title": "Kampong Chhnang Tonle Sap Phi1free.jpg",
+    "author": "Phi1free",
+    "source": "https://commons.wikimedia.org/wiki/File:Kampong_Chhnang_Tonle_Sap_Phi1free.jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "alt": {
+      "en": "Boats and floating homes on Tonle Sap near Kampong Chhnang",
+      "km": "ទូក និងផ្ទះបណ្តែតទឹកលើទន្លេសាបនៅកំពង់ឆ្នាំង"
+    }
+  },
+  "kirirom-national-park": {
+    "title": "Blue sky and lake.jpg",
+    "author": "Vatanak 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Blue_sky_and_lake.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": {
+      "en": "Lake and pine trees in Kirirom National Park",
+      "km": "បឹង និងដើមស្រល់នៅឧទ្យានជាតិគិរីរម្យ"
+    }
+  },
+  "sambor-prei-kuk": {
+    "title": "Sambor Prei Kuk-nX-34.jpg",
+    "author": "PsamatheM",
+    "source": "https://commons.wikimedia.org/wiki/File:Sambor_Prei_Kuk-nX-34.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": {
+      "en": "Tree roots curling around a brick shrine at Sambor Prei Kuk",
+      "km": "ឫសឈើព័ទ្ធជុំវិញប្រាសាទឥដ្ឋនៅសំបូរព្រៃគុក"
+    }
+  },
+  "ba-phnom-resort": {
+    "title": "Ba Phnom",
+    "author": "Un Yarat / U.S. Embassy Phnom Penh",
+    "source": "https://www.flickr.com/photos/usembassyphnompenh/29499162846/",
+    "license": "Public Domain Mark 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "alt": {
+      "en": "Visitors climbing the shaded steps with red railings at Ba Phnom in Prey Veng",
+      "km": "ភ្ញៀវដើរឡើងកាំជណ្តើរមានបង្កាន់ដៃពណ៌ក្រហមក្រោមម្លប់ឈើនៅបាភ្នំ ខេត្តព្រៃវែង"
+    }
+  },
+  "kampong-luang-floating-village": {
+    "title": "Kompong Luong",
+    "author": "Phil Whitehouse",
+    "source": "https://www.flickr.com/photos/philliecasablanca/2050166102/",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "alt": {
+      "en": "Floating houses at Kampong Luong village",
+      "km": "ផ្ទះបណ្តែតទឹកនៅភូមិកំពង់ហ្លួង"
+    }
+  },
+  "stung-treng-ramsar-site": {
+    "title": "Dead kok lam seng Ramsar Stung Treng, Cambodia (55047968319).jpg",
+    "author": "Ian G. Baird / Water Alternatives Photos",
+    "source": "https://commons.wikimedia.org/wiki/File:Dead_kok_lam_seng_Ramsar_Stung_Treng,_Cambodia_(55047968319).jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": {
+      "en": "Trees along the water at the Stung Treng Ramsar wetlands",
+      "km": "ដើមឈើតាមមាត់ទឹកនៅតំបន់រ៉ាមសារស្ទឹងត្រែង"
+    }
+  },
+  "phnom-da": {
+    "title": "Phnom-da-04.jpg",
+    "author": "ថេប",
+    "source": "https://commons.wikimedia.org/wiki/File:Phnom-da-04.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "alt": {
+      "en": "Brick sanctuary among the trees at Phnom Da",
+      "km": "ប្រាសាទឥដ្ឋនៅចន្លោះដើមឈើលើភ្នំដា"
+    }
+  },
+  "ta-moan-thom": {
+    "title": "Prasat Ta Muen Thom-3-HDC.jpg",
+    "author": "Ddalbiez",
+    "source": "https://commons.wikimedia.org/wiki/File:Prasat_Ta_Muen_Thom-3-HDC.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "alt": {
+      "en": "Stone galleries and towers of Prasat Ta Moan Thom",
+      "km": "ថែវ និងប៉មថ្មនៃប្រាសាទតាមាន់ធំ"
+    }
+  },
+  "wat-phnom-yat": {
+    "title": "Eight Doors Direction Temple (Phnom Yat).jpg",
+    "author": "Kiensvay",
+    "source": "https://commons.wikimedia.org/wiki/File:Eight_Doors_Direction_Temple_(Phnom_Yat).jpg",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "alt": {
+      "en": "Golden spire of the Eight Doors Direction Temple on Phnom Yat",
+      "km": "កំពូលពណ៌មាសនៃវិហារទ្វារប្រាំបីនៅលើភ្នំយ៉ាត"
+    }
+  }
+}

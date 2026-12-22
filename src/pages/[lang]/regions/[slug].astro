@@ -1,8 +1,17 @@
 ---
+import Breadcrumb from "../../../components/ui/Breadcrumb.astro";
+import ActionLink from "../../../components/ui/ActionLink.astro";
+import SectionTitle from "../../../components/ui/SectionTitle.astro";
+import Topic from "../../../components/ui/Topic.astro";
+import LocalTopic from "../../../components/LocalTopic.astro";
+import { regionalDishes } from "../../../data/cambodia-guides";
 import SiteLayout from "../../../layouts/SiteLayout.astro";
-import PlaceCard from "../../../components/PlaceCard.astro";
+import BorderAdvice from "../../../components/BorderAdvice.astro";
+import DestinationGrid from "../../../components/DestinationGrid.astro";
+import PhotoCredit from "../../../components/PhotoCredit.astro";
+import { destinationPhoto } from "../../../lib/destinationPhotos";
 import { getPlaces, getProvinceGuide, type Lang, type Place } from "../../../lib/catalog";
-import { T } from "../../../lib/i18n";
+import { pick, T } from "../../../lib/i18n";
 
 export const prerender = true;
 
@@ -14,10 +23,11 @@ export async function getStaticPaths() {
 
 const lang = (Astro.params.lang === "en" ? "en" : "km") as Lang;
 const slug = Astro.params.slug ?? "";
+const dish = regionalDishes.find(item => item.provinces.includes(slug));
 const guide = await getProvinceGuide(slug);
 const t = T[lang];
 
-if (!guide) Astro.redirect("/" + lang + "/explore");
+if (!guide) return Astro.redirect("/" + lang + "/explore");
 
 const [attractions, stays, restaurants] = await Promise.all([
   getPlaces({ province: slug, type: "attraction", pageSize: 12 }),
@@ -25,9 +35,15 @@ const [attractions, stays, restaurants] = await Promise.all([
   getPlaces({ province: slug, type: "restaurant", pageSize: 12 }),
 ]);
 
-const name = guide ? (lang === "km" ? guide.name_km : guide.name_en) : "";
-const overview = guide ? (lang === "km" ? guide.overview_km : guide.overview_en) : "";
-const banner = guide?.banner_image_url || "/images/angkor-wat-header.jpg";
+const km = lang === "km";
+const name = pick(guide, "name", lang);
+const overview = pick(guide, "overview", lang);
+const story = pick(guide, "story", lang);
+const regionalPhotos: Record<string, string> = {
+  "siem-reap": "siem-reap", "phnom-penh": "phnom-penh", "preah-sihanouk": "island",
+  kampot: "kampot", mondulkiri: "mondulkiri",
+};
+const banner = guide?.banner_image_url || (regionalPhotos[slug] && "/images/travel/" + regionalPhotos[slug] + ".webp");
 const sourceJson = guide?.source_urls;
 const sourceUrls: string[] = Array.isArray(sourceJson)
   ? sourceJson.reduce<string[]>((urls, value) => {
@@ -37,20 +53,19 @@ const sourceUrls: string[] = Array.isArray(sourceJson)
   : [];
 
 const groups: Array<{ id: string; title: string; intro: string; places: Place[] }> = [
-  { id: "region-attraction", title: t.thingsToDo, intro: lang === "km" ? guide?.attractions_km ?? "" : guide?.attractions_en ?? "", places: attractions.items },
-  { id: "region-accommodation", title: t.whereToStay, intro: lang === "km" ? guide?.stay_guide_km ?? "" : guide?.stay_guide_en ?? "", places: stays.items },
-  { id: "region-restaurant", title: t.whereToEat, intro: lang === "km" ? guide?.food_guide_km ?? "" : guide?.food_guide_en ?? "", places: restaurants.items },
+  { id: "region-attraction", title: t.thingsToDo, intro: pick(guide, "attractions", lang), places: attractions.items },
+  { id: "region-accommodation", title: t.whereToStay, intro: pick(guide, "stay_guide", lang), places: stays.items },
+  { id: "region-restaurant", title: t.whereToEat, intro: pick(guide, "food_guide", lang), places: restaurants.items },
 ];
 const gallery = [
-  { image: banner, alt: name, label: name },
+  { photo: { src: banner, credit: guide.banner_image_credit }, alt: pick(guide, "banner_image_alt", lang) || name, label: name },
   ...[...attractions.items, ...stays.items, ...restaurants.items]
-    .filter((place) => place.image_url)
-    .map((place) => ({
-      image: place.image_url as string,
-      alt: lang === "km" ? place.name_km : place.name_en,
-      label: lang === "km" ? place.name_km : place.name_en,
-    })),
-].filter((slide, index, items) => items.findIndex((item) => item.image === slide.image) === index).slice(0, 4);
+    .flatMap(place => {
+      const photo = destinationPhoto(place);
+      const label = pick(place, "name", lang);
+      return photo ? [{ photo, alt: photo.attribution?.alt[lang] || pick(place, "image_alt", lang) || label, label }] : [];
+    }),
+].filter((slide, index, items) => slide.photo.src && items.findIndex(item => item.photo.src === slide.photo.src) === index).slice(0, 4);
 
 const sourceLabel = (url: string) => {
   const host = new URL(url).hostname.replace(/^www\./, "");
@@ -59,118 +74,115 @@ const sourceLabel = (url: string) => {
   if (host === "en.wikipedia.org") return "Wikipedia";
   return host;
 };
+const topics = [
+  ["province-history", t.historyAndHeritage, pick(guide, "history", lang)],
+  ["province-culture", t.cultureLocalLife, pick(guide, "culture", lang)],
+].filter(([, , text]) => text);
+const travel = pick(guide, "travel", lang);
+const tips = groups.filter(group => group.intro && guide.province_id);
+const hasPlaces = groups.some(group => group.places.length);
+const directory = "/" + lang + "/explore?province=" + slug;
 ---
-<SiteLayout lang={lang} title={name + " Travel Guide"} description={overview} active={slug} variant="region">
-  {guide && (
-    <>
-      <nav class="detail-breadcrumb" aria-label={lang === "km" ? "ទីតាំងបច្ចុប្បន្ន" : "Breadcrumb"}>
-        <a href={"/" + lang + "/explore"}>{t.destinations}</a><span aria-hidden="true">›</span><span aria-current="page">{name}</span>
-      </nav>
-
-      <header class="province-hero has-photo" aria-labelledby="province-title">
-        <div class="province-gallery-slides" aria-label={name + " photo gallery"}>
+<SiteLayout lang={lang} title={km ? name : name + " Travel Guide"} description={overview} variant="region">
+  <Breadcrumb lang={lang} current={name} links={[
+    { href: `/${lang}/explore`, label: t.destinations },
+  ]} />
+  <section class:list={["place-intro", { "without-photo": !gallery.length }]} id="province-about">
+    {gallery.length > 0 && (
+      <figure>
+        <div class="province-gallery-slides">
           {gallery.map((slide, index) => (
             <img
-              class={"province-gallery-slide" + (index === 0 ? " is-active" : "")}
-              src={slide.image}
+              class:list={["province-gallery-slide", { "is-active": index === 0 }]}
+              src={slide.photo.src}
               alt={slide.alt}
               loading={index === 0 ? "eager" : "lazy"}
               aria-hidden={index !== 0}
             />
           ))}
-        </div>
-        <div class="province-hero-shade" aria-hidden="true"></div>
-        <div class="province-hero-copy">
-          <span class="province-gallery-label" data-gallery-label>{gallery[0]?.label}</span>
-          <h1 id="province-title">{name}</h1>
-          <p>{overview}</p>
-        </div>
-        {gallery.length > 1 && (
-          <div class="province-gallery-dots" aria-label={lang === "km" ? "ជ្រើសរូបភាព" : "Choose photo"}>
-            {gallery.map((_, index) => (
-              <button type="button" class={index === 0 ? "is-active" : ""} data-gallery-dot={index} aria-label={(lang === "km" ? "រូបភាព " : "Photo ") + (index + 1)} aria-current={index === 0 ? "true" : undefined}></button>
-            ))}
-          </div>
-        )}
-      </header>
-
-      <script define:vars={{ gallery }}>
-        const slides = [...document.querySelectorAll<HTMLImageElement>(".province-gallery-slide")];
-        const dots = [...document.querySelectorAll<HTMLButtonElement>("[data-gallery-dot]")];
-        const label = document.querySelector<HTMLElement>("[data-gallery-label]");
-        let index = 0;
-        const renderGallery = (nextIndex) => {
-          index = nextIndex;
-          slides.forEach((slide, slideIndex) => {
-            slide.classList.toggle("is-active", slideIndex === index);
-            slide.setAttribute("aria-hidden", String(slideIndex !== index));
-          });
-          dots.forEach((dot, dotIndex) => {
-            dot.classList.toggle("is-active", dotIndex === index);
-            dot.toggleAttribute("aria-current", dotIndex === index);
-          });
-          if (label) label.textContent = gallery[index]?.label ?? "";
-        };
-        dots.forEach((dot) => dot.addEventListener("click", () => renderGallery(Number(dot.dataset.galleryDot || 0))));
-        if (slides.length > 1) window.setInterval(() => renderGallery((index + 1) % slides.length), 5200);
-      </script>
-
-      <nav class="region-jump-nav" aria-label={lang === "km" ? "មើលផ្នែក" : "Jump to section"}>
-        <a href="#province-about"><i class="fa-solid fa-book-open" aria-hidden="true"></i><span>{t.aboutProvince}</span></a>
-        <a href="#province-history"><i class="fa-solid fa-landmark" aria-hidden="true"></i><span>{t.historyAndHeritage}</span></a>
-        <a href="#province-plan"><i class="fa-solid fa-route" aria-hidden="true"></i><span>{t.planYourVisit}</span></a>
-      </nav>
-
-      <section id="province-about" class="region-story-section">
-        <div class="section-head"><h2>{t.aboutProvince}</h2></div>
-        <p>{overview}</p>
-      </section>
-
-      {guide.history_en || guide.history_km ? (
-        <section id="province-history" class="region-story-section">
-          <div class="section-head"><h2>{t.historyAndHeritage}</h2></div>
-          <p>{lang === "km" ? guide.history_km : guide.history_en}</p>
-        </section>
-      ) : null}
-
-      {guide.culture_en || guide.culture_km ? (
-        <section class="region-story-section">
-          <div class="section-head"><h2>{t.cultureLocalLife}</h2></div>
-          <p>{lang === "km" ? guide.culture_km : guide.culture_en}</p>
-        </section>
-      ) : null}
-
-      {guide.travel_en || guide.travel_km ? (
-        <section id="province-plan" class="region-story-section">
-          <div class="section-head"><h2>{t.planYourVisit}</h2></div>
-          <p>{lang === "km" ? guide.travel_km : guide.travel_en}</p>
-        </section>
-      ) : null}
-
-      {groups.map((group) => (
-        <section class="region-section" id={group.id}>
-          <div class="section-head">
-            <div><h2>{group.title}</h2><p>{group.intro}</p></div>
-            {group.places.length > 0 && <a href={"/" + lang + "/explore?province=" + slug + "&type=" + group.id.replace("region-","")}>{t.all} ›</a>}
-          </div>
-          {group.places.length > 0 ? <div class="review-grid">{group.places.slice(0, 6).map((place) => <PlaceCard place={place} lang={lang} />)}</div> : <p class="region-empty">{lang === "km" ? "មិនទាន់មានបញ្ជីកន្លែងដែលបានផ្ទៀងផ្ទាត់។" : "No verified listings are available yet."}</p>}
-        </section>
-      ))}
-
-      {sourceUrls.length > 0 ? (
-        <section class="guide-sources" aria-labelledby="guide-sources-title">
-          <div class="section-head no-action">
-            <h2 id="guide-sources-title">{lang === "km" ? "ប្រភពព័ត៌មាន" : "Sources"}</h2>
-          </div>
-          <ul>
-            {sourceUrls.map((url) => (
-                <li>
-                  <a href={url} target="_blank" rel="noopener noreferrer">{sourceLabel(url)}</a>
-                </li>
+          {gallery.length > 1 && (
+            <div class="province-gallery-dots" role="group" aria-label={km ? "ជ្រើសរូបភាព" : "Choose photo"}>
+              {gallery.map((slide, index) => (
+                <button type="button" class={index === 0 ? "is-active" : ""} data-gallery-dot={index}
+                  aria-label={slide.label} aria-current={index === 0 ? "true" : undefined}></button>
               ))}
-          </ul>
-        </section>
-      ) : null}
-    </>
+            </div>
+          )}
+        </div>
+        <figcaption aria-live="polite">
+          {gallery.map((slide, index) => (
+            <span data-gallery-caption hidden={index !== 0}>
+              {slide.label !== name && (slide.label + (slide.photo.credit ? " · " : ""))}
+              <PhotoCredit photo={slide.photo} lang={lang} />
+            </span>
+          ))}
+        </figcaption>
+      </figure>
+    )}
+    <div class="place-overview">
+      <header class="place-heading"><SectionTitle as="h1" align="start" id="province-title">{name}</SectionTitle></header>
+      <p>{story || overview}</p>
+      <BorderAdvice lang={lang} province={slug} />
+      <div class="guide-topics">
+        {topics.map(([id, heading, text]) => (
+          <Topic id={id} label={heading}><p>{text}</p></Topic>
+        ))}
+        {dish && <LocalTopic note={dish} lang={lang} />}
+        {(travel || tips.length > 0) && (
+          <Topic id="province-plan" label={t.planYourVisit}>
+            {travel && <p>{travel}</p>}
+            {tips.map(group => <><strong>{group.title}</strong><p>{group.intro}</p></>)}
+          </Topic>
+        )}
+      </div>
+      {hasPlaces && <ActionLink href={directory}>{km ? "មើលគោលដៅទាំងអស់" : "All destinations in " + name}</ActionLink>}
+    </div>
+  </section>
+
+  {groups.map(group => group.places.length > 0 && (
+    <section class="guide-block" id={group.id}>
+      <SectionTitle data-reveal>{group.title}</SectionTitle>
+      <DestinationGrid places={group.places.slice(0, 6)} lang={lang} />
+      {group.places.length > 6 && (
+        <div class="guide-more" data-reveal>
+          <ActionLink href={directory + "&type=" + group.id.replace("region-", "")}>{km ? "មើលទាំងអស់" : "View all"}</ActionLink>
+        </div>
+      )}
+    </section>
+  ))}
+  {!hasPlaces && (
+    <div class="guide-more" data-reveal>
+      <p>{km ? "មិនទាន់មានបញ្ជីកន្លែងដែលបានផ្ទៀងផ្ទាត់។" : "No verified listings are available yet."}</p>
+      <ActionLink href={"/" + lang + "/explore"}>{t.destinations}</ActionLink>
+    </div>
   )}
+  {sourceUrls.length > 0 && (
+    <div class="guide-topics guide-block" data-reveal>
+      <Topic label={km ? "ប្រភពព័ត៌មាន" : "Sources"}>
+        <ul>{sourceUrls.map(url => <li><a href={url} target="_blank" rel="noopener noreferrer">{sourceLabel(url)}</a></li>)}</ul>
+      </Topic>
+    </div>
+  )}
+  <script>
+    const slides = document.querySelectorAll<HTMLImageElement>(".province-gallery-slide");
+    const dots = document.querySelectorAll<HTMLButtonElement>("[data-gallery-dot]");
+    const captions = document.querySelectorAll<HTMLElement>("[data-gallery-caption]");
+    const renderGallery = (index: number) => {
+      slides.forEach((slide, i) => {
+        slide.classList.toggle("is-active", i === index);
+        slide.setAttribute("aria-hidden", String(i !== index));
+        captions[i].hidden = i !== index;
+        dots[i]?.classList.toggle("is-active", i === index);
+        dots[i]?.setAttribute("aria-current", String(i === index));
+      });
+    };
+    dots.forEach((dot, i) => dot.addEventListener("click", () => renderGallery(i)));
+    if (slides.length) renderGallery(0);
+    const openTopic = () => {
+      const topic = document.getElementById(location.hash.slice(1));
+      if (topic instanceof HTMLDetailsElement) topic.open = true;
+    };
+    openTopic();
+    window.addEventListener("hashchange", openTopic);
+  </script>
 </SiteLayout>

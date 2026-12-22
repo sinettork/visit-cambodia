@@ -6,7 +6,7 @@ const lang = requested === "en" ? "en" : requested === "km" ? "km" : "km";
 query.delete("lang");
 
 const legacyRoutes = new Set([
-  "explore","discover","events","food","itineraries","laws","map","saved","tools"
+  "explore","discover","events","food","itineraries","khmer-language-culture","laws","map","plan","saved","tools"
 ]);
 const isLegacyRoute =
   legacyRoutes.has(path) ||

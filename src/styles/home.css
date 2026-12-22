@@ -1,0 +1,228 @@
+.site-home {
+  --section-space: 100px;
+  --title-size: 1.9rem;
+  --title-leading: 1.5;
+  --title-gap: 6px;
+  --panel-gap: 20px;
+}
+
+/* A single full-width feature, with the title set in the sky. */
+.panorama {
+  position: relative;
+  isolation: isolate;
+  text-align: center;
+  background: #fafafa;
+  color: #191919;
+  height: clamp(440px, calc(52vw - var(--header)), 895px);
+  padding-top: 35px;
+}
+.panorama img {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-position: 50% 43%;
+}
+.panorama::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#fcfcfc, rgba(250,250,250,.96) 18%, rgba(251,248,245,.76) 33%, transparent 55%);
+}
+.panorama h1 { font-size: min(2.5vw, 48px); font-weight: 400; line-height: 1.25; }
+.panorama p { font-size: min(1.666vw, 32px); line-height: 1.25; margin: 8px 0 23px; }
+.panorama p:lang(km) { line-height: 1.65; }
+.panorama h1:lang(km) { font-weight: 700; }
+
+:is(.shortcuts, .showcase) .section-title::after { content: none; }
+
+/* Travel directory */
+.shortcuts { margin-block: clamp(40px, 4.5vw, 76px); }
+.shortcut-panel {
+  display: grid;
+  grid-template-columns: minmax(190px, 22%) 1fr;
+  gap: clamp(20px, 2vw, 36px);
+  padding: clamp(18px, 2vw - 2px, 36px);
+  background: #f5f5f5;
+  border-radius: var(--corner);
+}
+.shortcut-intro {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+}
+.shortcut-intro .section-title { --title-size: clamp(26px, 2.12vw, 36px); }
+.shortcut-intro .travel-link { min-height: 44px; padding-inline: 8px; }
+:is(.shortcut-grid, .showcase-grid, .festival-list) a:hover .chevron { translate: 4px; }
+.shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: min(1.4vw, var(--panel-gap));
+}
+.shortcut-grid a {
+  display: grid;
+  grid-template-columns: auto 1fr 14px;
+  align-items: center;
+  gap: clamp(10px, 1vw, 18px);
+  min-height: clamp(68px, 4.7vw, 84px);
+  padding: 12px clamp(12px, 1.3vw, 24px);
+  background: white;
+  border-radius: var(--corner);
+  color: #191919;
+  font-size: clamp(16px, 1.18vw, 18px);
+  font-weight: 700;
+  line-height: 1.6;
+  transition: color .2s, box-shadow .3s;
+}
+.shortcut-grid a:hover { box-shadow: 0 5px 16px #00000012; }
+.shortcut-grid a:is(:hover, :focus-visible) { color: var(--red); }
+.shortcut-grid svg { color: var(--red); stroke-width: 1.35; width: 24px; height: 24px; }
+.shortcut-grid .chevron {
+  color: var(--red); width: 10px; height: 10px;
+  transition: translate .2s;
+}
+
+/* The two tall cards sit together, with the river views stacked on the right. */
+.showcase { padding-bottom: 120px; }
+.showcase .section-title { margin-bottom: clamp(24px, 3vw, 48px); }
+.showcase-grid {
+  --photo-fade: linear-gradient(transparent, #0000000d 6%, #0003 13%, #0008 22%, #000d 31%, black 42%);
+  display: grid;
+  grid-template-columns: 588fr 452fr 520fr;
+  grid-template-rows: repeat(2, 260px);
+  gap: var(--panel-gap);
+}
+.showcase-grid a {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  color: #191919;
+  text-align: center;
+  padding: 20px 18px;
+  background: #f7f7f7;
+  border-radius: var(--corner);
+}
+.showcase-grid :is([data-feature="temple"], [data-feature="island"]) { grid-row: span 2; }
+.showcase-grid img {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: 65%;
+  transition: transform .5s;
+  mask-image: var(--photo-fade);
+}
+.showcase-grid a:hover img { transform: scale(1.04); }
+.showcase-grid [data-feature="temple"] img { height: 76%; }
+
+/* Fade the caption color into the sky tones sampled across each photo. */
+.showcase-grid [data-feature="temple"] {
+  background:
+    linear-gradient(#e4ecf3 14%, transparent 41%),
+    linear-gradient(90deg, #f1ede7 12%, #ece8e0 60%, #e6ded7);
+}
+.showcase-grid [data-feature="island"] { background: #bedcfa; }
+.showcase-grid [data-feature="city"] {
+  background:
+    linear-gradient(#dce6ec 15%, transparent 53%),
+    linear-gradient(90deg, #c3cac7, #bbc5cb 25%, #a6bccb 58%, #bec4c6 76%, #94a6ad);
+}
+.showcase-grid [data-feature="river"] {
+  background:
+    linear-gradient(#c3dded 15%, transparent 55%),
+    linear-gradient(90deg, #116a9d 8%, #3495c9 25%, #79c1eb 58%, #84c6ee 76%, #7cc2e9);
+}
+
+/* Carry the blues sampled across the top of the Koh Rong photo up behind the caption. */
+.showcase-grid [data-feature="island"]::before {
+  content: "";
+  position: absolute;
+  inset: 4% 0 auto;
+  height: 88%;
+  z-index: -1;
+  background: linear-gradient(90deg, #0177d4, #016bcf 19%, #0178d6 45%, #0064d3 86%);
+  mask-image: var(--photo-fade);
+}
+.showcase-grid [data-feature="island"] img {
+  height: 60%;
+  object-position: 8% 12%;
+  mask-image: linear-gradient(transparent, black 5%);
+}
+
+.showcase-grid h3 {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  font-size: 20px; line-height: 1.5;
+}
+.showcase-grid .chevron, .festival-list .chevron { color: var(--red); transition: translate .2s; }
+.showcase-grid p { line-height: 24px; margin-top: 6px; }
+
+/* Festival dates */
+.festival-section {
+  padding-bottom: var(--section-space);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(32px, 6vw, 100px);
+  align-items: center;
+}
+.festival-section > img { width: 100%; height: 100%; min-height: 0; max-height: 500px; border-radius: var(--corner); }
+.festival-list { list-style: none; padding: 0; margin: 16px 0 24px; }
+.festival-list a {
+  display: grid; align-items: center; gap: 3px 16px;
+  grid-template-columns: 1fr 18px; padding: 19px 0;
+  border-bottom: 1px solid var(--line);
+}
+.festival-list a > span:first-child { color: var(--muted); font-size: 14px; }
+.festival-list h3 { font-size: 20px; line-height: 1.5; }
+.festival-list .chevron { grid-area: 1 / 2 / 3 / 3; }
+
+@media (min-width: 1440px) {
+  .panorama { padding-top: 70px; }
+  .panorama p { margin-bottom: 24px; }
+  .site-home { --title-size: 36px; }
+  .showcase-grid { grid-template-rows: repeat(2, 330px); }
+  .showcase-grid a { padding-top: 30px; }
+  .showcase-grid h3, .festival-list h3 { font-size: 24px; }
+}
+@media (max-width: 1024px) {
+  .site-home { --section-space: 70px; --panel-gap: 16px; }
+  .panorama { height: clamp(440px, 65vw, 610px); padding-top: 48px; }
+  .panorama h1 { font-size: 32px; }
+  .panorama p { font-size: 22px; }
+  .shortcut-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shortcut-grid a { min-height: 64px; }
+  .site-home { --title-size: 26px; }
+  .showcase { padding-bottom: var(--section-space); }
+  .showcase-grid { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(2, 380px); }
+  .showcase-grid [data-feature] { grid-row: auto; }
+  .showcase-grid a img { height: 73%; }
+  .showcase-grid [data-feature="island"]::before { top: 13%; height: 54%; }
+  .showcase-grid [data-feature="island"] img { height: 65%; }
+}
+@media (max-width: 767px) {
+  .site-home { --panel-gap: 15px; }
+  .panorama { height: clamp(420px, 113vw, 590px); padding-top: 38px; }
+  .panorama h1 { font-size: clamp(23px, 6.66vw, 36px); line-height: 1.45; }
+  .panorama p { font-size: clamp(17px, 4.86vw, 24px); margin: 5px 0 14px; line-height: 1.45; }
+  .site-home { --title-size: 23px; }
+  .shortcuts { background: #f5f5f5; margin-top: 0; padding-block: 32px; }
+  .shortcut-panel, .festival-section { grid-template-columns: 1fr; }
+  .shortcut-panel { padding: 0; gap: 10px; }
+  .shortcut-intro { gap: 2px; }
+  .shortcut-intro .section-title { --title-size: 23px; }
+  .shortcut-intro .travel-link { font-size: 15px; }
+  .shortcut-grid { gap: 12px; }
+  .festival-section > img { aspect-ratio: 1.75; height: auto; object-position: center bottom; }
+  .festival-list h3 { font-size: 18px; }
+}
+@media (max-width: 575px) {
+  .shortcut-grid a { grid-template-columns: 1fr; justify-items: center; gap: 7px; padding: 14px 4px; font-size: 15px; }
+  .shortcut-grid .chevron { display: none; }
+  .showcase-grid { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: minmax(340px, auto); }
+  /* Keep both the treetops and shoreline in the wider single-column crop. */
+  .showcase-grid [data-feature="island"] { min-height: 80vw; }
+}

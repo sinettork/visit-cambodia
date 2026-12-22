@@ -1,4 +1,6 @@
 ---
+import ActionLink from "../../../components/ui/ActionLink.astro";
+import GuideHeader from "../../../components/GuideHeader.astro";
 import SiteLayout from "../../../layouts/SiteLayout.astro";
 import type { Lang } from "../../../lib/catalog";
 export const prerender=true;
@@ -14,11 +16,18 @@ const content=lang==="km"?{
  "tourism-law":["Law on Tourism","Tourism laws and related instruments form the regulatory framework for Cambodia's tourism sector.","For travelers, verify any specific requirement with the responsible authority or service provider."],
  "ministry-instruments":["Tourism regulations and legal instruments","The Ministry of Tourism maintains laws, Royal Decrees, Sub-Decrees, Prakas and guidance documents.","Check each document's title, date and scope before relying on it."]
 }[slug as "road-traffic"|"tourism-law"|"ministry-instruments"];
+const photos = {
+  "road-traffic": "siem-reap",
+  "tourism-law": "angkor-wat",
+  "ministry-instruments": "national-museum-cambodia",
+} as const;
 ---
-<SiteLayout lang={lang} title={content?.[0] ?? "Travel law"} variant="editorial">
-  {content && <>
-    <nav class="detail-breadcrumb"><a href={"/"+lang+"/laws"}>{lang==="km"?"ច្បាប់":"Travel laws"}</a><span aria-hidden="true">›</span><span>{content[0]}</span></nav>
-    <header class="browse-heading directory-heading law-guide-heading"><h1>{content[0]}</h1><p>{content[1]}</p></header>
-    <div class="law-guide-sections"><section class="law-guide-section"><h2>{lang==="km"?"វិសាលភាព":"Scope"}</h2><p>{content[2]}</p></section></div>
-  </>}
+<SiteLayout lang={lang} title={content[0]} variant="editorial">
+  <GuideHeader slot="banner" title={content[0]} photo={photos[slug as keyof typeof photos]} layout="split" />
+  <article class="guide-copy law-article" data-reveal="intro">
+    <p>{content[1]}</p>
+    <h2>{lang === "km" ? "វិសាលភាព" : "What to check"}</h2>
+    <p>{content[2]}</p>
+    <ActionLink href={"/" + lang + "/laws"}>{lang === "km" ? "ច្បាប់សម្រាប់អ្នកដំណើរ" : "All travel laws"}</ActionLink>
+  </article>
 </SiteLayout>

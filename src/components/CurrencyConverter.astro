@@ -1,0 +1,125 @@
+---
+import type { Lang } from "../lib/catalog";
+import Button from "./ui/Button.astro";
+import Topic from "./ui/Topic.astro";
+import RielBanknotes from "./RielBanknotes.astro";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const km = lang === "km";
+const exampleRate = 4100;
+---
+<section id="currency" class="converter">
+  <div class="tool-heading">
+    <h2>{km ? "ឧបករណ៍ប្តូរប្រាក់" : "Currency converter"}</h2>
+    <span>1 USD = <output id="rate-value">{exampleRate.toLocaleString("en-US")}</output> KHR</span>
+  </div>
+  <div class="converter-values">
+    <label>{km ? "ប្រាក់ដុល្លារ" : "US dollar"}
+      <span><input id="usd-input" type="text" inputmode="decimal" value="10" /> USD</span>
+    </label>
+    <span aria-hidden="true">⇄</span>
+    <label>{km ? "ប្រាក់រៀល" : "Cambodian riel"}
+      <span><input id="khr-input" type="text" inputmode="numeric" value={(10 * exampleRate).toLocaleString("en-US")} /> KHR</span>
+    </label>
+  </div>
+  <div class="converter-presets">
+    {[1, 5, 10, 20, 50, 100].map(amount => <Button variant="preset" data-usd-preset={amount}>&#36;{amount}</Button>)}
+  </div>
+  <p class="guide-note" aria-live="polite" aria-atomic="true">
+    <span id="example-rate">{km ? "អត្រាឧទាហរណ៍។" : "Example rate."}</span>
+    <span id="bank-rate" hidden>
+      <a href="https://data.mef.gov.kh/datasets/pd_66a0cd503e0bd300012638fb4">
+        {km ? "ធនាគារជាតិនៃកម្ពុជា" : "National Bank of Cambodia"} · DataEF
+      </a>{" · "}<time></time>
+    </span>
+    <span id="manual-rate" hidden>{km ? "អត្រាដែលអ្នកបានកំណត់។" : "Custom rate."}</span>
+    <br />
+    {km ? "សូមសួរអត្រាប្តូរប្រាក់មុនពេលបង់ប្រាក់។" : "Check the seller’s rate before paying."}
+  </p>
+  <div class="guide-topics">
+    <Topic label={km ? "កែប្រែអត្រាប្តូរប្រាក់" : "Change exchange rate"}>
+      <div class="rate-form">
+        <label>1 USD = <input id="custom-rate" type="text" inputmode="decimal" value={exampleRate} /> KHR</label>
+        <Button variant="quiet" id="reset-rate" data-bank-label={km ? "ប្រើអត្រាធនាគារ" : "Use bank rate"}>
+          {km ? "ប្រើអត្រាឧទាហរណ៍" : "Use example rate"}
+        </Button>
+      </div>
+    </Topic>
+    <RielBanknotes lang={lang} />
+  </div>
+</section>
+
+<script>
+  import { readAmount } from "../lib/currency";
+
+  const usd = document.querySelector<HTMLInputElement>("#usd-input")!;
+  const khr = document.querySelector<HTMLInputElement>("#khr-input")!;
+  const rateInput = document.querySelector<HTMLInputElement>("#custom-rate")!;
+  const rateValue = document.querySelector<HTMLOutputElement>("#rate-value")!;
+  const reset = document.querySelector<HTMLButtonElement>("#reset-rate")!;
+  const example = document.querySelector<HTMLElement>("#example-rate")!;
+  const bank = document.querySelector<HTMLElement>("#bank-rate")!;
+  const manual = document.querySelector<HTMLElement>("#manual-rate")!;
+  const presets = document.querySelectorAll<HTMLButtonElement>("[data-usd-preset]");
+  let bankRate: number | undefined;
+  let custom = false;
+  let fromUsd = true;
+
+  function convert() {
+    const rate = readAmount(rateInput.value);
+    const validRate = rate !== null && rate >= 1;
+    rateInput.setAttribute("aria-invalid", String(!validRate));
+    rateValue.value = validRate ? rate.toLocaleString("en-US", { maximumFractionDigits: 8 }) : "—";
+    const source = fromUsd ? usd : khr;
+    const target = fromUsd ? khr : usd;
+    const amount = readAmount(source.value, !fromUsd);
+    source.setAttribute("aria-invalid", String(amount === null && !!source.value.trim()));
+    target.removeAttribute("aria-invalid");
+    target.value = !validRate || amount === null ? "" : fromUsd
+      ? Math.round(amount * rate).toLocaleString("en-US")
+      : (amount / rate).toFixed(2);
+    const dollars = readAmount(usd.value);
+    presets.forEach(button => button.toggleAttribute("data-selected", dollars === Number(button.dataset.usdPreset)));
+  }
+
+  function setRate(useCustom: boolean) {
+    custom = useCustom;
+    if (!custom) rateInput.value = String(bankRate ?? rateInput.defaultValue);
+    manual.hidden = !custom;
+    bank.hidden = custom || !bankRate;
+    example.hidden = custom || !!bankRate;
+    convert();
+  }
+
+  usd.addEventListener("input", () => { fromUsd = true; convert(); });
+  khr.addEventListener("input", () => { fromUsd = false; convert(); });
+  presets.forEach(button => button.addEventListener("click", () => {
+    usd.value = button.dataset.usdPreset!;
+    fromUsd = true;
+    convert();
+  }));
+  rateInput.addEventListener("input", () => setRate(true));
+  reset.addEventListener("click", () => setRate(false));
+  convert();
+
+  async function loadRate() {
+    try {
+      const response = await fetch("/api/exchange-rate", { signal: AbortSignal.timeout(7000) });
+      if (!response.ok) return;
+      const { rate, date } = await response.json();
+      const time = bank.querySelector("time")!;
+      time.dateTime = date;
+      const khmer = document.documentElement.lang === "km";
+      time.textContent = new Intl.DateTimeFormat(khmer ? "km-KH-u-nu-khmr" : "en-GB", {
+        day: "numeric", month: khmer ? "numeric" : "short", year: "numeric", timeZone: "Asia/Phnom_Penh",
+      }).format(new Date(date));
+      bankRate = rate;
+      reset.textContent = reset.dataset.bankLabel!;
+      if (!custom) setRate(false);
+    } catch {
+      // The editable example stays available offline.
+    }
+  }
+  loadRate();
+</script>

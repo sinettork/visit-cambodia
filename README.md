@@ -9,14 +9,16 @@ Lightweight bilingual Cambodia tourism platform built with Astro 7 + Supabase + 
 - Supabase Auth for admin sessions
 - Supabase Storage for production media
 - Vercel adapter
-- Existing Visit Cambodia visual system, with Battambang for Khmer and Arimo/Oswald for English
+- The public site uses Huawei Sans for English. Khmer text across the site and admin uses the locally hosted [Google Sans](https://fonts.google.com/specimen/Google+Sans) Khmer subset (weights 400–700, [SIL Open Font License](public/fonts/google-sans-OFL.txt)). The public site keeps Noto Sans Khmer as a fallback.
+
+The local preview uses the regular and bold Huawei Sans web fonts from [Huawei’s English homepage](https://www.huawei.com/en/). Confirm web embedding and redistribution rights before publishing. See [travel photography credits](docs/travel-photos.md) for the local images.
 
 ## Development
 
 Use Node.js 24 (see .nvmrc).
 
-1. Copy .env.example to .env.
-2. Set the Supabase publishable key for project votiwwvilkrabcrcrkzy.
+1. If you don't already have a local `.env`, copy `.env.example` to `.env`.
+2. Set `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_PUBLISHABLE_KEY` from the same Supabase project. Restart the dev server after changing either value.
 3. Run npm ci (or npm install).
 4. Run npm run dev.
 
@@ -39,9 +41,9 @@ Admin uses /admin with Supabase Auth and role-based access through PostgreSQL RL
 
 ## Supabase
 
-Project: cambo-turism
-Ref: votiwwvilkrabcrcrkzy
-URL: https://votiwwvilkrabcrcrkzy.supabase.co
+The app reads the project URL and publishable key from the environment. When changing projects, verify the catalogue in the destination before switching hosted builds. Rebuild to refresh prerendered pages.
+
+For an empty Supabase project, apply the migrations in `supabase/migrations` in filename order, then load `supabase/seed.sql` once. The seed contains the bilingual public catalogue. It uses upserts and can overwrite editorial changes if rerun. Auth accounts, administrator assignments, audit history and Storage uploads require a separate backup.
 
 Core public tables:
 

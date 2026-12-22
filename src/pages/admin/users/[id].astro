@@ -1,0 +1,66 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import { getAdminContext } from "../../../lib/admin";
+
+const context = await getAdminContext(Astro.request, Astro.cookies);
+if (!context.user || !context.admin) return Astro.redirect("/admin/login");
+if (context.admin.role !== "super_admin") return Astro.redirect("/admin/users?error=forbidden");
+
+const userId = Astro.params.id ?? "";
+if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
+  return Astro.redirect("/admin/users");
+}
+
+const { data: adminUser } = await context.supabase
+  .from("admin_users")
+  .select("user_id,display_name,role,is_active,created_at")
+  .eq("user_id", userId)
+  .maybeSingle();
+if (!adminUser) return Astro.redirect("/admin/users");
+const isSelf = adminUser.user_id === context.user.id;
+---
+
+<AdminLayout email={context.user.email ?? ""} displayName={context.admin.display_name} role={context.admin.role}>
+  <section class="container-fluid">
+    <nav class="mb-3" aria-label="Breadcrumb">
+      <a class="link-secondary" href="/admin/users">Administrators</a>
+      <span class="text-body-secondary mx-2">/</span><span>{adminUser.display_name}</span>
+    </nav>
+
+    <header class="mb-4"><h1>Manage administrator access</h1></header>
+
+    <section class="admin-form-panel">
+      <dl class="row mb-4">
+        <dt class="col-sm-3">Name</dt><dd class="col-sm-9">{adminUser.display_name}</dd>
+        <dt class="col-sm-3">User ID</dt><dd class="col-sm-9"><code>{adminUser.user_id}</code></dd>
+        <dt class="col-sm-3">Created</dt><dd class="col-sm-9">{new Date(adminUser.created_at).toLocaleDateString()}</dd>
+      </dl>
+
+      {isSelf ? (
+        <p class="alert alert-info mb-4">Your own role and access cannot be changed here.</p>
+      ) : (
+        <form method="post" action={"/api/admin/users/" + adminUser.user_id} class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="adminRole">Role</label>
+            <select class="form-select" id="adminRole" name="role" required>
+              <option value="editor" selected={adminUser.role === "editor"}>Editor</option>
+              <option value="admin" selected={adminUser.role === "admin"}>Admin</option>
+              <option value="super_admin" selected={adminUser.role === "super_admin"}>Super admin</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="adminStatus">Access</label>
+            <select class="form-select" id="adminStatus" name="is_active" required>
+              <option value="true" selected={adminUser.is_active}>Active</option>
+              <option value="false" selected={!adminUser.is_active}>Disabled</option>
+            </select>
+          </div>
+          <div class="col-12 d-flex flex-wrap justify-content-end gap-2 border-top pt-3">
+            <a class="btn btn-outline-secondary" href="/admin/users">Cancel</a>
+            <button class="btn btn-primary" type="submit">Save access</button>
+          </div>
+        </form>
+      )}
+    </section>
+  </section>
+</AdminLayout>

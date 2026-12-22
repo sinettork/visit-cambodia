@@ -1,18 +1,22 @@
 ---
 import AdminLayout from "../../../layouts/AdminLayout.astro";
 import { getAdminContext, isAdminRole } from "../../../lib/admin";
+import AdminMediaUrlField from "../../../components/admin/AdminMediaUrlField.astro";
+import { getAdminMediaOptions } from "../../../lib/admin-media";
 
 const context = await getAdminContext(Astro.request, Astro.cookies);
 if (!context.user || !context.admin) return Astro.redirect("/admin/login");
 
 const id = Number(Astro.params.id);
-const [{ data: place }, { data: provinces }, { data: guide }] = await Promise.all([
+const [{ data: place }, { data: provinces, error: provincesError }, { data: guide, error: guideError }, mediaAssets] = await Promise.all([
   context.supabase.from("places").select("*").eq("id", id).maybeSingle(),
-  context.supabase.from("provinces").select("id,name_en,name_km").order("name_en"),
+  context.supabase.from("provinces").select("id,name_en,name_km,publication_status").order("name_en"),
   context.supabase.from("place_guides").select("*").eq("place_id", id).maybeSingle(),
+  getAdminMediaOptions(context.supabase),
 ]);
 
 if (!place) return Astro.redirect("/admin/places");
+const guideUnavailable = Boolean(guideError);
 
 const message = Astro.url.searchParams.get("saved");
 const created = Astro.url.searchParams.get("created") === "1";
@@ -28,114 +32,155 @@ const errorLabels: Record<string, string> = {
   "save-failed": "We could not save this place. Review the form and try again.",
 };
 const errorText = errorCode ? errorLabels[errorCode] ?? "We could not save this place. Review the form and try again." : "";
+const missingFieldNames = (Astro.url.searchParams.get("missing") ?? "").split(",").filter(Boolean);
+const publishFieldLabels: Record<string, string> = {
+  name_en: "English name",
+  name_km: "Khmer name",
+  summary_en: "English summary",
+  summary_km: "Khmer summary",
+  image_url: "A valid image URL",
+  image_alt_en: "Image alt text (English)",
+  image_alt_km: "Image alt text (Khmer)",
+  source_urls: "At least one content source URL",
+  province_id: "Choose a published province",
+};
 const canPublish = isAdminRole(context.admin.role);
 const publicUrl = "/en/destinations/" + place.slug;
 const sourceUrls = Array.isArray(place.source_urls) ? place.source_urls.filter((value): value is string => typeof value === "string") : [];
 ---
 
 <AdminLayout email={context.user.email ?? ""} displayName={context.admin.display_name} role={context.admin.role}>
-  <section class="admin-page">
-    <nav class="admin-breadcrumb" aria-label="Breadcrumb">
-      <a class="admin-breadcrumb-link" href="/admin/places"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Places</a>
-      <span class="admin-breadcrumb-sep">/</span>
+  <section class="container-fluid">
+    <nav class="mb-3" aria-label="Breadcrumb">
+      <a class="link-secondary" href="/admin/places"> Places</a>
+      <span class="text-body-secondary mx-2">/</span>
       <span>{place.name_en}</span>
     </nav>
 
-    <header class="admin-page-heading">
+    <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
       <div>
-        <span class="admin-eyebrow">Place editor</span>
         <h1>{place.name_en}</h1>
-        <p>{place.slug} · <span class={"admin-publication-chip is-" + place.publication_status}>{place.publication_status}</span></p>
+        <p>{place.slug} · <span class="badge text-bg-secondary">{place.publication_status}</span></p>
       </div>
-      <div class="admin-page-heading-actions">
-        <a class="admin-secondary-button" href={"/admin/places/" + id + "/preview"} target="_blank" rel="noreferrer"><i class="fa-solid fa-eye" aria-hidden="true"></i> Preview</a>
-        {place.publication_status === "published" && <a class="admin-secondary-button" href={publicUrl} target="_blank" rel="noreferrer"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Public page</a>}
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" href={"/admin/places/" + id + "/preview"} target="_blank" rel="noreferrer"><i class="fa-solid fa-eye me-2" aria-hidden="true"></i>Preview</a>
+        {place.publication_status === "published" && <a class="btn btn-outline-secondary" href={publicUrl} target="_blank" rel="noreferrer"><i class="fa-solid fa-arrow-up-right-from-square me-2" aria-hidden="true"></i>Public page</a>}
       </div>
     </header>
 
-    {errorText && <div class="admin-alert" role="alert">{errorText}</div>}
-    {message && <div class="admin-success" role="status">Saved. Current publication state: {message === "published" ? "published" : message === "paused" ? "paused" : "draft"}.</div>}
-    {created && <div class="admin-success" role="status">Draft created. Complete the visitor information, then preview and publish.</div>}
+    <nav class="admin-section-nav mb-3" aria-label="Place sections">
+      <a href="#editor-section-identity">Identity</a>
+      <a href="#editor-section-classification">Classification</a>
+      <a href="#editor-section-visitor">Visitor information</a>
+      <a href="#editor-section-media">Location &amp; media</a>
+      <a href="#editor-section-guide">Guide content</a>
+    </nav>
 
-    <form class="admin-editor-form" method="post" action={"/api/admin/places/" + id} id="place-editor-form">
-      <div class="admin-editor-body">
-        <section class="admin-panel">
-          <div class="admin-field-group">
-            <h2 class="admin-field-group-title">Identity</h2>
-            <div class="admin-fields-grid">
-              <label class="admin-field"><span class="admin-field-label">Name (English)</span><input name="name_en" value={place.name_en} required /></label>
-              <label class="admin-field"><span class="admin-field-label">Name (Khmer)</span><input name="name_km" value={place.name_km} required /></label>
-              <label class="admin-field"><span class="admin-field-label">Slug</span><input name="slug" value={place.slug} required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" /><small>Public URL identifier. Lowercase letters, numbers and hyphens.</small></label>
-              <label class="admin-field"><span class="admin-field-label">Province</span><select name="province_id" required>{(provinces ?? []).map((province) => <option value={province.id} selected={province.id === place.province_id}>{province.name_en} · {province.name_km}</option>)}</select></label>
+    {errorText && <div class="alert alert-danger " role="alert">{errorText}</div>}
+    {errorCode === "publish-requirements" && <div class="alert alert-warning" role="alert"><strong>Complete these items before publishing:</strong><ul class="mb-0 mt-2">{missingFieldNames.map((field) => <li>{publishFieldLabels[field] ?? field}</li>)}</ul></div>}
+    {provincesError && <div class="alert alert-warning" role="status">Province options could not be loaded. The current selection is retained; refresh before changing it.</div>}
+    {guideUnavailable && <div class="alert alert-danger" role="alert">Guide content could not be loaded. Editing is paused to protect the existing content. Refresh the page; if the problem continues, contact an administrator.</div>}
+    {message && <div class="alert alert-success " role="status">Saved: {message === "published" ? "published" : message === "paused" ? "paused" : "draft"}.</div>}
+    {created && <div class="alert alert-success " role="status">Draft created.</div>}
+
+    <form method="post" action={"/api/admin/places/" + id} id="place-editor-form" class="admin-editor-form" data-publish-on-save={canPublish && place.publication_status === "published" ? "true" : "false"}>
+      <fieldset disabled={guideUnavailable} class="admin-editor-fieldset">
+      <div >
+        <section class="mb-4">
+          <div class="admin-save-bar d-flex justify-content-end align-items-center gap-2">
+            <div class="d-md-none d-flex align-items-center gap-2">
+              <details class="admin-save-more">
+                <summary class="btn btn-outline-secondary">More actions</summary>
+                <div class="admin-save-menu">
+                  <a class="btn btn-outline-secondary" href="/admin/places">Back to places</a>
+                  <a class="btn btn-outline-secondary" href={"/admin/places/" + id + "/preview"} target="_blank" rel="noreferrer">Preview</a>
+                  <button class="btn btn-outline-secondary" type="submit" name="intent" value="draft">Save draft</button>
+                  {canPublish && <>
+                    <button class="btn btn-primary" type="submit" name="intent" value="publish" data-publish-button>Publish</button>
+                    <button class="btn btn-outline-secondary" type="submit" name="intent" value="pause">Pause</button>
+                  </>}
+                </div>
+              </details>
+              <button class="btn btn-primary" type="submit" name="intent" value="save"><i class="fa-solid fa-floppy-disk me-2" aria-hidden="true"></i>Save changes</button>
+            </div>
+            <div class="d-none d-md-flex flex-wrap justify-content-end align-items-center gap-2">
+            <a class="btn btn-outline-secondary" href="/admin/places"><i class="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>Back</a>
+            <a class="btn btn-outline-secondary" href={"/admin/places/" + id + "/preview"} target="_blank" rel="noreferrer"><i class="fa-solid fa-eye me-2" aria-hidden="true"></i>Preview</a>
+            <button class="btn btn-outline-secondary" type="submit" name="intent" value="save"><i class="fa-solid fa-floppy-disk me-2" aria-hidden="true"></i>Save changes</button>
+            <button class="btn btn-primary" type="submit" name="intent" value="draft"><i class="fa-solid fa-floppy-disk me-2" aria-hidden="true"></i>Save draft</button>
+            {canPublish
+              ? <>
+                  <button class="btn btn-primary" type="submit" name="intent" value="publish" data-publish-button><i class="fa-solid fa-paper-plane me-2" aria-hidden="true"></i>Publish</button>
+                  <button class="btn btn-outline-secondary" type="submit" name="intent" value="pause"><i class="fa-solid fa-circle-pause me-2" aria-hidden="true"></i>Pause</button>
+                </>
+              : <span class="text-body-secondary small">Editors can save drafts. Admin approval is required to publish.</span>}
+            </div>
+          </div>
+          <div class="mb-4" id="editor-section-identity">
+            <h2 class="h2 fs-5 mb-3">Identity</h2>
+            <div class="row g-3">
+              <label class="col-md-6"><span class="form-label ">Name (English)</span><input name="name_en" value={place.name_en} required class="form-control" /></label>
+              <label class="col-md-6"><span class="form-label ">Name (Khmer)</span><input name="name_km" value={place.name_km} required class="form-control" /></label>
+              <label class="col-md-6"><span class="form-label ">Slug</span><input name="slug" value={place.slug} required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" class="form-control" /></label>
+              <label class="col-md-6"><span class="form-label ">Province</span><select name="province_id" required class="form-select">{provincesError && <option value={place.province_id} selected>Current province (options unavailable)</option>}{(provinces ?? []).map((province) => <option value={province.id} selected={province.id === place.province_id}>{province.name_en} · {province.name_km}{province.publication_status === "published" ? "" : " (draft)"}</option>)}</select></label>
             </div>
           </div>
 
-          <div class="admin-field-group">
-            <h2 class="admin-field-group-title">Classification</h2>
-            <div class="admin-fields-grid">
-              <label class="admin-field"><span class="admin-field-label">Listing type</span><select name="listing_type"><option value="attraction" selected={place.listing_type === "attraction"}>Attraction</option><option value="accommodation" selected={place.listing_type === "accommodation"}>Accommodation</option><option value="restaurant" selected={place.listing_type === "restaurant"}>Restaurant</option></select></label>
-              <label class="admin-field"><span class="admin-field-label">Category</span><select name="category"><option value="history" selected={place.category === "history"}>History</option><option value="nature" selected={place.category === "nature"}>Nature</option><option value="beach" selected={place.category === "beach"}>Beach</option><option value="adventure" selected={place.category === "adventure"}>Adventure</option><option value="culture" selected={place.category === "culture"}>Culture</option><option value="food" selected={place.category === "food"}>Food</option></select></label>
-              <label class="admin-field"><span class="admin-field-label">Business type</span><input name="business_type" value={place.business_type ?? ""} placeholder="hotel, cafe, guest_house…" /></label>
+          <div class="mb-4" id="editor-section-classification">
+            <h2 class="h2 fs-5 mb-3">Classification</h2>
+            <div class="row g-3">
+              <label class="col-md-6"><span class="form-label ">Listing type</span><select name="listing_type" class="form-select"><option value="attraction" selected={place.listing_type === "attraction"}>Attraction</option><option value="accommodation" selected={place.listing_type === "accommodation"}>Accommodation</option><option value="restaurant" selected={place.listing_type === "restaurant"}>Restaurant</option></select></label>
+              <label class="col-md-6"><span class="form-label ">Category</span><select name="category" class="form-select"><option value="history" selected={place.category === "history"}>History</option><option value="nature" selected={place.category === "nature"}>Nature</option><option value="beach" selected={place.category === "beach"}>Beach</option><option value="adventure" selected={place.category === "adventure"}>Adventure</option><option value="culture" selected={place.category === "culture"}>Culture</option><option value="food" selected={place.category === "food"}>Food</option></select></label>
+              <label class="col-md-6"><span class="form-label ">Business type</span><input name="business_type" value={place.business_type ?? ""} class="form-control" /></label>
             </div>
           </div>
 
-          <div class="admin-field-group">
-            <h2 class="admin-field-group-title">Visitor information</h2>
-            <div class="admin-fields-grid">
-              <label class="admin-field admin-field-wide"><span class="admin-field-label">Summary (English)</span><textarea name="summary_en" rows="5">{place.summary_en ?? ""}</textarea></label>
-              <label class="admin-field admin-field-wide"><span class="admin-field-label">Summary (Khmer)</span><textarea name="summary_km" rows="5">{place.summary_km ?? ""}</textarea></label>
-              <label class="admin-field"><span class="admin-field-label">Opening hours</span><input name="open_hours" value={place.open_hours ?? ""} placeholder="06:00–18:00" /></label>
-              <label class="admin-field"><span class="admin-field-label">Ticket status</span><select name="ticket_status"><option value="">Not specified</option><option value="free" selected={place.ticket_status === "free"}>Free</option><option value="unknown" selected={place.ticket_status === "unknown"}>Unknown</option><option value="check" selected={place.ticket_status === "check"}>Check current price</option></select></label>
-              <label class="admin-field"><span class="admin-field-label">Ticket USD</span><input name="ticket_usd" inputmode="decimal" value={place.ticket_usd ?? ""} placeholder="37" /></label>
-              <label class="admin-field"><span class="admin-field-label">Ticket information URL</span><input name="ticket_url" type="url" value={place.ticket_url ?? ""} /></label>
-              <label class="admin-field"><span class="admin-field-label">Ticket provider</span><input name="ticket_provider" value={place.ticket_provider ?? ""} placeholder="Official ticket office" /></label>
-              <label class="admin-field admin-field-wide"><span class="admin-field-label">Getting there (English)</span><textarea name="access_en" rows="3">{place.access_en ?? ""}</textarea></label>
-              <label class="admin-field admin-field-wide"><span class="admin-field-label">Getting there (Khmer)</span><textarea name="access_km" rows="3">{place.access_km ?? ""}</textarea></label>
+          <div class="mb-4" id="editor-section-visitor">
+            <h2 class="h2 fs-5 mb-3">Visitor information</h2>
+            <div class="row g-3">
+              <label class="col-md-6 col-12"><span class="form-label ">Summary (English)</span><textarea id="summary_en" name="summary_en" rows="5" class="form-control" data-publish-required>{place.summary_en ?? ""}</textarea></label>
+              <label class="col-md-6 col-12"><span class="form-label ">Summary (Khmer)</span><textarea id="summary_km" name="summary_km" rows="5" class="form-control" data-publish-required>{place.summary_km ?? ""}</textarea></label>
+              <label class="col-md-6"><span class="form-label ">Opening hours</span><input name="open_hours" value={place.open_hours ?? ""} class="form-control" /></label>
+              <label class="col-md-6"><span class="form-label ">Ticket status</span><select name="ticket_status" class="form-select"><option value="">Not specified</option><option value="free" selected={place.ticket_status === "free"}>Free</option><option value="unknown" selected={place.ticket_status === "unknown"}>Unknown</option><option value="check" selected={place.ticket_status === "check"}>Check current price</option></select></label>
+              <label class="col-md-6"><span class="form-label ">Ticket USD</span><input name="ticket_usd" inputmode="decimal" value={place.ticket_usd ?? ""} class="form-control" /></label>
+              <label class="col-md-6"><span class="form-label ">Ticket information URL</span><input name="ticket_url" type="url" value={place.ticket_url ?? ""} class="form-control" /></label>
+              <label class="col-md-6"><span class="form-label ">Ticket provider</span><input name="ticket_provider" value={place.ticket_provider ?? ""} class="form-control" /></label>
+              <label class="col-md-6 col-12"><span class="form-label ">Getting there (English)</span><textarea name="access_en" rows="3" class="form-control">{place.access_en ?? ""}</textarea></label>
+              <label class="col-md-6 col-12"><span class="form-label ">Getting there (Khmer)</span><textarea name="access_km" rows="3" class="form-control">{place.access_km ?? ""}</textarea></label>
             </div>
           </div>
 
-          <div class="admin-field-group">
-            <h2 class="admin-field-group-title">Location & media</h2>
-            <div class="admin-fields-grid">
-              <label class="admin-field admin-field-wide"><span class="admin-field-label">Image URL</span><input name="image_url" value={place.image_url ?? ""} placeholder="/images/…" /></label>
-              <label class="admin-field"><span class="admin-field-label">Latitude</span><input name="lat" inputmode="decimal" value={place.lat ?? ""} placeholder="13.4125" /></label>
-              <label class="admin-field"><span class="admin-field-label">Longitude</span><input name="lng" inputmode="decimal" value={place.lng ?? ""} placeholder="103.8670" /></label>
-              <label class="admin-field admin-field-wide"><span class="admin-field-label">Source URLs</span><textarea name="source_urls" rows="4" placeholder="One URL per line">{sourceUrls.join("\n")}</textarea><small>Keep official or authoritative sources here; one URL per line.</small></label>
+          <div class="mb-4" id="editor-section-media">
+            <h2 class="h2 fs-5 mb-3">Location & media</h2>
+            <div class="row g-3">
+              <div class="col-md-6 col-12"><AdminMediaUrlField id="placeImageUrl" name="image_url" label="Image" value={place.image_url} assets={mediaAssets} /></div>
+              <label class="col-md-6 col-12"><span class="form-label">Image alt text (English)</span><input id="image_alt_en" name="image_alt_en" value={place.image_alt_en ?? ""} maxlength="240" class="form-control" data-publish-required /></label>
+              <label class="col-md-6 col-12"><span class="form-label">Image alt text (Khmer)</span><input id="image_alt_km" name="image_alt_km" value={place.image_alt_km ?? ""} maxlength="240" class="form-control" data-publish-required /></label>
+              <label class="col-md-6 col-12"><span class="form-label">Photo credit</span><input name="image_credit" value={place.image_credit ?? ""} maxlength="160" class="form-control" placeholder="Photographer or source" /></label>
+              <label class="col-md-6"><span class="form-label ">Latitude</span><input name="lat" inputmode="decimal" value={place.lat ?? ""} class="form-control" /></label>
+              <label class="col-md-6"><span class="form-label ">Longitude</span><input name="lng" inputmode="decimal" value={place.lng ?? ""} class="form-control" /></label>
+              <label class="col-md-6 col-12"><span class="form-label ">Content sources</span><textarea id="source_urls" name="source_urls" rows="4" class="form-control" placeholder="One http or https URL per line" data-publish-required>{sourceUrls.join("\n")}</textarea></label>
             </div>
           </div>
 
-          <section class="admin-field-group">
-            <h2 class="admin-field-group-title">Guide content</h2>
-            <div class="admin-fields-grid">
-              <label class="admin-field admin-field-wide"><span class="admin-field-label">About (English)</span><textarea name="guide_about_en" rows="5">{guide?.about_en ?? ""}</textarea></label>
-              <label class="admin-field admin-field-wide"><span class="admin-field-label">About (Khmer)</span><textarea name="guide_about_km" rows="5">{guide?.about_km ?? ""}</textarea></label>
-              <label class="admin-field"><span class="admin-field-label">History (English)</span><textarea name="guide_history_en" rows="5">{guide?.history_en ?? ""}</textarea></label>
-              <label class="admin-field"><span class="admin-field-label">History (Khmer)</span><textarea name="guide_history_km" rows="5">{guide?.history_km ?? ""}</textarea></label>
-              <label class="admin-field"><span class="admin-field-label">Highlights (English)</span><textarea name="guide_highlights_en" rows="5">{guide?.highlights_en ?? ""}</textarea></label>
-              <label class="admin-field"><span class="admin-field-label">Highlights (Khmer)</span><textarea name="guide_highlights_km" rows="5">{guide?.highlights_km ?? ""}</textarea></label>
-              <label class="admin-field"><span class="admin-field-label">Visit plan (English)</span><textarea name="guide_visit_plan_en" rows="5">{guide?.visit_plan_en ?? ""}</textarea></label>
-              <label class="admin-field"><span class="admin-field-label">Visit plan (Khmer)</span><textarea name="guide_visit_plan_km" rows="5">{guide?.visit_plan_km ?? ""}</textarea></label>
-              <label class="admin-field"><span class="admin-field-label">Tips (English)</span><textarea name="guide_tips_en" rows="5">{guide?.tips_en ?? ""}</textarea></label>
-              <label class="admin-field"><span class="admin-field-label">Tips (Khmer)</span><textarea name="guide_tips_km" rows="5">{guide?.tips_km ?? ""}</textarea></label>
+          <section class="mb-4" id="editor-section-guide">
+            <h2 class="h2 fs-5 mb-3">Guide content</h2>
+            <div class="row g-3">
+              <label class="col-md-6 col-12"><span class="form-label ">About (English)</span><textarea name="guide_about_en" rows="5" class="form-control">{guide?.about_en ?? ""}</textarea></label>
+              <label class="col-md-6 col-12"><span class="form-label ">About (Khmer)</span><textarea name="guide_about_km" rows="5" class="form-control">{guide?.about_km ?? ""}</textarea></label>
+              <label class="col-md-6"><span class="form-label ">History (English)</span><textarea name="guide_history_en" rows="5" class="form-control">{guide?.history_en ?? ""}</textarea></label>
+              <label class="col-md-6"><span class="form-label ">History (Khmer)</span><textarea name="guide_history_km" rows="5" class="form-control">{guide?.history_km ?? ""}</textarea></label>
+              <label class="col-md-6"><span class="form-label ">Highlights (English)</span><textarea name="guide_highlights_en" rows="5" class="form-control">{guide?.highlights_en ?? ""}</textarea></label>
+              <label class="col-md-6"><span class="form-label ">Highlights (Khmer)</span><textarea name="guide_highlights_km" rows="5" class="form-control">{guide?.highlights_km ?? ""}</textarea></label>
+              <label class="col-md-6"><span class="form-label ">Visit plan (English)</span><textarea name="guide_visit_plan_en" rows="5" class="form-control">{guide?.visit_plan_en ?? ""}</textarea></label>
+              <label class="col-md-6"><span class="form-label ">Visit plan (Khmer)</span><textarea name="guide_visit_plan_km" rows="5" class="form-control">{guide?.visit_plan_km ?? ""}</textarea></label>
+              <label class="col-md-6"><span class="form-label ">Tips (English)</span><textarea name="guide_tips_en" rows="5" class="form-control">{guide?.tips_en ?? ""}</textarea></label>
+              <label class="col-md-6"><span class="form-label ">Tips (Khmer)</span><textarea name="guide_tips_km" rows="5" class="form-control">{guide?.tips_km ?? ""}</textarea></label>
             </div>
           </section>
         </section>
       </div>
-
-      <div class="admin-save-bar">
-        <div class="admin-save-bar-inner">
-          <a class="admin-secondary-button" href="/admin/places">Back</a>
-          <a class="admin-secondary-button" href={"/admin/places/" + id + "/preview"} target="_blank" rel="noreferrer"><i class="fa-solid fa-eye" aria-hidden="true"></i> Preview</a>
-          <button class="admin-secondary-button" type="submit" name="intent" value="save">Save changes</button>
-          <button class="admin-primary-button" type="submit" name="intent" value="draft">Save draft</button>
-          {canPublish
-            ? <>
-                <button class="admin-primary-button" type="submit" name="intent" value="publish" data-publish-button>Publish</button>
-                <button class="admin-secondary-button" type="submit" name="intent" value="pause">Pause</button>
-              </>
-            : <span class="admin-save-alert">Editors can save drafts. Admin approval is required to publish.</span>}
-        </div>
-      </div>
+      </fieldset>
     </form>
   </section>
 
@@ -143,6 +188,36 @@ const sourceUrls = Array.isArray(place.source_urls) ? place.source_urls.filter((
     const form = document.querySelector<HTMLFormElement>("#place-editor-form");
     form?.addEventListener("submit", (event) => {
       const submitter = (event as SubmitEvent).submitter as HTMLButtonElement | null;
+      const mustPublish = submitter?.value === "publish" || (form.dataset.publishOnSave === "true" && submitter?.value === "save");
+      if (mustPublish) {
+        const missing = [...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("[data-publish-required]")]
+          .filter((input) => !input.value.trim())
+          .map((input) => input.id || input.name);
+        const image = form.querySelector<HTMLInputElement>("#placeImageUrl");
+        const imageValue = image?.value.trim() ?? "";
+        let validImage = imageValue.startsWith("/images/") && !imageValue.includes("..");
+        try { validImage ||= new URL(imageValue).protocol === "https:"; } catch { /* Not an absolute HTTPS URL. */ }
+        if (!validImage) missing.push("image_url");
+        const province = form.querySelector<HTMLSelectElement>('[name="province_id"]');
+        if (province?.selectedOptions[0]?.textContent?.includes("(draft)")) missing.push("province_id");
+        const sourceField = form.querySelector<HTMLTextAreaElement>("#source_urls");
+        if (sourceField && !sourceField.value.split(/\r?\n/).some((value) => /^https?:\/\//i.test(value.trim()))) missing.push("source_urls");
+        if (missing.length) {
+          event.preventDefault();
+          const fieldLabels: Record<string, string> = { summary_en: "English summary", summary_km: "Khmer summary", image_alt_en: "Image alt text (English)", image_alt_km: "Image alt text (Khmer)", source_urls: "At least one content source URL", image_url: "A valid image URL", province_id: "Choose a published province" };
+          const alert = document.createElement("div");
+          alert.className = "alert alert-warning";
+          alert.setAttribute("role", "alert");
+          alert.innerHTML = `<strong>Complete these items before publishing:</strong><ul class="mb-0 mt-2">${[...new Set(missing)].map((field) => `<li>${fieldLabels[field] ?? field}</li>`).join("")}</ul>`;
+          form.querySelector("[data-publish-alert]")?.remove();
+          alert.dataset.publishAlert = "true";
+          form.prepend(alert);
+          const first = form.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${CSS.escape(missing[0])}`);
+          first?.focus();
+          alert.scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
+        }
+      }
       if (submitter?.value === "publish" && !window.confirm("Publish this place to the public site?")) event.preventDefault();
     });
   </script>

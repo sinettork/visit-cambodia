@@ -1,33 +1,42 @@
 ---
-import type { Lang, Place } from "../lib/catalog";
+import { pick, T, type Lang } from "../lib/i18n";
+import type { Place } from "../lib/catalog";
+import { destinationPhoto, type DestinationPhoto } from "../lib/destinationPhotos";
 import FavoriteButton from "./FavoriteButton.astro";
 
 interface Props {
   place: Place;
   lang: Lang;
+  photo?: DestinationPhoto | null;
+  eager?: boolean;
+  distanceKm?: number;
 }
-
-const { place, lang } = Astro.props;
-const name = lang === "km" ? place.name_km : place.name_en;
-const province = place.province ? (lang === "km" ? place.province.name_km : place.province.name_en) : "";
-const businessLabels: Record<string, string> = {
-  hotel: lang === "km" ? "សណ្ឋាគារ" : "Hotel",
-  guest_house: lang === "km" ? "ផ្ទះសំណាក់" : "Guest house",
-  restaurant: lang === "km" ? "ភោជនីយដ្ឋាន" : "Restaurant",
-  cafe: lang === "km" ? "ហាងកាហ្វេ" : "Cafe",
-  other: lang === "km" ? "អាជីវកម្ម" : "Business",
-};
+const { place, lang, photo = destinationPhoto(place), eager, distanceKm } = Astro.props;
+const t = T[lang];
+const name = pick(place, "name", lang);
+const summary = pick(place, "summary", lang);
+const category = place.listing_type === "attraction"
+  ? t.cats[place.category as keyof typeof t.cats]
+  : t.placeFilters[place.listing_type];
+const distance = distanceKm == null ? "" : (distanceKm < 0.1 ? "< 0.1" : distanceKm.toLocaleString(lang, { maximumFractionDigits: 1 }))
+  + (lang === "km" ? "\u00a0គម" : "\u00a0km");
+const meta = [place.province && pick(place.province, "name", lang), category, distance].filter(Boolean).join(" · ");
+const description = !photo && !distance && summary;
 ---
-<div class="review-card-wrapper">
-  <a href={"/" + lang + "/destinations/" + place.slug} class="review" aria-label={name}>
-    <div class="review-thumb-wrapper">
-      {place.image_url ? <img src={place.image_url} alt="" loading="lazy" decoding="async" /> : <div class="review-thumb-empty" aria-hidden="true"><span>Visit Cambodia</span></div>}
-    </div>
-    <h3>{name}</h3>
-    <div class="review-meta">
-      {place.business_type && <span class="review-business-type">{businessLabels[place.business_type] ?? place.business_type}</span>}
-      <span><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {province}</span>
+<li class="place-card" data-reveal>
+  <a href={`/${lang}/destinations/${place.slug}`} class="destination-tile">
+    {photo && (
+      <div class="tile-photo">
+        <img src={photo.src} srcset={photo.tile && photo.tile + " 1x, " + photo.src + " 2x"}
+          alt="" loading={eager ? "eager" : "lazy"} decoding="async"
+          title={photo.attribution && photo.attribution.author + " · " + photo.attribution.license} />
+      </div>
+    )}
+    <div class="tile-caption">
+      <h3>{name}</h3>
+      {meta && <span>{meta}</span>}
+      {description && <p>{description}</p>}
     </div>
   </a>
-  <FavoriteButton slug={place.slug} lang={lang} />
-</div>
+  <FavoriteButton slug={place.slug} lang={lang} name={name} />
+</li>

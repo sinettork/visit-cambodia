@@ -1,0 +1,192 @@
+---
+import ActionLink from "../../components/ui/ActionLink.astro";
+import Button from "../../components/ui/Button.astro";
+import GuideRow from "../../components/ui/GuideRow.astro";
+import Topic from "../../components/ui/Topic.astro";
+import GuideHeader from "../../components/GuideHeader.astro";
+import ContactSources from "../../components/ContactSources.astro";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { quickContacts } from "../../data/tools-data";
+import { checklist, restrictedTemples, reviewLabel, reviewed, sources, travelTopics } from "../../data/travel-essentials";
+import { getAllPlaces } from "../../lib/catalog";
+import { getLang, pick, T } from "../../lib/i18n";
+import "../../styles/plan.css";
+
+export const prerender = true;
+export function getStaticPaths() {
+  return [{ params: { lang: "en" } }, { params: { lang: "km" } }];
+}
+
+const lang = getLang(Astro.params.lang);
+const km = lang === "km";
+const t = T[lang];
+const places = await getAllPlaces();
+const description = km
+  ? "ពិនិត្យព័ត៌មានទិដ្ឋាការ បណ្ណ e-Arrival អាកាសធាតុ ការធ្វើដំណើរ និងលេខសង្គ្រោះបន្ទាន់។ បោះពុម្ពបញ្ជីត្រៀមដំណើរ និងកន្លែងដែលបានរក្សាទុក។"
+  : "Check Cambodia visa and e-Arrival information, local transport, weather and emergency numbers. Print a travel checklist with your saved places.";
+const sections = {
+  entry: km ? "ការចូលប្រទេស" : "Entry & visas",
+  guide: km ? "គន្លឹះធ្វើដំណើរ" : "Travel tips",
+  checklist: km ? "បញ្ជីត្រៀមដំណើរ" : "Trip checklist",
+  emergency: km ? "លេខសង្គ្រោះបន្ទាន់" : "Emergency contacts",
+};
+---
+<SiteLayout lang={lang} title={t.essentials} variant="plan" description={description}>
+  <GuideHeader slot="banner" title={t.essentials} photo="royal-palace" layout="light" position="50% 43%">
+    <nav class="tool-links" aria-label={t.essentials}>
+      {Object.entries(sections).map(([id, label]) => <a href={"#" + id}>{label}</a>)}
+    </nav>
+  </GuideHeader>
+
+  <GuideRow id="entry" title={km ? "មុនចូលប្រទេសកម្ពុជា" : "Entering Cambodia"} eager reveal={false}
+    image="/images/travel/phnom-penh-river-small.webp"
+    srcset="/images/travel/phnom-penh-river-small.webp 1080w, /images/travel/phnom-penh-river.webp 2160w">
+    <p>
+      {km ? "សួរស្ថានទូតកម្ពុជាអំពីសុពលភាពលិខិតឆ្លងដែន និងលក្ខខណ្ឌទិដ្ឋាការសម្រាប់សញ្ជាតិរបស់អ្នក។ មុនដាក់ពាក្យ សូមបញ្ជាក់ថាច្រកដែលអ្នកនឹងឆ្លងកាត់ទទួលយក " : "Check passport validity and visa rules for your nationality with a Cambodian embassy. Before applying, confirm that your entry point accepts the "}
+      <a href={sources.visa}>{km ? "ទិដ្ឋាការអេឡិចត្រូនិកកម្ពុជា" : "Cambodia eVisa"}</a>{km ? "។" : "."}
+    </p>
+    <p>
+      {km ? "បើអ្នកធ្វើដំណើរចូលកម្ពុជាតាមយន្តហោះ សូមបំពេញបណ្ណ " : "Flying into Cambodia? Submit the free "}
+      <a href={sources.arrival}>Cambodia e-Arrival</a>
+      {km ? " ដោយឥតគិតថ្លៃក្នុងរយៈពេល ៧ ថ្ងៃមុនមកដល់។ បណ្ណនេះដាច់ដោយឡែកពីទិដ្ឋាការ។" : " card within seven days before arrival. This is separate from your visa."}
+    </p>
+    <p>
+      {km ? "ច្រកព្រំដែនគោកកម្ពុជា–ថៃ និងប្រាសាទមួយចំនួននៅជិតព្រំដែនត្រូវបានរាយការណ៍ថាបិទ នៅពេលពិនិត្យថ្ងៃទី " : "UK guidance reported closures at the Thai land border and nearby temples when checked on "}
+      <time datetime={reviewed}>{reviewLabel(lang)}</time>{km ? "។" : "."}
+    </p>
+    <div class="guide-links">
+      <a href={sources.advisory}>{km ? "ការណែនាំថ្មីពីចក្រភពអង់គ្លេស" : "UK travel advice"} ↗</a>
+      <a href={sources.entry}>{km ? "ការណែនាំពីក្រុមហ៊ុនអាកាសចរណ៍កម្ពុជា" : "Air Cambodia arrival guide"} ↗</a>
+    </div>
+  </GuideRow>
+
+  <GuideRow id="guide" title={km ? "គន្លឹះធ្វើដំណើរនៅកម្ពុជា" : "Travelling in Cambodia"} image="/images/travel/siem-reap.webp" reverse>
+    <div class="guide-topics">
+      {travelTopics(lang).map(topic => (
+        <Topic id={topic.id} label={topic.heading}>
+          <p>{topic.body}</p>
+          <div class="guide-links">
+            {topic.links.map(([label, href]) => <a href={href}>{label}{href.startsWith("https:") && " ↗"}</a>)}
+          </div>
+        </Topic>
+      ))}
+    </div>
+  </GuideRow>
+
+  <div class="trip-sheet guide-block">
+    <h2 class="sheet-title">{km ? "ដំណើរកម្សាន្តនៅកម្ពុជា" : "My Cambodia trip"}</h2>
+    <section id="checklist" data-reveal>
+      <div class="tool-heading">
+        <h2>{sections.checklist}</h2>
+        <output id="progress" hidden aria-live="polite">
+          <span id="done">0</span> / {checklist.length} {km ? "បានបញ្ចប់" : "done"}
+        </output>
+      </div>
+      <div class="trip-items">
+        {checklist.map(item => (
+          <label><input type="checkbox" value={item.id} autocomplete="off" />{item[lang]}</label>
+        ))}
+      </div>
+      <p id="trip-note" class="guide-note" hidden>
+        <span id="trip-local">{km ? "រក្សាទុកសញ្ញាធីកក្នុងកម្មវិធីរុករកនេះ។" : "Progress stays in this browser."}</span>
+        <span id="trip-temporary" hidden>{km ? "កម្មវិធីរុករកមិនអាចរក្សាទុកបានទេ។" : "This browser can’t save your progress."}</span>
+        {km ? "បញ្ជីបោះពុម្ពរួមមានលេខសង្គ្រោះបន្ទាន់ និង" : " Your printout includes emergency numbers and "}
+        <a href={"/" + lang + "/saved"}>{km ? t.savedPlaces : "saved places"}</a>{km ? "។" : "."}
+      </p>
+      <div class="sheet-controls" hidden>
+        <Button id="print-trip">{km ? "បោះពុម្ព ឬរក្សាជា PDF" : "Print or save as PDF"}</Button>
+        <Button variant="quiet" id="reset-trip" disabled>{km ? "កំណត់ឡើងវិញ" : "Reset checklist"}</Button>
+      </div>
+    </section>
+    <section id="emergency" data-reveal>
+      <h2>{sections.emergency}</h2>
+      <div class="quick-numbers">
+        {quickContacts.map(contact => (
+          <a href={"tel:" + contact.number.replace(/\s+/g, "").replace(/^0/, "+855")}>
+            {km ? contact.name_km : contact.name_en}
+            <strong>{contact.number}</strong>
+          </a>
+        ))}
+      </div>
+      <ActionLink href={"/" + lang + "/tools#emergency"}>{km ? "មន្ទីរពេទ្យ និងលេខជំនួយផ្សេងទៀត" : "Hospitals and more contacts"}</ActionLink>
+      <ContactSources lang={lang} />
+    </section>
+
+    <section class="trip-places" hidden>
+      <div class="tool-heading">
+        <h2 data-reveal>{t.savedPlaces}</h2>
+        <ActionLink href={"/" + lang + "/saved"}>{km ? "កែប្រែបញ្ជី" : "Edit saved places"}</ActionLink>
+      </div>
+      <ul>
+        {places.map(place => (
+          <li data-trip-place={place.slug} data-reveal="row" hidden>
+            <a href={"/" + lang + "/destinations/" + place.slug}>
+              <strong lang="km">{place.name_km}</strong>
+              <span lang="en">{place.name_en}</span>
+              {restrictedTemples.has(place.slug) && <strong class="trip-closed">{km ? "មានសេចក្ដីរាយការណ៍ថាបិទ។ ពិនិត្យមុនធ្វើដំណើរ។" : "Reported closed. Check advice before travel."}</strong>}
+            </a>
+            <span>{place.province && pick(place.province, "name", lang)}</span>
+            {place.lat != null && place.lng != null && (
+              <a class="trip-coordinates" href={`https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=15/${place.lat}/${place.lng}`}>
+                {Number(place.lat).toFixed(5) + ", " + Number(place.lng).toFixed(5)} ↗
+              </a>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+  <script>
+    import { checklistKey, favoritesKey, readTripList, writeTripList } from "../../lib/tripStorage";
+
+    const boxes = [...document.querySelectorAll<HTMLInputElement>(".trip-items input")];
+    const reset = document.querySelector<HTMLButtonElement>("#reset-trip")!;
+    const progress = document.querySelector<HTMLOutputElement>("#progress")!;
+    const done = document.getElementById("done")!;
+    const count = () => {
+      const checked = boxes.filter(box => box.checked).map(box => box.value);
+      done.textContent = String(checked.length);
+      reset.disabled = !checked.length;
+      return checked;
+    };
+    function save() {
+      const saved = writeTripList(checklistKey, count());
+      document.getElementById("trip-local")!.hidden = !saved;
+      document.getElementById("trip-temporary")!.hidden = saved;
+    }
+    function restore() {
+      const saved = readTripList(checklistKey);
+      boxes.forEach(box => box.checked = saved.has(box.value));
+      count();
+    }
+    function showSavedPlaces() {
+      const favorites = readTripList(favoritesKey);
+      const places = document.querySelector<HTMLElement>(".trip-places")!;
+      places.querySelectorAll<HTMLElement>("[data-trip-place]").forEach(item => {
+        item.hidden = !favorites.has(item.dataset.tripPlace!);
+      });
+      places.hidden = !places.querySelector("li:not([hidden])");
+    }
+    restore();
+    showSavedPlaces();
+    progress.hidden = false;
+    document.querySelector<HTMLElement>(".sheet-controls")!.hidden = false;
+    document.getElementById("trip-note")!.hidden = false;
+    boxes.forEach(box => box.addEventListener("change", save));
+    reset.addEventListener("click", () => {
+      boxes.forEach(box => box.checked = false);
+      save();
+    });
+    window.addEventListener("pageshow", event => {
+      if (!event.persisted) return;
+      restore();
+      showSavedPlaces();
+    });
+    window.addEventListener("storage", event => {
+      if (!event.key || event.key === checklistKey) restore();
+      if (!event.key || event.key === favoritesKey) showSavedPlaces();
+    });
+    window.addEventListener("beforeprint", showSavedPlaces);
+    document.getElementById("print-trip")!.addEventListener("click", () => window.print());
+  </script>
+</SiteLayout>

@@ -16,18 +16,17 @@ const sourceUrls = Array.isArray(place.source_urls) ? place.source_urls.filter((
 ---
 
 <AdminLayout email={context.user.email ?? ""} displayName={context.admin.display_name} role={context.admin.role}>
-  <section class="admin-page admin-preview-page">
-    <header class="admin-page-heading">
+  <section class="container-fluid ">
+    <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
       <div>
-        <span class="admin-eyebrow">Preview</span>
+        <span class="text-body-secondary small">Preview</span>
         <h1>{title}</h1>
-        <p>This preview reads directly from the current database record, including drafts. Visitors cannot see draft content.</p>
       </div>
-      <a class="admin-secondary-button" href={"/admin/places/" + id}><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to editor</a>
+      <a class="btn btn-outline-secondary" href={"/admin/places/" + id}><i class="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>Back to editor</a>
     </header>
 
-    <article class="admin-preview-shell">
-      <div class="admin-preview-hero">
+    <article class="container-lg admin-preview">
+      <div class="mb-4">
         <img src={place.image_url || "/images/angkor-wat-header.jpg"} alt="" />
         <div>
           <span>{province}</span>
@@ -36,20 +35,20 @@ const sourceUrls = Array.isArray(place.source_urls) ? place.source_urls.filter((
         </div>
       </div>
 
-      <div class="admin-preview-facts">
+      <div class="d-flex flex-wrap gap-3 mb-4">
         {place.ticket_status && <div><strong>Ticket</strong><span>{place.ticket_status === "free" ? "Free" : place.ticket_usd ? "$" + place.ticket_usd : "Check current price"}</span></div>}
         {place.open_hours && <div><strong>Opening hours</strong><span>{place.open_hours}</span></div>}
         {place.lat != null && place.lng != null && <div><strong>Coordinates</strong><span>{place.lat}, {place.lng}</span></div>}
         {place.access_en && <div><strong>Getting there</strong><span>{place.access_en}</span></div>}
       </div>
 
-      {guide?.about_en && <section class="admin-preview-section"><h3>About this place</h3><p>{guide.about_en}</p></section>}
-      {guide?.history_en && <section class="admin-preview-section"><h3>History</h3><p>{guide.history_en}</p></section>}
-      {guide?.highlights_en && <section class="admin-preview-section"><h3>What to see</h3><p>{guide.highlights_en}</p></section>}
-      {guide?.visit_plan_en && <section class="admin-preview-section"><h3>Plan your visit</h3><p>{guide.visit_plan_en}</p></section>}
-      {guide?.tips_en && <section class="admin-preview-section"><h3>Traveler tips</h3><p>{guide.tips_en}</p></section>}
+      {guide?.about_en && <section class="mb-4"><h3>About this place</h3><p>{guide.about_en}</p></section>}
+      {guide?.history_en && <section class="mb-4"><h3>History</h3><p>{guide.history_en}</p></section>}
+      {guide?.highlights_en && <section class="mb-4"><h3>What to see</h3><p>{guide.highlights_en}</p></section>}
+      {guide?.visit_plan_en && <section class="mb-4"><h3>Plan your visit</h3><p>{guide.visit_plan_en}</p></section>}
+      {guide?.tips_en && <section class="mb-4"><h3>Traveler tips</h3><p>{guide.tips_en}</p></section>}
 
-      {sourceUrls.length > 0 && <section class="admin-preview-section"><h3>Sources</h3><ul>{sourceUrls.map((url)=><li><a href={url} target="_blank" rel="noreferrer">{new URL(url).hostname.replace(/^www\./, "")}</a></li>)}</ul></section>}
+      {sourceUrls.length > 0 && <section class="mb-4"><h3>Sources</h3><ul>{sourceUrls.map((url)=><li><a href={url} target="_blank" rel="noreferrer">{new URL(url).hostname.replace(/^www\./, "")}</a></li>)}</ul></section>}
     </article>
   </section>
 </AdminLayout>

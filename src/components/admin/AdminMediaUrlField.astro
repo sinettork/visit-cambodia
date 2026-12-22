@@ -1,0 +1,52 @@
+---
+import type { AdminMediaOption } from "../../lib/admin-media";
+
+interface Props {
+  id: string;
+  name: string;
+  label: string;
+  value?: string | null;
+  assets: AdminMediaOption[];
+}
+
+const { id, name, label, value = "", assets } = Astro.props;
+---
+
+<div>
+  <label class="form-label" for={id}>{label}</label>
+  <input id={id} name={name} type="text" inputmode="url" value={value ?? ""} class="form-control" data-media-url-input />
+  <div class="form-text">Choose a recent image or paste a URL.</div>
+  <div class="input-group mt-2">
+    <label class="input-group-text" for={id + "Picker"}>Media library</label>
+    <select id={id + "Picker"} class="form-select" data-media-url-picker data-target={id}>
+      <option value="">Choose an image</option>
+      {assets.map((asset) => <option value={asset.url} selected={asset.url === value}>{asset.title}</option>)}
+    </select>
+  </div>
+  <div class="mt-2" data-media-preview-wrap hidden>
+    <img class="img-thumbnail" style="max-height: 8rem; max-width: 14rem; object-fit: cover;" alt="Selected image preview" data-media-preview />
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLSelectElement>("[data-media-url-picker]").forEach((picker) => {
+    const targetId = picker.dataset.target;
+    const input = targetId ? document.getElementById(targetId) as HTMLInputElement | null : null;
+    const wrap = picker.parentElement?.parentElement?.querySelector<HTMLElement>("[data-media-preview-wrap]");
+    const preview = wrap?.querySelector<HTMLImageElement>("[data-media-preview]");
+
+    const renderPreview = () => {
+      const value = input?.value.trim() ?? "";
+      if (!wrap || !preview) return;
+      preview.src = value;
+      wrap.hidden = !value;
+    };
+
+    picker.addEventListener("change", () => {
+      if (input && picker.value) input.value = picker.value;
+      renderPreview();
+    });
+    input?.addEventListener("input", renderPreview);
+    renderPreview();
+  });
+</script>
