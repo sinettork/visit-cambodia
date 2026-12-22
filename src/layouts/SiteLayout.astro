@@ -299,12 +299,16 @@ const footer = [
       const search = header.querySelector<HTMLButtonElement>("#search-toggle")!;
       const searchPanel = header.querySelector<HTMLElement>("#search-panel")!;
       const nav = header.querySelector("nav")!;
+      const menus = header.querySelectorAll<HTMLDetailsElement>("details.menu");
+      const desktop = window.matchMedia("(min-width: 1025px)");
+      let hoverTimer: number | undefined;
       const closePanels = () => {
+        window.clearTimeout(hoverTimer);
         mobile.setAttribute("aria-expanded", "false");
         search.setAttribute("aria-expanded", "false");
         nav.classList.remove("is-open");
         searchPanel.hidden = true;
-        header.querySelectorAll("details").forEach(el => el.open = false);
+        menus.forEach(menu => menu.open = false);
       };
       mobile.addEventListener("click", () => {
         const show = !nav.classList.contains("is-open");
@@ -320,14 +324,36 @@ const footer = [
         search.setAttribute("aria-expanded", String(show));
         if (show) searchPanel.querySelector("input")?.focus();
       });
-      header.querySelectorAll("summary").forEach(summary => summary.addEventListener("click", () => {
-        if (summary.parentElement?.hasAttribute("open")) return;
-        if (!nav.contains(summary)) closePanels();
-        else {
-          search.setAttribute("aria-expanded", "false");
-          searchPanel.hidden = true;
-        }
-      }));
+      // One timer lets the pointer cross a gap or another heading on its way
+      // into a dropdown. Touch and the mobile accordion keep native toggling.
+      const hoverMenu = (event: PointerEvent, next?: HTMLDetailsElement) => {
+        if (!desktop.matches || event.pointerType !== "mouse") return;
+        window.clearTimeout(hoverTimer);
+        if (next?.open || (next && event.buttons)) return;
+        hoverTimer = window.setTimeout(() => {
+          // Keep a focused link available while someone tabs through a menu.
+          if (header.querySelector(".menu-list:focus-within")) return;
+          if (next) {
+            closePanels();
+            next.open = true;
+          } else {
+            menus.forEach(menu => menu.open = false);
+          }
+        }, next ? 100 : 180);
+      };
+      menus.forEach(menu => {
+        menu.addEventListener("pointerenter", event => hoverMenu(event, menu));
+        menu.addEventListener("pointerleave", event => hoverMenu(event));
+        menu.querySelector("summary")!.addEventListener("click", () => {
+          window.clearTimeout(hoverTimer);
+          if (menu.open) return;
+          if (!nav.contains(menu)) closePanels();
+          else {
+            search.setAttribute("aria-expanded", "false");
+            searchPanel.hidden = true;
+          }
+        });
+      });
       const syncLanguageLinks = () => header.querySelectorAll<HTMLAnchorElement>("a[hreflang]").forEach(link => {
         link.search = location.search;
         link.hash = location.hash;
@@ -337,18 +363,25 @@ const footer = [
       window.addEventListener("popstate", syncLanguageLinks);
       window.addEventListener("map-filters-changed", syncLanguageLinks);
       const dismiss = (event: Event) => {
-        if (!header.contains(event.target as Node)) closePanels();
+        const target = event.target as Node;
+        if (!header.contains(target)) return closePanels();
+        if (desktop.matches && event.type === "focusin") {
+          window.clearTimeout(hoverTimer);
+          menus.forEach(menu => {
+            if (!menu.contains(target)) menu.open = false;
+          });
+        }
       };
       document.addEventListener("click", dismiss);
       document.addEventListener("focusin", dismiss);
       document.addEventListener("keydown", event => {
         if (event.key !== "Escape") return;
         const focus = !searchPanel.hidden ? search : nav.classList.contains("is-open")
-          ? mobile : header.querySelector("details[open] summary");
+          ? mobile : header.querySelector("details[open]:focus-within summary");
         closePanels();
         if (focus instanceof HTMLElement) focus.focus();
       });
-      window.matchMedia("(max-width: 1024px)").addEventListener("change", closePanels);
+      desktop.addEventListener("change", closePanels);
 
       const savedButtons = () => document.querySelectorAll<HTMLButtonElement>("[data-favorite]");
       const refreshFavorites = () => {
