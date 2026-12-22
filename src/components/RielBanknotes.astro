@@ -1,48 +1,104 @@
 ---
 import type { Lang } from "../lib/i18n";
+import { banknoteGallery, rielBanknotes } from "../data/riel-banknotes";
 import Topic from "./ui/Topic.astro";
 
 interface Props { lang: Lang }
-const km = Astro.props.lang === "km";
-const release = "https://akp.gov.kh/index.php/post/detail/382173";
-const notes = [
-  {
-    value: "50,000 ៛",
-    description: km
-      ? "ផ្នែកខាងខ្នងមានរូបប្រាសាទបាគង និងកូនដំរី។"
-      : "On the back, look for Bakong Temple and a young elephant.",
-  },
-  {
-    value: "100,000 ៛",
-    description: km
-      ? "ផ្នែកខាងខ្នងមានព្រះឆាយាលក្ខណ៍ព្រះរាជវង្ស និងរូបគ្រុឌ។"
-      : "The back shows the royal family and a standing Garuda.",
-  },
-];
-
-const otherNotes = [100, 200, 500, 1000, 2000, 5000, 10000, 20000];
+const { lang } = Astro.props;
+const km = lang === "km";
+const date = new Intl.DateTimeFormat(km ? "km-KH-u-nu-khmr" : "en-GB", {
+  day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
+});
+const digits = new Intl.NumberFormat("km-KH-u-nu-khmr", { useGrouping: false });
+const latest = rielBanknotes.reduce((a, b) => b.issued > a.issued ? b : a);
+const amount = (value: number) => value.toLocaleString("en-US") + " ៛";
+const bank = km ? "ធនាគារជាតិនៃកម្ពុជា" : "National Bank of Cambodia";
 ---
 <Topic id="riel-banknotes" label={km ? "ស្គាល់ក្រដាសប្រាក់រៀល" : "Riel banknotes"}>
-  <p>
-    {km
-      ? "ក្រដាសប្រាក់គំរូថ្មីទាំងពីរនេះចាប់ផ្ដើមចរាចរនៅថ្ងៃទី២៥ ខែកញ្ញា ឆ្នាំ២០២៦ ទន្ទឹមនឹងក្រដាសប្រាក់គំរូចាស់។"
-      : "These two designs entered circulation on 25 September 2026. Older designs still circulate alongside them."}
-  </p>
-  <div class="banknotes">
-    {notes.map(({ value, description }) => (
-      <figure>
-        <figcaption>
-          <strong>{value}</strong>
-          <p>{description}</p>
-        </figcaption>
-      </figure>
-    ))}
+  <p>{km
+    ? "ជ្រើសរើសតម្លៃក្រដាសប្រាក់ ដើម្បីមើលគំរូដែលបានចេញផ្សាយចុងក្រោយ។ ក្រដាសប្រាក់គំរូចាស់នៅតែចរាចរ។"
+    : "Choose a value to see the latest design. Older designs are still in circulation."}</p>
+  <div class="banknote-browser">
+    <div>
+      <label class="banknote-picker" hidden>
+        {km ? "តម្លៃក្រដាសប្រាក់" : "Banknote value"}
+        <select aria-controls="banknote-details banknote-viewer">
+          {rielBanknotes.map(note => (
+            <option value={note.value} selected={note === latest}>
+              {amount(note.value)} · {digits.format(note.value)} រៀល
+            </option>
+          ))}
+        </select>
+      </label>
+      <div id="banknote-details" aria-live="polite">
+        {rielBanknotes.map(note => (
+          <div class="banknote-info" data-note={note.value}>
+            <strong>{amount(note.value)}</strong>
+            <div class="banknote-issued">
+              {km ? "កាលបរិច្ឆេទចេញផ្សាយ" : "Issued"} <time datetime={note.issued}>{date.format(new Date(note.issued))}</time>
+            </div>
+            <p><b>{km ? "ផ្ទៃខាងខ្នង" : "On the back"}</b> {note[lang]}</p>
+            <a href={note.href} target="_blank" rel="noopener noreferrer">
+              {km ? "មើលលើគេហទំព័រធនាគារជាតិ" : "Open on the NBC website"}
+              <span class="sr-only">{amount(note.value)}</span> <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        ))}
+      </div>
+    </div>
+    <div id="banknote-viewer" hidden>
+      <div class="banknote-page"></div>
+      <template>
+        <iframe title={bank} referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin"></iframe>
+      </template>
+      <p class="guide-note">{km
+        ? "ចុចព្រួញក្រោមរូបក្រដាសប្រាក់ ដើម្បីមើលផ្ទៃខាងមុខ និងផ្ទៃខាងខ្នង។"
+        : "Use the arrows below the banknote to see both sides."}</p>
+    </div>
   </div>
-  <p class="banknote-source">
-    <a href={release}>{km ? "សេចក្ដីប្រកាសអំពីក្រដាសប្រាក់គំរូថ្មី" : "2026 banknote announcement"} ↗</a>
+  <p class="guide-note">
+    <a href={banknoteGallery} target="_blank" rel="noopener noreferrer">
+      {km ? "មើលគ្រប់គំរូនៅធនាគារជាតិនៃកម្ពុជា" : "All designs at the National Bank of Cambodia"} <span aria-hidden="true">↗</span>
+    </a>
   </p>
-  <h3>{km ? "ក្រដាសប្រាក់ផ្សេងទៀត" : "Other denominations"}</h3>
-  <div class="guide-links banknote-links">
-    {otherNotes.map(value => <span>{value.toLocaleString("en-US")} ៛</span>)}
-  </div>
 </Topic>
+
+<script>
+  const topic = document.querySelector<HTMLDetailsElement>("#riel-banknotes")!;
+  const picker = topic.querySelector<HTMLLabelElement>(".banknote-picker")!;
+  const select = picker.querySelector("select")!;
+  const entries = topic.querySelectorAll<HTMLElement>("[data-note]");
+  const viewer = topic.querySelector<HTMLElement>("#banknote-viewer")!;
+  const page = viewer.querySelector<HTMLElement>(".banknote-page")!;
+  const template = viewer.querySelector("template")!;
+
+  // Keep the original NBC page, including its own front/back controls.
+  // No requests to NBC until the visitor opens this section.
+  function showBanknote() {
+    if (!topic.open) return;
+    const selected = select.selectedOptions[0];
+    for (const entry of entries) {
+      entry.hidden = entry.dataset.note !== selected.value;
+      if (entry.hidden) continue;
+      const href = entry.querySelector("a")!.href;
+      if (page.querySelector("iframe")?.src === href) continue;
+      // A fresh frame keeps prior notes out of the visitor's Back history.
+      const frame = template.content.querySelector("iframe")!.cloneNode(false) as HTMLIFrameElement;
+      frame.title += " · " + selected.text;
+      frame.src = href;
+      page.replaceChildren(frame);
+    }
+    picker.hidden = false;
+    viewer.hidden = false;
+  }
+
+  function openFromLink() {
+    if (location.hash === "#riel-banknotes") topic.open = true;
+  }
+
+  topic.addEventListener("toggle", showBanknote);
+  select.addEventListener("change", showBanknote);
+  window.addEventListener("hashchange", openFromLink);
+  openFromLink();
+  showBanknote();
+</script>

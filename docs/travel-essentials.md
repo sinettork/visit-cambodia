@@ -34,9 +34,11 @@ The directory already provides destination search, a map, itineraries, saved pla
 
 ## Riel banknotes
 
-The [25 September 2026 announcement](https://akp.gov.kh/index.php/post/detail/382173) confirms that earlier designs continue to circulate. The Cambodian government’s posts show both sides of the new [50,000 riel note](https://t.me/PRCambodianGovernment/30805?single) and [100,000 riel note](https://t.me/PRCambodianGovernment/30806?single). The smaller denominations link to photographs in the BanknoteNews and RealBanknotes catalogues.
+On 22 December 2026 we checked the [National Bank of Cambodia gallery](https://nbc.gov.kh/about/currency-gallery/banknotes-in-circulation) and the individual pages for the latest 14 denominations. The latest issues are [50,000 riel](https://nbc.gov.kh/about/currency-gallery/banknotes-in-circulation/50000-2026) and [100,000 riel](https://nbc.gov.kh/about/currency-gallery/banknotes-in-circulation/100000-2026). The [25 September 2026 announcement](https://akp.gov.kh/index.php/post/detail/382173) confirms that earlier designs continue to circulate.
 
-`RielBanknotes.astro` loads the [publisher’s post widgets](https://core.telegram.org/widgets/post) when a visitor opens the guide. The text and links work without the widgets. Before hosting scans locally, check the written authorisation requirement in [Article 48 of the National Bank of Cambodia law](https://www.nbc.gov.kh/download_files/legislation/others_law_eng/law_on_the_organization_and_conduct_of_the_nbc.pdf#page=16).
+`RielBanknotes.astro` opens the selected NBC page in one frame on demand. Each entry also links to the bank's own page. Without JavaScript, the dates, descriptions and direct links remain available. The component uses no local scans. See [Article 48 of the National Bank of Cambodia law](https://cdc.gov.kh/wp-content/uploads/2022/04/LAW-ON-THE-ORGANIZATION-AND-CONDUCT-OF-THE-NATIONAL-BANK-OF-CAMBODIA_FULL-TEXT_960126-.pdf#page=13) before considering local reproduction.
+
+When updating `src/data/riel-banknotes.ts`, check the issue date (បោះផ្សាយ) shown for both sides in the gallery. The year printed on the note and the date of the last page update can be different. Verify the new NBC link and update the Tools revision for both languages.
 
 ## Cambodian food, culture and places
 

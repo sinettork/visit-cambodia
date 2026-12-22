@@ -122,14 +122,28 @@ body.site-tools main { --content-max: 1100px; }
 .rate-form button { margin-left: 8px; }
 .converter .guide-topics { margin-top: 14px; }
 .converter .guide-topics summary { font-size: 16px; }
-.banknotes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); margin-bottom: 16px; }
-.banknotes figure { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; min-width: 0; }
-.banknotes figcaption strong { color: var(--ink); font-weight: 700; font-size: 20px; }
-.banknotes figcaption p { font-size: 15px; margin: 4px 0 14px; }
-.topic .banknote-source { font-size: 14px; }
-.banknote-links { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 var(--gap); }
-.banknote-links span { display: flex; align-items: center; gap: 8px; min-height: 44px; border-top: 1px solid var(--line); color: var(--ink); }
+.banknote-browser { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
+.banknote-picker { display: grid; gap: 8px; font-weight: 700; }
+.banknote-picker select { width: 100%; min-width: 0; font-size: 18px; }
+.banknote-info { padding-block: 14px; border-top: 1px solid var(--line); }
+.banknote-info strong { font-size: 20px; }
+.banknote-issued { color: var(--muted); font-size: 15px; }
+.banknote-info p { margin-block: 16px 4px; }
+.banknote-info b { display: block; }
+.banknote-info a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.banknote-picker:not([hidden]) + #banknote-details .banknote-info { border: 0; padding-bottom: 0; }
+.banknote-picker:not([hidden]) + #banknote-details strong { display: none; }
+.banknote-page { container-type: inline-size; }
+.banknote-page iframe {
+  display: block; width: 100%; height: 680px; height: clamp(560px, 430px + 48cqi, 728px);
+  border: 1px solid var(--line); border-radius: var(--control-radius); background: white;
+}
+#banknote-viewer p { margin: 8px 0 0; }
+#riel-banknotes > .guide-note { margin-block: 16px 20px; }
 #riel-banknotes a:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 901px) {
+  .banknote-browser:has(.banknote-picker:not([hidden])) { grid-template-columns: minmax(240px, 30%) minmax(0, 1fr); }
+}
 .contact-list { gap: 0 5%; }
 .contact-list > div {
   display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline;
@@ -149,8 +163,6 @@ body.site-tools main { --content-max: 1100px; }
   .dish-pair figcaption { margin-top: 16px; }
   .festival-calendar .guide-topics summary, .law-entry { padding-block: 16px; }
   .festival-calendar summary > span { grid-template-columns: 1fr; }
-  .banknotes { grid-template-columns: minmax(0, 1fr); }
-  .banknote-links { grid-template-columns: repeat(2, 1fr); }
   .converter-values { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .converter-values > span { display: none; }
   .converter-values input { height: 52px; }

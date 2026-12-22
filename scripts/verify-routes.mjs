@@ -1,5 +1,6 @@
 import { isGovernmentLink } from "../src/lib/content-links.ts";
 import { siteName, siteOrigin } from "../src/lib/site.ts";
+import { rielBanknotes } from "../src/data/riel-banknotes.ts";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:4321";
 const routes = [
@@ -43,6 +44,14 @@ function checkPublicUI(route, html) {
     html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "").replace(/<[^>]*>/g, " ")
   )) problems.push("unfinished public copy");
   if (route.endsWith("/travel-budget") && !html.includes('id="budget-results"')) problems.push("missing budget calculator");
+  if (route.endsWith("/tools")) {
+    if (!html.includes('id="riel-banknotes"') || !html.includes('id="banknote-viewer"')) problems.push("missing banknote viewer");
+    for (const note of rielBanknotes) {
+      if (!html.includes('href="' + note.href + '"') || !html.includes('datetime="' + note.issued + '"')) {
+        problems.push("missing NBC issue " + note.value);
+      }
+    }
+  }
   if (!html.includes('name="robots" content="index,follow"')) problems.push("public indexing disabled");
   if ((html.match(/<h1\b/g) ?? []).length !== 1) problems.push("expected one page heading");
   const topLinks = html.match(/<a\b[^>]*\shref="#top"[^>]*>/g) ?? [];
