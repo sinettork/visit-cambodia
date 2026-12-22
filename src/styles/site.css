@@ -184,7 +184,10 @@ body:has(#site-navigation.is-open, #search-panel:not([hidden]),
   }
   @supports (animation-timeline: scroll()) {
     .back-to-top .top-progress {
-      animation: top-progress linear both;
+      /* Keep the timeline out of the shorthand in optimized stylesheets. */
+      animation-name: top-progress;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: scroll(root);
     }
   }
