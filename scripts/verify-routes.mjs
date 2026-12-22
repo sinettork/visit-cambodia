@@ -39,6 +39,13 @@ function checkPublicUI(route, html) {
     problems.push("site branding missing");
   }
   if (!html.includes(`rel="canonical" href="${siteOrigin}${route}"`)) problems.push("unexpected canonical URL");
+  if (!html.includes(`property="og:url" content="${siteOrigin}${route}"`)) problems.push("unexpected social URL");
+  for (const lang of ["en", "km"]) {
+    const alternate = `${siteOrigin}/${lang}${route.slice(3)}`;
+    if (!html.includes(`rel="alternate" hreflang="${lang}" href="${alternate}"`)) {
+      problems.push(`unexpected ${lang} alternate URL`);
+    }
+  }
   if (/^\/(en|km)$/.test(route)) {
     const heading = html.match(/<h1\b[^>]*>(.*?)<\/h1>/s)?.[1].replace(/<[^>]+>/g, "").trim();
     if (heading !== siteName) problems.push("unexpected homepage name");

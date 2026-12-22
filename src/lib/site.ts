@@ -1,4 +1,4 @@
-export const siteOrigin = "https://camboquest.vercel.app";
+export const siteOrigin = "https://www.camboquest.site";
 export const nameParts = ["Cambo", "Quest"] as const;
 export const siteName = nameParts.join("");
 

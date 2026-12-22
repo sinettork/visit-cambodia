@@ -1,5 +1,13 @@
 {
   "regions": ["bom1"],
+  "redirects": [
+    {
+      "source": "/:path((?!googled6fc502ec8eb2c43\\.html$|BingSiteAuth\\.xml$).*)",
+      "has": [{ "type": "host", "value": "camboquest.vercel.app" }],
+      "destination": "https://www.camboquest.site/:path",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/admin/:path*",
