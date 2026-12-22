@@ -10,7 +10,8 @@ import BorderAdvice from "../../../components/BorderAdvice.astro";
 import DestinationGrid from "../../../components/DestinationGrid.astro";
 import PhotoCredit from "../../../components/PhotoCredit.astro";
 import { destinationPhoto } from "../../../lib/destinationPhotos";
-import { getPlaces, getProvinceGuide, type Lang, type Place } from "../../../lib/catalog";
+import { responsivePhoto } from "../../../lib/responsivePhoto";
+import { getProvinceGuide, type Lang, type PlaceListing } from "../../../lib/catalog";
 import { pick, T } from "../../../lib/i18n";
 
 if (Astro.params.lang !== "en" && Astro.params.lang !== "km") return Astro.rewrite("/404");
@@ -22,11 +23,9 @@ const t = T[lang];
 
 if (!guide) return Astro.redirect("/" + lang + "/explore");
 
-const [attractions, stays, restaurants] = await Promise.all([
-  getPlaces({ province: slug, type: "attraction", pageSize: 12 }),
-  getPlaces({ province: slug, type: "accommodation", pageSize: 12 }),
-  getPlaces({ province: slug, type: "restaurant", pageSize: 12 }),
-]);
+const attractions = guide.listings.filter(place => place.listing_type === "attraction");
+const stays = guide.listings.filter(place => place.listing_type === "accommodation");
+const restaurants = guide.listings.filter(place => place.listing_type === "restaurant");
 
 const km = lang === "km";
 const name = pick(guide, "name", lang);
@@ -45,14 +44,14 @@ const sourceUrls: string[] = Array.isArray(sourceJson)
     }, [])
   : [];
 
-const groups: Array<{ id: string; title: string; intro: string; places: Place[] }> = [
-  { id: "region-attraction", title: t.thingsToDo, intro: pick(guide, "attractions", lang), places: attractions.items },
-  { id: "region-accommodation", title: t.whereToStay, intro: pick(guide, "stay_guide", lang), places: stays.items },
-  { id: "region-restaurant", title: t.whereToEat, intro: pick(guide, "food_guide", lang), places: restaurants.items },
+const groups: Array<{ id: string; title: string; intro: string; places: PlaceListing[] }> = [
+  { id: "region-attraction", title: t.thingsToDo, intro: pick(guide, "attractions", lang), places: attractions },
+  { id: "region-accommodation", title: t.whereToStay, intro: pick(guide, "stay_guide", lang), places: stays },
+  { id: "region-restaurant", title: t.whereToEat, intro: pick(guide, "food_guide", lang), places: restaurants },
 ];
 const gallery = [
   { photo: { src: banner, credit: guide.banner_image_credit }, alt: pick(guide, "banner_image_alt", lang) || name, label: name },
-  ...[...attractions.items, ...stays.items, ...restaurants.items]
+  ...[...attractions, ...stays, ...restaurants]
     .flatMap(place => {
       const photo = destinationPhoto(place);
       const label = pick(place, "name", lang);
@@ -87,7 +86,10 @@ const directory = "/" + lang + "/explore?province=" + slug;
           {gallery.map((slide, index) => (
             <img
               class:list={["province-gallery-slide", { "is-active": index === 0 }]}
-              src={slide.photo.src}
+              {...responsivePhoto(slide.photo.src, "(max-width: 780px) 92vw, (max-width: 1500px) 50vw, 760px")}
+              hidden={index !== 0}
+              fetchpriority={index === 0 ? "high" : "low"}
+              decoding="async"
               alt={slide.alt}
               loading={index === 0 ? "eager" : "lazy"}
               aria-hidden={index !== 0}
@@ -160,7 +162,17 @@ const directory = "/" + lang + "/explore?province=" + slug;
     const slides = document.querySelectorAll<HTMLImageElement>(".province-gallery-slide");
     const dots = document.querySelectorAll<HTMLButtonElement>("[data-gallery-dot]");
     const captions = document.querySelectorAll<HTMLElement>("[data-gallery-caption]");
-    const renderGallery = (index: number) => {
+    let requested = 0;
+    const renderGallery = async (index: number) => {
+      requested = index;
+      const target = slides[index];
+      // Keep the previous photo visible while the browser loads a new slide.
+      if (target.hidden) {
+        target.loading = "eager";
+        target.hidden = false;
+      }
+      if (index && !target.complete) await target.decode().catch(() => {});
+      if (requested !== index || (index && !target.naturalWidth)) return;
       slides.forEach((slide, i) => {
         slide.classList.toggle("is-active", i === index);
         slide.setAttribute("aria-hidden", String(i !== index));

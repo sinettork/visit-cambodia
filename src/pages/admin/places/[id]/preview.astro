@@ -1,6 +1,7 @@
 ---
 import AdminLayout from "../../../../layouts/AdminLayout.astro";
 import { getAdminContext } from "../../../../lib/admin";
+import { responsivePhoto } from "../../../../lib/responsivePhoto";
 
 const context = await getAdminContext(Astro.request, Astro.cookies);
 if (!context.user || !context.admin) return Astro.redirect("/admin/login");
@@ -27,7 +28,7 @@ const sourceUrls = Array.isArray(place.source_urls) ? place.source_urls.filter((
 
     <article class="container-lg admin-preview">
       <div class="mb-4">
-        <img src={place.image_url || "/images/angkor-wat-header.jpg"} alt="" />
+        <img {...responsivePhoto(place.image_url || "/images/angkor-wat-header.jpg", "(max-width: 1200px) 96vw, 1140px")} alt="" />
         <div>
           <span>{province}</span>
           <h2>{title}</h2>

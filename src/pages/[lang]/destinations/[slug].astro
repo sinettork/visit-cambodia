@@ -12,8 +12,9 @@ import PlaceCard from "../../../components/PlaceCard.astro";
 import PhotoCredit from "../../../components/PhotoCredit.astro";
 import { destinationPhoto } from "../../../lib/destinationPhotos";
 import FavoriteButton from "../../../components/FavoriteButton.astro";
-import { getNearbyPlaces, getPlace, getPlaceGuide, type Lang } from "../../../lib/catalog";
+import { getNearbyPlaces, getPlace, type Lang } from "../../../lib/catalog";
 import { nearbyPlaces } from "../../../lib/nearby";
+import { responsivePhoto } from "../../../lib/responsivePhoto";
 import { pick, T } from "../../../lib/i18n";
 
 if (Astro.params.lang !== "en" && Astro.params.lang !== "km") return Astro.rewrite("/404");
@@ -22,7 +23,8 @@ const place = Astro.params.slug ? await getPlace(Astro.params.slug) : null;
 
 if (!place) return Astro.redirect("/" + lang + "/explore");
 
-const [guide, related] = await Promise.all([getPlaceGuide(place.id), getNearbyPlaces(place, 12)]);
+const { guide } = place;
+const related = await getNearbyPlaces(place, 12);
 const nearby = nearbyPlaces(place, related.filter(item => !restrictedTemples.has(item.slug)));
 const t = T[lang];
 const km = lang === "km";
@@ -55,7 +57,7 @@ const admission = place.ticket_status === "free" ? t.ticketFree
   : place.ticket_status === "unknown" ? t.ticketUnknown : t.ticketCheck;
 const showTicket = place.ticket_status || place.ticket_url || (place.listing_type === "attraction" && amount != null);
 const about = guide && pick(guide, "about", lang);
-const highlight = restricted ? undefined : placeHighlight(place.slug, lang, guide?.["highlights_" + lang]);
+const highlight = restricted ? undefined : placeHighlight(place.slug, lang, guide && pick(guide, "highlights", lang));
 const sections = [
   { id: "place-history", title: t.destinationHistory, text: guide && pick(guide, "history", lang) },
   { id: "place-highlights", title: t.destinationHighlights, text: highlight?.text ?? (guide && pick(guide, "highlights", lang)) },
@@ -78,7 +80,7 @@ const sourceUrls = [...new Set(sources.filter((url): url is string =>
       {photo && (
         <figure>
           <div class="place-picture">
-            <img src={photo.src} alt={photo.attribution?.alt[lang] || pick(place, "image_alt", lang) || name} fetchpriority="high" />
+            <img {...responsivePhoto(photo.src, "(max-width: 780px) 92vw, (max-width: 1500px) 52vw, 760px")} alt={photo.attribution?.alt[lang] || pick(place, "image_alt", lang) || name} fetchpriority="high" />
           </div>
           {photo.credit && <figcaption><PhotoCredit photo={photo} lang={lang} /></figcaption>}
         </figure>

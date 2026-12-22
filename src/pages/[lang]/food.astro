@@ -1,4 +1,5 @@
 ---
+import { responsivePhoto } from "../../lib/responsivePhoto";
 import ActionLink from "../../components/ui/ActionLink.astro";
 import SectionTitle from "../../components/ui/SectionTitle.astro";
 import GuideHeader from "../../components/GuideHeader.astro";
@@ -28,7 +29,7 @@ const dishes = [
     {dishes.map(([photo, dish, copy]) => (
       <figure data-reveal>
         <div class="tile-photo">
-          <img src={"/images/food/" + photo + ".jpg"} alt="" decoding="async" />
+          <img {...responsivePhoto("/images/food/" + photo + ".jpg", "(max-width: 650px) 92vw, 45vw")} alt="" loading="lazy" decoding="async" />
         </div>
         <figcaption class="guide-copy">
           <h2>{dish}</h2>

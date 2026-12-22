@@ -193,21 +193,21 @@
 .tile-photo img { width: 100%; aspect-ratio: 1.62; transition: transform .45s; }
 
 /* Follow the subject across cards, guide rows, detail photos and gallery slides.
-   Match the original src so a replacement from the CMS keeps its own framing. */
-:is(.tile-photo, .place-intro) img[src="/images/travel/kep-crab-market.webp"] { object-position: 50% 20%; }
+   Match the original photo path so a replacement from the CMS keeps its own framing. */
+:is(.tile-photo, .place-intro) img[data-photo="/images/travel/kep-crab-market.webp"] { object-position: 50% 20%; }
 :is(.tile-photo, .place-intro) img:is(
-  [src="/images/travel/prasat-preah-vihear.webp"],
-  [src="/images/travel/phnom-da.webp"]
+  [data-photo="/images/travel/prasat-preah-vihear.webp"],
+  [data-photo="/images/travel/phnom-da.webp"]
 ) { object-position: center top; }
-:is(.tile-photo, .place-intro) img[src="/images/travel/wat-phnom-yat.webp"] { object-position: 50% 17%; }
-:is(.tile-photo, .place-intro) img[src="/images/travel/national-museum-cambodia.webp"] { object-position: 50% 32%; }
-:is(.tile-photo, .place-intro) img[src="/images/travel/koh-rong.webp"] { object-position: 20% 20%; }
-:is(.tile-photo, .place-intro) img[src="/images/travel/mondulkiri.webp"] { object-position: 85% 88%; }
-.place-intro img[src="/images/travel/island.webp"] { object-position: 10% 12%; }
-.place-intro img[src="/images/travel/oudong-mountain-heritage.webp"] { object-position: 32% 50%; }
-.place-intro img[src="/images/travel/stung-treng-ramsar-site.webp"] { object-position: 80% 50%; }
-.place-intro img[src="/images/travel/malis-restaurant-phnom-penh.webp"] { object-position: 25% 50%; }
-.tile-photo img[src="/images/food/fish-amok.jpg"] { object-position: center bottom; }
+:is(.tile-photo, .place-intro) img[data-photo="/images/travel/wat-phnom-yat.webp"] { object-position: 50% 17%; }
+:is(.tile-photo, .place-intro) img[data-photo="/images/travel/national-museum-cambodia.webp"] { object-position: 50% 32%; }
+:is(.tile-photo, .place-intro) img[data-photo="/images/travel/koh-rong.webp"] { object-position: 20% 20%; }
+:is(.tile-photo, .place-intro) img[data-photo="/images/travel/mondulkiri.webp"] { object-position: 85% 88%; }
+.place-intro img[data-photo="/images/travel/island.webp"] { object-position: 10% 12%; }
+.place-intro img[data-photo="/images/travel/oudong-mountain-heritage.webp"] { object-position: 32% 50%; }
+.place-intro img[data-photo="/images/travel/stung-treng-ramsar-site.webp"] { object-position: 80% 50%; }
+.place-intro img[data-photo="/images/travel/malis-restaurant-phnom-penh.webp"] { object-position: 25% 50%; }
+.tile-photo img[data-photo="/images/food/fish-amok.jpg"] { object-position: center bottom; }
 
 .destination-tile:hover img { transform: scale(1.045); }
 .tile-caption { grid-row: 2; padding: 16px 46px 0 1px; }

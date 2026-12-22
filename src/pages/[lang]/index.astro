@@ -7,6 +7,7 @@ import TravelShowcase from "../../components/TravelShowcase.astro";
 import { sampleEvents } from "../../data/events-data";
 import { T, type Lang } from "../../lib/i18n";
 import { legacyTarget } from "../../lib/legacyRoutes";
+import { responsivePhoto } from "../../lib/responsivePhoto";
 import "../../styles/home.css";
 
 if (Astro.params.lang !== "en" && Astro.params.lang !== "km") {
@@ -22,9 +23,7 @@ const festivals = ["khmer-new-year", "pchum-ben-festival", "water-festival-bon-o
 ---
 <SiteLayout lang={lang} title={t.discover} description={t.homeIntro} variant="home">
   <header class="panorama">
-    <img src="/images/travel/angkor-dawn.webp"
-      srcset="/images/travel/angkor-dawn-small.webp 1080w, /images/travel/angkor-dawn.webp 2560w"
-      sizes="100vw" fetchpriority="high"
+    <img {...responsivePhoto("/images/travel/angkor-dawn.webp", "100vw")} fetchpriority="high"
       alt={km ? "ថ្ងៃរះនៅប្រាសាទអង្គរវត្ត ខេត្តសៀមរាប" : "Sunrise at Angkor Wat, Siem Reap"} />
     <h1>{km ? t.discover : <><strong>VISIT</strong> Cambodia</>}</h1>
     <p>{km ? "ព្រះរាជាណាចក្រអច្ឆរិយៈ" : "Kingdom of Wonder"}</p>
@@ -35,7 +34,7 @@ const festivals = ["khmer-new-year", "pchum-ben-festival", "water-festival-bon-o
   <TravelShowcase lang={lang} />
 
   <section class="festival-section wrap" aria-labelledby="festival-title">
-    <img src="/images/travel/festival.webp" loading="lazy" decoding="async" data-reveal
+    <img {...responsivePhoto("/images/travel/festival.webp", "(max-width: 780px) 95vw, 50vw")} loading="lazy" decoding="async" data-reveal
       alt={km ? "ភ្លើងលម្អតាមផ្លូវនៅសៀមរាប" : "Festival lights over a street in Siem Reap"} />
     <div>
       <SectionTitle align="start" id="festival-title" data-reveal>{t.eventsTitle}</SectionTitle>

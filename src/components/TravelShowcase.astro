@@ -1,5 +1,6 @@
 ---
 import SectionTitle from "./ui/SectionTitle.astro";
+import { responsivePhoto } from "../lib/responsivePhoto";
 import type { Lang } from "../lib/i18n";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -18,12 +19,12 @@ const highlights = [
   {
     title: km ? "ភ្នំពេញ" : "Phnom Penh",
     description: km ? "រាជធានីមាត់ទន្លេ" : "The riverside capital",
-    fullWidth: 2160, image: "phnom-penh-river", url: "regions/phnom-penh", feature: "city",
+    image: "phnom-penh-river", url: "regions/phnom-penh", feature: "city",
   },
   {
     title: km ? "កំពត" : "Kampot",
     description: km ? "តាមដងព្រែកកំពត" : "Along the Kampot River",
-    fullWidth: 1800, image: "kampot", url: "regions/kampot", feature: "river",
+    image: "kampot", url: "regions/kampot", feature: "river",
   },
 ];
 ---
@@ -32,11 +33,7 @@ const highlights = [
   <div class="showcase-grid">
     {highlights.map(item => (
       <a href={`/${lang}/${item.url}`} data-feature={item.feature} data-reveal>
-        <img src={`/images/travel/${item.image}.webp`}
-          srcset={item.fullWidth
-            ? `/images/travel/${item.image}-small.webp 1080w, /images/travel/${item.image}.webp ${item.fullWidth}w`
-            : undefined}
-          sizes="(max-width: 575px) 100vw, (max-width: 1024px) 50vw, (max-width: 1775px) 30vw, 520px"
+        <img {...responsivePhoto(`/images/travel/${item.image}.webp`, "(max-width: 575px) 92vw, (max-width: 1024px) 50vw, (max-width: 1775px) 30vw, 520px", 1080)}
           alt="" loading="lazy" decoding="async" />
         <h3>{item.title}<span class="chevron" aria-hidden="true"></span></h3>
         <p>{item.description}</p>

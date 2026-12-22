@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import sharp from "sharp";
+import { encodeWebp } from "../../../lib/webp";
 import { getAdminContext } from "../../../lib/admin";
 
 const bucket = "admin-media";
@@ -62,28 +63,14 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
     if (!metadata.width || !metadata.height || metadata.width * metadata.height > maxPixels) {
       return redirect("/admin/media?error=image-dimensions", 303);
     }
-    const output = await source
-      .rotate()
-      .resize({ width: 2000, height: 1600, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 82, effort: 4 })
-      .toBuffer({ resolveWithObject: true });
+    const output = await encodeWebp(bytes, 1920);
+    if (!output) return redirect("/admin/media?error=image-too-large-after-optimization", 303);
     optimized = output.data;
     outputWidth = output.info.width;
     outputHeight = output.info.height;
-    if (optimized.byteLength > maxFileSize) {
-      const reduced = await sharp(bytes, { failOn: "warning", limitInputPixels: maxPixels })
-        .rotate()
-        .resize({ width: 1600, height: 1280, fit: "inside", withoutEnlargement: true })
-        .webp({ quality: 72, effort: 5 })
-        .toBuffer({ resolveWithObject: true });
-      optimized = reduced.data;
-      outputWidth = reduced.info.width;
-      outputHeight = reduced.info.height;
-    }
   } catch {
     return redirect("/admin/media?error=invalid-image", 303);
   }
-  if (optimized.byteLength > maxFileSize) return redirect("/admin/media?error=image-too-large-after-optimization", 303);
 
   const stem = file.name
     .replace(/\.[^.]+$/, "")
@@ -93,7 +80,19 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 48) || "image";
-  const filename = `${stem}-${crypto.randomUUID()}.webp`;
+  const key = `${stem}-${crypto.randomUUID()}`;
+  let filename = key + ".webp";
+  // Mark a file as responsive only once its small version exists. Older uploads
+  // and failed thumbnail uploads keep working through their original URL.
+  if (outputWidth > 640) {
+    const thumbnail = await encodeWebp(bytes, 640, 95_000).catch(() => null);
+    if (thumbnail?.info.width === 640) {
+      const { error } = await context.supabase.storage.from(bucket).upload("thumbs/" + key + ".webp", thumbnail.data, {
+        contentType: "image/webp", cacheControl: "31536000", upsert: false,
+      });
+      if (!error) filename = key + "-w" + outputWidth + ".webp";
+    }
+  }
   const { error } = await context.supabase.storage.from(bucket).upload(filename, optimized, {
     contentType: "image/webp",
     cacheControl: "31536000",

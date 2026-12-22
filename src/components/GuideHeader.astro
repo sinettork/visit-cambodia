@@ -1,20 +1,9 @@
 ---
-// Use the smaller local photograph when the rendered panel is narrow.
-const photos = {
-  "angkor-wat": ["angkor-wat-tile", 700, 1440],
-  "angkor-dawn": ["angkor-dawn-small", 1080, 2560],
-  "bayon-temple": ["bayon-temple-tile", 700, 1280],
-  "royal-palace": ["royal-palace-tile", 700, 1600],
-  "national-museum-cambodia": ["national-museum-cambodia-tile", 700, 1100],
-  "kep-crab-market": ["kep-crab-market-tile", 700, 1280],
-  "phnom-penh-river": ["phnom-penh-river-small", 1080, 2160],
-  "koh-rong": ["koh-rong-small", 1080, 1600],
-  kampot: ["kampot-small", 1080, 1800],
-} as const;
+import { responsivePhoto } from "../lib/responsivePhoto";
 
 interface Props {
   title: string;
-  photo: keyof typeof photos | "island" | "festival" | "siem-reap" | "phnom-penh" | "mondulkiri" | "kep-pepper";
+  photo: "angkor-wat" | "angkor-dawn" | "bayon-temple" | "royal-palace" | "national-museum-cambodia" | "kep-crab-market" | "phnom-penh-river" | "koh-rong" | "kampot" | "island" | "festival" | "siem-reap" | "phnom-penh" | "mondulkiri" | "kep-pepper";
   layout?: "landscape" | "center" | "right" | "light" | "split" | "compact";
   position?: string;
   subtitle?: string;
@@ -22,14 +11,11 @@ interface Props {
 const { title, photo, layout = "landscape", position, subtitle } = Astro.props;
 const src = photo === "kep-pepper" ? "/images/food/kep-crab-market.jpg" : `/images/travel/${photo}.webp`;
 const sizes = layout === "split" ? "(max-width: 680px) 100vw, 52vw" : layout === "compact" ? "58vw" : "100vw";
-const pair = Object.hasOwn(photos, photo) ? photos[photo as keyof typeof photos] : null;
 ---
 <header class="directory-title">
   <div class:list={["guide-banner", "banner-" + layout]} data-photo={photo} style={{ "--crop": position }}>
     <div class="banner-photo">
-      <img src={src} alt="" fetchpriority="high"
-        srcset={pair && `/images/travel/${pair[0]}.webp ${pair[1]}w, ${src} ${pair[2]}w`}
-        sizes={pair && sizes} />
+      <img {...responsivePhoto(src, sizes)} alt="" fetchpriority="high" />
     </div>
     <div class="page-width">
       <div class="banner-copy">

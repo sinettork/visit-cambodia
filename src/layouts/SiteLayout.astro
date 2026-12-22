@@ -22,6 +22,12 @@ const km = lang === "km";
 const t = T[lang];
 const base = "/" + lang;
 const path = variant === "error" ? "" : Astro.url.pathname.slice(base.length).replace(/\/$/, "");
+// Only anonymous catalogue HTML is shared. Leave searches, saved places and errors uncached.
+const publicCatalogue = /^\/(en|km)(?:\/(explore|map|plan|food|(?:regions|destinations)\/[^/]+))?\/?$/;
+if (!Astro.isPrerendered && !Astro.url.search && variant !== "error" &&
+    Astro.response.status === 200 && publicCatalogue.test(Astro.url.pathname)) {
+  Astro.response.headers.set("Vercel-CDN-Cache-Control", "public, s-maxage=60, stale-while-revalidate=120");
+}
 const langHref = (locale: Lang) => "/" + locale + path;
 const otherLang = km ? "en" : "km";
 const savedCurrent = path === "/saved" ? "page" : undefined;

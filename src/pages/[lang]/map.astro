@@ -3,7 +3,7 @@ import FilterBar from "../../components/ui/FilterBar.astro";
 import "leaflet/dist/leaflet.css";
 import GuideHeader from "../../components/GuideHeader.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
-import { getAllPlaces, type Lang } from "../../lib/catalog";
+import { getTripPlaces, type Lang } from "../../lib/catalog";
 import { pick, T } from "../../lib/i18n";
 
 export const prerender = true;
@@ -14,7 +14,7 @@ export function getStaticPaths() {
 const lang = (Astro.params.lang === "en" ? "en" : "km") as Lang;
 const km = lang === "km";
 const t = T[lang];
-const places = (await getAllPlaces()).filter(place =>
+const places = (await getTripPlaces()).filter(place =>
   place.lat != null && place.lng != null && Number.isFinite(Number(place.lat)) && Number.isFinite(Number(place.lng))
 );
 const provinces = [...new Map(places.flatMap(({ province }) =>

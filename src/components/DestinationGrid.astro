@@ -1,10 +1,10 @@
 ---
 import { destinationPhoto } from "../lib/destinationPhotos";
-import type { Lang, Place } from "../lib/catalog";
+import type { Lang, PlaceListing } from "../lib/catalog";
 import PlaceCard from "./PlaceCard.astro";
 
 interface Props {
-  places: Place[];
+  places: PlaceListing[];
   lang: Lang;
   priority?: boolean;
 }
@@ -19,7 +19,7 @@ const listings = entries.filter(entry => !entry.photo);
     <ul class:list={["destination-grid", i === 1 ? "text-list" : "photo-list"]}
       data-count={group.length} data-remainder={group.length % 3}>
       {group.map(({ place, photo }, index) => (
-        <PlaceCard place={place} photo={photo} lang={lang} eager={priority && index < 3} />
+        <PlaceCard place={place} photo={photo} lang={lang} eager={priority && index === 0} />
       ))}
     </ul>
   ))}
