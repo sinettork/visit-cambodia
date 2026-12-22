@@ -41,6 +41,10 @@ Admin uses /admin with Supabase Auth and role-based access through PostgreSQL RL
 
 ## Search indexing
 
+Use `https://www.camboquest.site` for both languages. The permanent redirect in `vercel.json` keeps old links working and leaves the Google and Bing verification files accessible on the previous host. Keep those files in `public/`.
+
+The [IndexNow key file](public/1eb0b9a2d6ad491d98de78a4fcb24d88.txt) is public proof of host ownership for URL notifications. Only notify search engines about URLs that have changed. The site does not submit anything automatically during builds.
+
 `/robots.txt` points to `/sitemap.xml` and excludes `/api/` from crawling. Keep admin URLs crawlable so search engines can read `noindex`. Admin authentication still controls access.
 
 The sitemap uses published Supabase record and guide edits for destination and province pages. Directory dates reflect the listings on each page. When a source-authored page changes substantially, update its entry in `src/data/page-revisions.ts` with the actual content revision time. Omit an unknown date. Rebuilds and styling changes alone do not change these dates.
