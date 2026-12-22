@@ -1,0 +1,38 @@
+---
+import type { Lang } from "../../lib/i18n";
+
+interface Props { lang: Lang }
+const label = Astro.props.lang === "km" ? "ត្រឡប់ទៅកំពូល" : "Back to top";
+---
+<a class="back-to-top" href="#top" aria-label={label} title={label}>
+  <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+    <circle class="top-progress" cx="24" cy="24" r="23" pathLength="1" transform="rotate(-90 24 24)" />
+    <path d="M16 14h16M16.5 25.5 24 18l7.5 7.5M24 18v16" stroke="currentColor" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round" />
+  </svg>
+</a>
+
+<script>
+  // The footer link also works without JavaScript. Short pages can run out of
+  // scroll distance before a full screen has passed.
+  const link = document.querySelector<HTMLAnchorElement>(".back-to-top")!;
+  let showAt = 0;
+  let visible = false;
+  function updateVisibility() {
+    const next = window.scrollY >= showAt;
+    if (next === visible) return;
+    visible = next;
+    link.dataset.visible = String(visible);
+  }
+  function measure() {
+    const distance = document.documentElement.scrollHeight - window.innerHeight;
+    showAt = Math.max(120, Math.min(window.innerHeight, distance) * 0.8);
+    updateVisibility();
+  }
+  link.classList.add("floating");
+  measure();
+  if ("ResizeObserver" in window) new ResizeObserver(measure).observe(document.body);
+  window.addEventListener("scroll", updateVisibility, { passive: true });
+  window.addEventListener("resize", measure);
+  window.addEventListener("pageshow", measure);
+</script>

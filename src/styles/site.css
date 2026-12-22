@@ -154,8 +154,45 @@ button { border: 0; background: transparent; padding: 0; }
 }
 .footer-groups h2 { font-size: 15px; color: var(--ink); margin-bottom: 14px; }
 .footer-groups a { display: block; width: fit-content; padding: 6px 0; }
-.footer-bottom { font-size: 13px; }
-.back-to-top { display: grid; place-items: center; width: 44px; height: 44px; font-size: 24px; }
+.footer-bottom {
+  position: relative; min-height: 88px; padding-inline-end: 64px;
+  padding-bottom: calc(26px + env(safe-area-inset-bottom)); font-size: 13px;
+}
+.back-to-top {
+  position: absolute; inset-inline-end: 0; bottom: calc(20px + env(safe-area-inset-bottom));
+  width: 48px; height: 48px; border-radius: 50%; color: var(--ink); background: white;
+  box-shadow: inset 0 0 0 1px #0002, 0 3px 14px #0002;
+}
+.back-to-top.floating {
+  position: fixed; z-index: 50;
+  inset-inline-end: max(16px, (100% - var(--width)) / 2 - 64px, env(safe-area-inset-right));
+}
+.back-to-top svg { display: block; width: 100%; height: 100%; }
+.back-to-top .top-progress { stroke: var(--red); stroke-width: 2; stroke-dasharray: 1; }
+.back-to-top.floating:not([data-visible="true"]),
+body:has(#site-navigation.is-open, #search-panel:not([hidden]),
+  :is(input:not([type="checkbox"]), textarea, select):focus) .back-to-top.floating {
+  visibility: hidden; opacity: 0; pointer-events: none; translate: 0 8px;
+}
+@media (hover: hover) {
+  .back-to-top:hover { color: var(--red); box-shadow: inset 0 0 0 1px #0002, 0 5px 18px #0003; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Start transitions only after the first reveal, never on initial layout. */
+  .back-to-top[data-visible] {
+    transition: opacity .2s, visibility .2s, translate .25s ease-out, color .18s, box-shadow .18s;
+  }
+  @supports (animation-timeline: scroll()) {
+    .back-to-top .top-progress {
+      animation: top-progress linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+@keyframes top-progress { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media print {
+  .back-to-top { display: none; }
+}
 #favorite-error:not(:empty) {
   position: fixed; top: calc(var(--header) + 12px); inset-inline: 0; margin: auto;
   width: fit-content; max-width: min(90%, 40em); padding: 12px 18px;

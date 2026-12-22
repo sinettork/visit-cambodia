@@ -45,6 +45,11 @@ function checkPublicUI(route, html) {
   if (route.endsWith("/travel-budget") && !html.includes('id="budget-results"')) problems.push("missing budget calculator");
   if (!html.includes('name="robots" content="index,follow"')) problems.push("public indexing disabled");
   if ((html.match(/<h1\b/g) ?? []).length !== 1) problems.push("expected one page heading");
+  const topLinks = html.match(/<a\b[^>]*\shref="#top"[^>]*>/g) ?? [];
+  const topLabel = route.startsWith("/km/") || route === "/km" ? "ត្រឡប់ទៅកំពូល" : "Back to top";
+  if (topLinks.length !== 1 || !topLinks[0].includes(`aria-label="${topLabel}"`) || !html.includes('id="top"')) {
+    problems.push("expected a single localized back-to-top link and its target");
+  }
   const title = html.match(/<title>(.*?)<\/title>/)?.[1];
   const wordmark = html.match(/<a\b[^>]*class="wordmark"[^>]*>(.*?)<\/a>/s)?.[1].replace(/<[^>]+>/g, "").trim();
   if (!title?.includes(siteName) || wordmark !== siteName || !html.includes(`property="og:site_name" content="${siteName}"`)) {

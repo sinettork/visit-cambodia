@@ -1,4 +1,5 @@
 ---
+import BackToTop from "../components/ui/BackToTop.astro";
 import Button from "../components/ui/Button.astro";
 import SearchField from "../components/ui/SearchField.astro";
 import Wordmark from "../components/ui/Wordmark.astro";
@@ -269,7 +270,6 @@ const footer = [
           <form action={base + "/explore"} role="search">
             <SearchField name="q" label={t.search} submitLabel={t.searchAction} />
           </form>
-          <a href="#top" class="back-to-top" aria-label={km ? "ត្រឡប់ទៅកំពូល" : "Back to top"}>↑</a>
         </div>
         <div class="footer-groups">
           {footer.map(group => (
@@ -282,6 +282,7 @@ const footer = [
         <div class="footer-bottom">
           <span data-reveal="row">© {new Date().getFullYear()} {siteName}</span>
           <span data-reveal="row">{km ? "សូមបញ្ជាក់ព័ត៌មានជាមួយប្រភពមូលដ្ឋានមុនចេញដំណើរ។" : "Confirm local details before travelling."}</span>
+          <BackToTop lang={lang} />
         </div>
       </div>
     </footer>
