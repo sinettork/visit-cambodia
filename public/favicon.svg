@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>CamboQuest</title>
+  <rect width="64" height="64" rx="14" fill="#fff"/>
+  <path fill="#c7000b" d="M30 17.8 26 24a9 9 0 0 0-6.6-2.9C14.6 21.1 12 25 12 32s2.6 10.9 7.4 10.9A9 9 0 0 0 26 40l4 6.2A15.1 15.1 0 0 1 19 50C9.5 50 4 43.2 4 32s5.5-18 15-18a15.1 15.1 0 0 1 11 3.8Z"/>
+  <g fill="none" stroke="#000" stroke-width="5">
+    <ellipse cx="45.5" cy="32" rx="12" ry="15.5"/>
+    <path d="m46 39 12.5 14"/>
+  </g>
+</svg>

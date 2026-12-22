@@ -2,6 +2,7 @@
 import Button from "../components/ui/Button.astro";
 import SearchField from "../components/ui/SearchField.astro";
 import Wordmark from "../components/ui/Wordmark.astro";
+import SiteIcons from "../components/ui/SiteIcons.astro";
 import "../styles/public.css";
 import { T, type Lang } from "../lib/i18n";
 import { siteName } from "../lib/site";
@@ -189,7 +190,7 @@ const footer = [
     {km && <link rel="preload" href="/fonts/google-sans-khmer-400-700.woff2" as="font" type="font/woff2" crossorigin="anonymous" />}
     <link rel="preload" href="/fonts/HuaweiSans-Regular.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
     <link rel="preload" href="/fonts/HuaweiSans-Bold.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
-    <link rel="icon" type="image/svg+xml" href="/images/temple.svg" />
+    <SiteIcons />
   </head>
   <body id="top" class={"site-" + variant}>
     <a class="skip-link" href="#main-content">{km ? "រំលងទៅមាតិកា" : "Skip to content"}</a>

@@ -5,6 +5,7 @@ import "@fortawesome/fontawesome-free/css/solid.min.css";
 import "../styles/admin.css";
 import { siteName } from "../lib/site";
 import Wordmark from "../components/ui/Wordmark.astro";
+import SiteIcons from "../components/ui/SiteIcons.astro";
 
 interface Props {
   email: string;
@@ -35,6 +36,7 @@ const dashboardActive = pathname === "/admin";
     <meta name="robots" content="noindex" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f4f7fb" />
+    <SiteIcons />
     <title>{siteName} Admin</title>
   </head>
   <body>

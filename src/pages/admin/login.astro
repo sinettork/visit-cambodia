@@ -4,6 +4,7 @@ import "../../styles/admin.css";
 import { createServerSupabase } from "../../lib/supabase";
 import { siteName } from "../../lib/site";
 import Wordmark from "../../components/ui/Wordmark.astro";
+import SiteIcons from "../../components/ui/SiteIcons.astro";
 const supabase = createServerSupabase({ request: Astro.request, cookies: Astro.cookies });
 const { data: { user } } = await supabase.auth.getUser();
 if (user) return Astro.redirect("/admin");
@@ -14,6 +15,7 @@ const error = Astro.url.searchParams.get("error") === "signin";
   <meta charset="UTF-8" />
   <meta name="robots" content="noindex" />
   <meta name="viewport" content="width=device-width" />
+  <SiteIcons />
   <title>Admin sign in | {siteName}</title>
 </head>
 <body class="admin-login-page bg-body-tertiary">
