@@ -1,0 +1,35 @@
+---
+import type { Lang } from "../../lib/i18n";
+import { destinationPhoto } from "../../lib/destinationPhotos";
+import PhotoCredit from "../PhotoCredit.astro";
+interface Props { lang: Lang; page?: string }
+const { lang, page = "index" } = Astro.props;
+const photos: Record<string, string[]> = {
+  index: ["kampong-luang-floating-village", "kampong-chhnang-floating-villages"],
+  surprise: ["bou-sra-waterfall", "la-plantation-pepper-farm"],
+  today: ["bou-sra-waterfall", "la-plantation-pepper-farm"],
+  "travel-style": ["la-plantation-pepper-farm"],
+  "after-angkor": ["bambootrain-battambang"],
+};
+const credited = (photos[page] ?? []).map(slug => destinationPhoto({ slug, image_url: null }));
+const kitchen = ["taste", "first-day", "riel"].includes(page);
+const extra = kitchen || page === "angkor" || page === "etiquette";
+---
+{(credited.length > 0 || extra) && (
+  <details class="quest-credits">
+    <summary>{lang === "km" ? "ប្រភពរូបភាព" : "Photo credits"}</summary>
+    {credited.map(photo => photo && <div><PhotoCredit photo={photo} lang={lang}/></div>)}
+    {(kitchen || page === "angkor") && <div>
+      {page === "angkor" ? "Markalexander100 · Bayonmarket01.JPG · CC BY-SA 3.0" : "Thomas Wanhoff · Num Banh Chok.jpg · CC BY-SA 2.0"}
+      <br/>https://commons.wikimedia.org/wiki/File:{page === "angkor" ? "Bayonmarket01.JPG" : "Num_Banh_Chok.jpg"}
+      <br/>https://creativecommons.org/licenses/by-sa/{page === "angkor" ? "3.0" : "2.0"}/
+      <br/>{lang === "km" ? "ប្តូរទំហំ និងទ្រង់ទ្រាយ" : "Resized for web"}
+    </div>}
+    {(kitchen || page === "travel-style" || page === "etiquette") && <div>Justin Watt · Market in Cambodia.jpg · Public domain</div>}
+  </details>
+)}
+<style>
+  .quest-credits { font-size: 14px; margin-top:32px; color:var(--muted); overflow-wrap:anywhere; }
+  .quest-credits :global(summary) { display:list-item; min-height:44px; padding-block:11px; width:fit-content; }
+  .quest-credits div { margin:10px 0; }
+</style>

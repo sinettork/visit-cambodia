@@ -2,6 +2,8 @@
 import CardPhoto from "../../components/ui/CardPhoto.astro";
 import ActionLink from "../../components/ui/ActionLink.astro";
 import SectionTitle from "../../components/ui/SectionTitle.astro";
+import ShareButton from "../../components/ui/ShareButton.astro";
+import ShareStory from "../../components/ui/ShareStory.astro";
 import GuideHeader from "../../components/GuideHeader.astro";
 import LocalTopic from "../../components/LocalTopic.astro";
 import { regionalDishes } from "../../data/cambodia-guides";
@@ -14,6 +16,7 @@ const lang=(Astro.params.lang==="en"?"en":"km") as Lang;
 const result=await getPlaces({category:"food",page:1,pageSize:48});
 const km = lang === "km";
 const title = km ? "ម្ហូបខ្មែរ" : "Cambodian Food";
+const invitation = km ? "ចង់សាកម្ហូបនេះជាមួយគ្នាទេ?" : "Would you try this with me?";
 const dishes = [
   ["fish-amok", km ? "អាម៉ុកត្រី" : "Fish amok",
     km ? "ត្រីចំហុយជាមួយខ្ទិះដូង និងគ្រឿងខ្មែរ ដាក់ក្នុងកន្ទោងស្លឹកចេក។" : "Fish steamed with coconut milk and Khmer curry paste in a folded banana leaf."],
@@ -23,16 +26,28 @@ const dishes = [
 ---
 <SiteLayout lang={lang} variant="food">
   <GuideHeader slot="banner" title={title} photo="kep-crab-market" layout="split" position="50% 18%">
-    <ActionLink slot="action" href="#where-to-eat">{km ? "កន្លែងញ៉ាំអាហារ" : "Where to eat"}</ActionLink>
+    <div slot="action" class="food-actions">
+      <ActionLink href="#where-to-eat">{km ? "កន្លែងញ៉ាំអាហារ" : "Where to eat"}</ActionLink>
+      <ShareButton lang={lang} kind="guide" story={{
+        kind: "guide", slug: "food", photo: "kep-crab-market", heading: title,
+        label: km ? "ម្ហូប និងភេសជ្ជៈ" : "Food & Drink",
+        message: km ? "តើយើងគួរសាកម្ហូបមួយណាមុន?" : "Which dish should we try first?",
+      }} />
+    </div>
   </GuideHeader>
   <div class="dish-pair">
     {dishes.map(([photo, dish, copy]) => (
-      <figure data-reveal>
+      <figure id={photo} data-reveal>
         <div class="tile-photo">
           <CardPhoto src={"/images/food/" + photo + ".jpg"} sizes="(max-width: 650px) 90vw, (max-width: 1400px) 44vw, 620px" alt="" />
         </div>
         <figcaption class="guide-copy">
-          <h2>{dish}</h2>
+          <div class="guide-heading">
+            <h2>{dish}</h2>
+            <ShareButton lang={lang} kind="dish" story={{
+              kind: "dish", slug: photo, photo, heading: dish, label: title, message: invitation,
+            }} />
+          </div>
           <p>{copy}</p>
         </figcaption>
       </figure>
@@ -41,7 +56,14 @@ const dishes = [
   <section class="guide-block" id="regional-food">
     <SectionTitle data-reveal>{km ? "មុខម្ហូបតាមតំបន់" : "Regional specialities"}</SectionTitle>
     <div class="guide-topics guide-topics-compact" data-reveal>
-      {regionalDishes.map(dish => <LocalTopic note={dish} lang={lang} region={dish.region[lang]} />)}
+      {regionalDishes.map(dish => (
+        <LocalTopic id={dish.slug} note={dish} lang={lang} region={dish.region[lang]}>
+          <ShareButton slot="action" lang={lang} kind="dish" story={{
+            kind: "dish", slug: dish.slug, photo: dish.storyPhoto,
+            heading: dish.title[lang], label: dish.region[lang], message: invitation,
+          }} />
+        </LocalTopic>
+      ))}
     </div>
   </section>
   <section class="guide-block" id="where-to-eat">
@@ -51,4 +73,10 @@ const dishes = [
       <ActionLink href={"/" + lang + "/explore?type=restaurant"}>{km ? "មើលភោជនីយដ្ឋានទាំងអស់" : "All restaurants"}</ActionLink>
     </div>
   </section>
+  <ShareStory lang={lang} collection="guide" />
+  <script src="../../lib/guide-topic.ts"></script>
 </SiteLayout>
+<style>
+  .food-actions { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 4px 24px; }
+  .dish-pair figure:target h2 { color: var(--red); }
+</style>

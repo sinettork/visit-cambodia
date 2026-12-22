@@ -4,6 +4,7 @@ import { governmentSources, isGovernmentLink } from "../../../lib/content-links"
 import { isCatalogueSlug } from "../../../lib/search";
 import TripGuide from "../../../components/TripGuide.astro";
 import Breadcrumb from "../../../components/ui/Breadcrumb.astro";
+import ShareStory from "../../../components/ui/ShareStory.astro";
 import ActionLink from "../../../components/ui/ActionLink.astro";
 import SectionTitle from "../../../components/ui/SectionTitle.astro";
 import Topic from "../../../components/ui/Topic.astro";
@@ -15,7 +16,7 @@ import { unconfirmedHours, verifiedHours, visitNotes } from "../../../data/visit
 import { placeHighlight } from "../../../data/cambodia-guides";
 import PlaceCard from "../../../components/PlaceCard.astro";
 import PhotoCredit from "../../../components/PhotoCredit.astro";
-import { destinationPhoto } from "../../../lib/destinationPhotos";
+import { destinationCover, destinationPhoto } from "../../../lib/destinationPhotos";
 import FavoriteButton from "../../../components/FavoriteButton.astro";
 import { getDestinationCredits, getNearbyPlaces, getPlace, type Lang } from "../../../lib/catalog";
 import { nearbyPlaces } from "../../../lib/nearby";
@@ -84,7 +85,17 @@ const links = [
   kind: "place", listingType: place.listing_type, name, links, province, restricted, introduction: about || summary,
   image: photo?.src, lat: place.lat, lng: place.lng,
 }}>
-  <Breadcrumb lang={lang} current={name} links={links} />
+  <div class="guide-navigation">
+    <Breadcrumb lang={lang} current={name} links={links} />
+    <ShareStory lang={lang} destination={{
+      kind: "place", slug: place.slug, ...destinationCover(photo),
+      heading: name, label: [province, km ? "កម្ពុជា" : "Cambodia"].filter(Boolean).join(" · "),
+      message: restricted ? (km ? "ពិនិត្យព័ត៌មានចូលទស្សនាមុនរៀបចំដំណើរ។" : "Check access updates before planning a visit.")
+        : place.listing_type === "restaurant" ? (km ? "តោះទៅញ៉ាំអាហារនៅទីនេះជាមួយគ្នា!" : "Want to eat here together?")
+        : place.listing_type === "accommodation" ? (km ? "តើយើងគួរស្នាក់នៅទីនេះទេ?" : "Should we stay here?")
+        : (km ? "ចង់ទៅលេងទីនេះជាមួយគ្នាទេ?" : "Want to explore this place together?"),
+    }} />
+  </div>
 
   <article>
     <header class:list={["place-intro", { "without-photo": !photo }]}>

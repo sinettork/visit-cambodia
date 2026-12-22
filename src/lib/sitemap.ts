@@ -1,4 +1,5 @@
 import { pageRevisions } from "../data/page-revisions.ts";
+import { activities } from "../data/experiences.ts";
 import { explorePageSize, publicSections, regionCardLimit, siteOrigin, travelLawSlugs } from "./site.ts";
 
 const languages = ["en", "km"] as const;
@@ -26,6 +27,7 @@ export function buildSitemap(provinces: SitemapRecord[], places: SitemapPlace[])
 
   const sections = ["", ...publicSections.map(slug => "/" + slug), ...travelLawSlugs.map(slug => "/laws/" + slug)];
   for (const path of sections) add(path);
+  for (const { slug } of activities) add("/experiences/" + slug, pageRevisions["/experiences"]);
   for (const province of provinces) {
     add("/regions/" + encodeURIComponent(province.slug), province.updated_at, province.guide?.updated_at);
   }

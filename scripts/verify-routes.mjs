@@ -1,6 +1,19 @@
 import { isGovernmentLink } from "../src/lib/content-links.ts";
 import { siteName, siteOrigin } from "../src/lib/site.ts";
 import { rielBanknotes } from "../src/data/riel-banknotes.ts";
+import { activities } from "../src/data/experiences.ts";
+import { sampleItineraries } from "../src/data/itineraries-data.ts";
+import { regionalDishes } from "../src/data/cambodia-guides.ts";
+import { sampleEvents } from "../src/data/events-data.ts";
+import { phrasebookCategories } from "../src/data/tools-data.ts";
+
+const shareSections = {
+  itineraries: sampleItineraries.map(item => item.slug),
+  food: ["fish-amok", "kampot-pepper-crab", ...regionalDishes.map(item => item.slug)],
+  events: sampleEvents.map(item => item.slug),
+  tools: ["currency", "riel-banknotes", "phrasebook", "emergency"],
+  "khmer-language-culture": ["phrasebook", "culture"],
+};
 
 const base = process.env.BASE_URL || "http://127.0.0.1:4321";
 const routes = [
@@ -22,6 +35,8 @@ const routes = [
   "/km/tools",
   "/en/plan",
   "/km/plan",
+  ...["experiences", ...activities.map(item => "experiences/" + item.slug)]
+    .flatMap(path => ["/en/" + path, "/km/" + path]),
   "/plan?lang=en",
   "/en/destinations/prasat-preah-vihear",
   "/km/regions/oddar-meanchey",
@@ -100,9 +115,31 @@ function checkPublicUI(route, html) {
   const cards = html.match(/<a\b[^>]*class="destination-tile"[^>]*>[\s\S]*?<\/a>/g) ?? [];
   const saves = html.match(/<button\b[^>]*data-favorite="[^"]+"[^>]*>/g) ?? [];
   const detail = route.includes("/destinations/");
+  const page = route.slice(4);
+  if (Object.hasOwn(shareSections, page) || /^(explore(?:\?|$)|regions\/|destinations\/|experiences\/|saved$)/.test(page)) {
+    const share = html.match(/<button\b[^>]*\bdata-share-story="[^"]+"[^>]*>/g) ?? [];
+    const dialogs = html.match(/<dialog\b[^>]*\bid="share-story"/g) ?? [];
+    const entries = shareSections[page] ?? [];
+    const pageActions = page === "itineraries" ? 0 : 1;
+    const phrasebook = entries.includes("phrasebook");
+    const label = route.startsWith("/km/") ? "ចែករំលែក" : "Share";
+    if (share.length !== entries.length + pageActions + Number(phrasebook) || dialogs.length !== 1 ||
+        (phrasebook && !share.some(button => button.includes('data-share-story="phrase"'))) ||
+        (entries.length && pageActions && !share.some(button => button.includes('data-share-story="guide"'))) ||
+        share.some(button => !button.includes('aria-haspopup="dialog"') || !button.includes('aria-label="' + label)) ||
+        entries.some(slug => !html.includes('id="' + slug + '"') ||
+          !share.some(button => button.includes('data-share-url="' + siteOrigin + route + '#' + slug + '"')))) {
+      problems.push("missing localized share action, route link or shared preview dialog");
+    }
+  }
+  const tripSuggestions = /\/experiences\/(travel-style|today|surprise)$/.test(route)
+    ? [...html.matchAll(/<a\b[^>]*href="\/(?:en|km)\/destinations\/([^"]+)"/g)].map(match => match[1]) : [];
+  for (const slug of tripSuggestions) {
+    if (!saves.some(save => save.includes(`data-favorite="${slug}"`))) problems.push("missing save control for " + slug);
+  }
   // Each link takes its accessible name directly from the visible place title and metadata.
   if (cards.some(card => !/<h3\b[^>]*>\s*[^\s<]/.test(card) || !/href="\/(en|km)\/destinations\/[^"]+"/.test(card)) ||
-      saves.length !== cards.length + Number(detail)) {
+      saves.length !== cards.length + Number(detail) + tripSuggestions.length) {
     problems.push("place link or save control missing");
   }
   const languagePath = route.slice(0, 3) + "/khmer-language-culture";
@@ -110,9 +147,21 @@ function checkPublicUI(route, html) {
     problems.push("missing language and culture navigation");
   }
   if (route === languagePath && !html.includes('id="culture"')) problems.push("missing culture section");
-  if (/\/(tools|khmer-language-culture)$/.test(route) &&
-      !['id="phrasebook"', 'id="phrase-search"', 'id="phrase-display"', "អរគុណ"].every(value => html.includes(value))) {
-    problems.push("missing Khmer phrasebook controls or content");
+  if (/\/(tools|khmer-language-culture)$/.test(route)) {
+    const targets = phrasebookCategories.flatMap(group => group.phrases.map(phrase => "phrase-" + phrase.audio));
+    if (new Set(targets).size !== targets.length || targets.some(id => !html.includes('id="' + id + '"'))) {
+      problems.push("missing or duplicate phrase link targets");
+    }
+    const phrasebook = ['id="phrasebook"', 'id="phrase-search"', 'id="phrase-display"',
+      'data-audio="/audio/khmer/thank-you.mp3"', 'listen-button', "អរគុណ",
+      'id="practice"', 'data-step="-1"', 'data-step="1"'];
+    if (!phrasebook.every(value => html.includes(value))) problems.push("missing Khmer phrasebook controls or content");
+    for (const location of ["list", "dialog"]) {
+      const controls = html.match(new RegExp(`<input[^>]+name="phrase-speed-${location}"[^>]*>`, "g")) ?? [];
+      if (!["1", "0.75"].every(rate => controls.some(control => control.includes(`value="${rate}"`)))) {
+        problems.push("missing playback speed in phrase " + location);
+      }
+    }
   }
   if (problems.length) console.error(route, problems);
   return !problems.length;

@@ -154,7 +154,7 @@ export function searchMetadata(page: Page) {
       "@type": "ListItem", position: i + 1, name: label, item: new URL(href, siteOrigin).href,
     })),
   };
-  const collection = ["/explore", "/food", "/events", "/itineraries", "/laws"].includes(path);
+  const collection = ["/explore", "/experiences", "/food", "/events", "/itineraries", "/laws"].includes(path);
   const webPage = {
     "@type": page.directory?.filter ? "SearchResultsPage" : collection ? "CollectionPage" : "WebPage",
     "@id": canonical + "#page", url: canonical, name: pageTitle, description, inLanguage: lang,

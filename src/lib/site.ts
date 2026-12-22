@@ -3,7 +3,7 @@ export const nameParts = ["Cambo", "Quest"] as const;
 export const siteName = nameParts.join("");
 
 export const publicSections = [
-  "explore", "discover", "events", "food", "itineraries", "khmer-language-culture",
+  "explore", "discover", "experiences", "events", "food", "itineraries", "khmer-language-culture",
   "laws", "map", "plan", "saved", "tools", "travel-budget",
 ] as const;
 export const travelLawSlugs = ["road-traffic", "tourism-law", "ministry-instruments"] as const;

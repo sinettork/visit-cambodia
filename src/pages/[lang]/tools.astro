@@ -3,6 +3,8 @@ import CurrencyConverter from "../../components/CurrencyConverter.astro";
 import ActionLink from "../../components/ui/ActionLink.astro";
 import Phrasebook from "../../components/Phrasebook.astro";
 import SectionTitle from "../../components/ui/SectionTitle.astro";
+import GuideShare from "../../components/ui/GuideShare.astro";
+import ShareStory from "../../components/ui/ShareStory.astro";
 import GuideHeader from "../../components/GuideHeader.astro";
 import ContactSources from "../../components/ContactSources.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
@@ -17,14 +19,17 @@ export function getStaticPaths() {
 const lang = (Astro.params.lang === "en" ? "en" : "km") as Lang;
 const km = lang === "km";
 const title = km ? "ឧបករណ៍ធ្វើដំណើរ" : "Travel Tools";
+const contacts = km ? "លេខទូរស័ព្ទសង្គ្រោះបន្ទាន់" : "Emergency contacts";
 ---
 <SiteLayout lang={lang} variant="tools">
   <GuideHeader slot="banner" title={title} photo="siem-reap" layout="compact" position="50% 37%">
+    <GuideShare slot="action" lang={lang} heading={title} photo="siem-reap" />
     <nav class="tool-links" aria-label={km ? "ក្នុងទំព័រនេះ" : "On this page"}>
       <a href="#currency">{km ? "ប្តូរប្រាក់" : "Currency"}</a>
-      <a href={"/" + lang + "/travel-budget"}>{km ? "ថវិកាដំណើរ" : "Travel Budget"}</a>
+      <a href="#riel-banknotes">{km ? "ក្រដាសប្រាក់រៀល" : "Riel banknotes"}</a>
       <a href="#phrasebook">{km ? "ឃ្លាសន្ទនា" : "Phrasebook"}</a>
       <a href="#emergency">{km ? "លេខសង្គ្រោះបន្ទាន់" : "Emergency contacts"}</a>
+      <a href={"/" + lang + "/travel-budget"}>{km ? "ថវិកាដំណើរ" : "Travel Budget"}</a>
       <a href={"/" + lang + "/plan"}>{T[lang].essentials}</a>
     </nav>
   </GuideHeader>
@@ -39,7 +44,10 @@ const title = km ? "ឧបករណ៍ធ្វើដំណើរ" : "Travel Too
   </div>
 
   <section id="emergency" class="guide-block">
-    <SectionTitle data-reveal>{km ? "លេខទូរស័ព្ទសង្គ្រោះបន្ទាន់" : "Emergency contacts"}</SectionTitle>
+    <div class="contacts-heading" data-reveal>
+      <SectionTitle>{contacts}</SectionTitle>
+      <GuideShare lang={lang} section="emergency" heading={contacts} photo="phnom-penh" />
+    </div>
     <div class="contact-list">
       {emergencyContacts.map(contact => (
         <div data-reveal>
@@ -47,10 +55,24 @@ const title = km ? "ឧបករណ៍ធ្វើដំណើរ" : "Travel Too
             <h3>{km ? contact.name_km : contact.name_en}</h3>
             <p>{km ? contact.description_km : contact.description_en}</p>
           </div>
-          <a href={"tel:" + contact.number.replace(/\s+/g, "").replace(/^0/, "+855")}>{contact.number}</a>
+          <a href={"tel:" + contact.number.replace(/\s+/g, "").replace(/^0/, "+855")}>
+            <span class="sr-only">{km ? "ហៅទៅ " + contact.name_km : "Call " + contact.name_en} </span>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" stroke="currentColor"
+              stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" fill="none">
+              <path d="M4.5 3h4l1.8 5.1-2.5 2.1c1.3 2.5 3.5 4.7 6 6l2.1-2.5 5.1 1.8v4c0 1-1 1.7-2 1.5C10.5 20 4 13.5 3 5c-.2-1 .5-2 1.5-2Z" />
+            </svg>
+            {contact.number}
+          </a>
         </div>
       ))}
     </div>
     <ContactSources lang={lang} />
   </section>
+  <ShareStory lang={lang} collection="guide" compact />
 </SiteLayout>
+<style>
+  .contacts-heading {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    margin-bottom: clamp(24px, 3vw, 48px);
+  }
+</style>

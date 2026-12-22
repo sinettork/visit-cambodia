@@ -1,0 +1,63 @@
+---
+import type { Lang } from "../../lib/i18n";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const km = lang === "km";
+---
+<div class="quest-split">
+  <figure>
+    <div class="seasons">
+      <div class="lake" role="img" aria-label={km ? "បឹងទន្លេសាបធំជាងនៅរដូវវស្សា។" : "The dark blue area of Tonlé Sap expands during the wet season."}></div>
+      <span class="grip" aria-hidden="true">↔</span>
+      <input aria-label={km ? "ប្រៀបធៀបរដូវ" : "Compare seasons"} type="range" min="0" max="100" value="50" data-season />
+    </div>
+    <div class="season-labels">
+      {[[km ? "រដូវវស្សា" : "Wet", km ? "៩ តុលា ២០០២" : "9 Oct 2002"],
+        [km ? "ប្រៀបធៀប" : "Compare", "50 / 50"],
+        [km ? "រដូវប្រាំង" : "Dry", km ? "២៩ មករា ២០០៣" : "29 Jan 2003"]].map(([season, date],i) =>
+        <button type="button" aria-pressed={i===1} value={100-50*i}>{season}<small>{date}</small></button>)}
+    </div>
+    <figcaption>Jesse Allen · MODIS Rapid Response Team, NASA GSFC</figcaption>
+  </figure>
+  <div class="quest-stack">
+    <h2>{km ? "ទន្លេដែលប្តូរទិស" : "A river that changes direction"}</h2>
+    <p>{km ? "អូសដើម្បីមើលព្រំទឹកបឹងទន្លេសាប។ នៅលើរូបផ្កាយរណបទាំងនេះ ពណ៌ខៀវចាស់បង្ហាញទឹក ពណ៌បៃតងបង្ហាញរុក្ខជាតិ។" : "Drag across Tonlé Sap or choose a season below the image. Dark blue shows water and bright green shows vegetation in these satellite images."}</p>
+    <p>{km ? "នៅរដូវវស្សា ទឹកមេគង្គឡើងខ្ពស់ធ្វើឱ្យទឹកទន្លេសាបហូរបញ្ច្រាសចូលបឹង។ ពេលទឹកមេគង្គស្រក ទឹកបឹងហូរចេញវិញ។" : "When the Mekong rises in the wet season, it pushes water up the Tonlé Sap River into the lake. As the Mekong falls, the lake drains back the other way."}</p>
+    <p>{km ? "មុនកក់ទូក សួរអ្នកបើកទូកអំពីផ្លូវដែលអាចទៅបានតាមកម្រិតទឹកបច្ចុប្បន្ន។" : "Before booking a boat, ask which waterways are accessible at the current water level."}</p>
+  </div>
+</div>
+<script>
+  import { earnStamp } from "../../lib/passport";
+  const range = document.querySelector<HTMLInputElement>("[data-season]");
+  if (range) {
+    const buttons = document.querySelectorAll<HTMLButtonElement>(".season-labels button");
+    const update = () => {
+      buttons.forEach(button => button.setAttribute("aria-pressed",String(button.value===range.value)));
+      document.querySelector<HTMLElement>(".seasons")!.style.setProperty("--wet", range.value+"%");
+      range.setAttribute("aria-valuetext", range.value+(document.documentElement.lang==="km"?"% រដូវវស្សា":"% wet season"));
+    };
+    update();
+    buttons.forEach(button => button.addEventListener("click", () => {
+      range.value = button.value;
+      update();
+      earnStamp();
+    }));
+    range.addEventListener("input", update);
+    range.addEventListener("change", earnStamp);
+  }
+</script>
+<style>
+  /* The original NASA plate contains two aligned 540 × 405 frames. */
+  .seasons { position:relative; border-radius:var(--corner); overflow:hidden; aspect-ratio:540/405; --wet:50%; }
+  .seasons:focus-within { outline:2px solid var(--red); outline-offset:3px; }
+  .lake, .lake::before { background:url("/images/experiences/tonle-sap.jpg") center 96.65% / 100% 210.86% no-repeat; }
+  .lake, .lake::before, .lake::after { content:""; position:absolute; inset:0; }
+  .lake::before { background-position:center top; clip-path:inset(0 calc(100% - var(--wet)) 0 0); }
+  .lake::after { left:var(--wet); border-left:2px solid white; }
+  .grip { position:absolute; top:50%; left:clamp(24px,var(--wet),100% - 24px); translate:-50% -50%; display:grid; place-items:center; width:44px; height:44px; border-radius:50%; color:var(--ink); background:white; box-shadow:0 1px 8px #0003; font-size:24px; }
+  .seasons input[type=range] { position:absolute; inset:0; height:100%; margin:0; opacity:0; touch-action:pan-y; }
+  .season-labels { display:grid; grid-template-columns:1fr 1fr 1fr; margin-top:10px; }
+  .season-labels button { padding-block:6px; border-bottom:2px solid var(--line); }
+  .season-labels button[aria-pressed=true] { color:var(--red); border-color:currentColor; }
+  .season-labels small { display:block; font-size:13px; }
+</style>

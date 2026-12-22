@@ -1,0 +1,75 @@
+---
+import type { Lang } from "../../lib/i18n";
+import CardPhoto from "../ui/CardPhoto.astro";
+import ActionLink from "../ui/ActionLink.astro";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const km = lang === "km";
+const t = (en: string, kh: string) => km ? kh : en;
+const stops = [
+  [1,"siem-reap","regions/siem-reap",t("Markets & crafts","ផ្សារ និងសិប្បកម្ម"), t("Stay in Siem Reap","បន្តនៅសៀមរាប"),t("Keep your base. Walk the market in the morning and spend the afternoon at a craft workshop in town.","ដើរផ្សារពេលព្រឹក ហើយចូលទស្សនាសិប្បកម្មក្នុងក្រុងពេលរសៀល។")],
+  [2,"bambootrain-battambang","regions/battambang",t("Countryside","ជនបទ"),t("Battambang","បាត់ដំបង"),t("Allow half a day by road. Walk the riverside before dinner and spend the next day in the countryside.","ទុកពេលកន្លះថ្ងៃធ្វើដំណើរតាមផ្លូវគោក។ ដើរមាត់ស្ទឹងមុនអាហារពេលល្ងាច និងទៅជនបទនៅថ្ងៃបន្ទាប់។")],
+  [3,"phnom-penh-river","regions/phnom-penh",t("City & food","ទីក្រុង និងម្ហូប"),t("Phnom Penh","ភ្នំពេញ"),t("Keep day one for the drive, roughly six hours plus stops. Spend day two at the National Museum and riverfront and day three tasting market dishes.","ទុកថ្ងៃដំបូងសម្រាប់ដំណើរប្រហែលប្រាំមួយម៉ោងបូកពេលឈប់។ ថ្ងៃទីពីរទៅសារមន្ទីរជាតិ និងមាត់ទន្លេ។ ថ្ងៃទីបីសាកម្ហូបនៅផ្សារ។")],
+  [4,"koh-rong","destinations/koh-rong",t("Island beaches","ឆ្នេរកោះ"),t("Koh Rong","កោះរ៉ុង"),t("Allow a full travel day to Sihanoukville and stay overnight. Take a morning ferry, enjoy a beach day and keep day four for the boat back to the mainland.","ទុកមួយថ្ងៃធ្វើដំណើរទៅក្រុងព្រះសីហនុ និងស្នាក់នៅមួយយប់។ ជិះទូកពេលព្រឹក សម្រាកលើកោះ និងទុកថ្ងៃទីបួនត្រឡប់មកដីគោក។")],
+] as const;
+---
+<section class="quest-stack" data-after>
+  <div class="trip-controls">
+    <label>{t("Days left","ថ្ងៃនៅសល់")}
+      <select>{[1,2,3,4].map(n => <option value={n} selected={n===3}>{n}{n===4 && "+"} {km ? "ថ្ងៃ" : n===1 ? "day" : "days"}</option>)}</select>
+    </label>
+    <label>{t("What interests you?","តើអ្នកចូលចិត្តអ្វី?")}
+      <select>{stops.map(([, , ,label], i) => <option value={i} selected={i===2}>{label}</option>)}</select>
+    </label>
+  </div>
+  <div aria-live="polite" class="quest-stack">
+    <div hidden data-warning class="quest-inset">
+      <p><strong data-needs></strong> {t("With your time, stay closer or allow more days.","អ្នកអាចនៅជិតជាងនេះ ឬបន្ថែមថ្ងៃ។")}</p>
+      <button type="button" class="travel-link" data-extend>{t("Show the longer trip","មើលដំណើរវែងជាងនេះ")}</button>
+    </div>
+    {stops.map(([days,photo,path,,title,copy],i) => <section class="quest-split" data-days={days} data-stop={photo} hidden={i!==2}>
+      <CardPhoto src={"/images/travel/"+photo+".webp"} sizes="(max-width:740px) 90vw, 500px" alt="" />
+      <div class="quest-stack">
+        <h2>{title}</h2>
+        <strong data-length>{days}{km ? " ថ្ងៃ" : days===1 ? " day" : " days"}</strong>
+        <p>{copy}</p>
+        {days>1 && <small>{t("Starts in Siem Reap. Allow extra time to return and confirm transport before booking.","ចេញពីសៀមរាប។ ទុកពេលត្រឡប់ និងបញ្ជាក់ការធ្វើដំណើរមុនកក់។")}</small>}
+        <ActionLink href={"/"+lang+"/"+path}>{t("See the guide","មើលការណែនាំ")}</ActionLink>
+      </div>
+    </section>)}
+  </div>
+</section>
+<script>
+  import { earnStamp } from "../../lib/passport";
+  const root = document.querySelector("[data-after]");
+  if (root) {
+    const [days, interest] = root.querySelectorAll("select");
+    const trips = [...root.querySelectorAll<HTMLElement>("[data-days]")];
+    const note = root.querySelector<HTMLElement>("[data-warning]")!;
+    function update() {
+      const choice = trips[Number(interest.value)];
+      const fits = Number(days.value) >= Number(choice.dataset.days);
+      note.hidden = fits;
+      if (!fits) {
+        const name = choice.querySelector("h2")!.textContent;
+        note.querySelector("[data-needs]")!.textContent = name+(document.documentElement.lang==="km"?" ត្រូវការ ":" needs ")+ choice.querySelector("[data-length]")!.textContent+".";
+      }
+      trips.forEach(trip => trip.hidden = trip !== (fits ? choice : trips[0]));
+    }
+    note.querySelector("button")!.addEventListener("click", () => {
+      days.value = trips[Number(interest.value)].dataset.days!;
+      update();
+      days.focus();
+    });
+    update();
+    root.addEventListener("change", () => { update(); earnStamp(); });
+  }
+</script>
+<style>
+  .trip-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); align-items:end; gap:12px; max-width:540px; }
+  @media (max-width:420px) {
+    label { font-size:14px; }
+    select { padding-inline:6px; font-size:16px; }
+    .trip-controls { grid-template-columns:minmax(0,.77fr) minmax(0,1.23fr); }
+  }
+</style>

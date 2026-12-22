@@ -1,0 +1,17 @@
+---
+import type { Lang } from "../../lib/i18n";
+import ShareButton from "./ShareButton.astro";
+
+interface Props {
+  lang: Lang;
+  heading: string;
+  photo: string;
+  section?: string;
+}
+const { lang, heading, photo, section } = Astro.props;
+const kind = section ? "section" : "guide";
+const slug = section ?? Astro.url.pathname.split("/").filter(Boolean).at(-1)!;
+---
+<ShareButton lang={lang} kind={kind} story={{
+  kind, slug, photo, heading, label: lang === "km" ? "កម្ពុជា" : "Cambodia", message: "",
+}} />

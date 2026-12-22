@@ -1,0 +1,240 @@
+---
+import type { ActivitySlug } from "../../data/experiences";
+import type { Lang } from "../../lib/i18n";
+import type { DestinationStory } from "../../lib/share-story";
+import Button from "./Button.astro";
+import ShareButton from "./ShareButton.astro";
+
+type Props = { lang: Lang; compact?: boolean } & (
+  | { slug: ActivitySlug; destination?: never; shareUrl?: never; collection?: never }
+  | { destination: DestinationStory; slug?: never; shareUrl?: string; collection?: never }
+  | { collection: "saved" | "itinerary" | "guide"; slug?: never; destination?: never; shareUrl?: never }
+);
+const { lang, slug, destination, shareUrl, collection, compact } = Astro.props;
+const km = lang === "km";
+const titles = {
+  place: km ? "ចែករំលែកទីកន្លែងនេះ" : "Share this place",
+  region: km ? "ចែករំលែកមគ្គុទ្ទេសក៍នេះ" : "Share this guide",
+  guide: km ? "ចែករំលែកមគ្គុទ្ទេសក៍នេះ" : "Share this guide",
+  directory: km ? "ចែករំលែកគោលដៅ" : "Share destinations",
+  experience: km ? "ចែករំលែកបទពិសោធន៍" : "Share this experience",
+  saved: km ? "ចែករំលែកបញ្ជីទីកន្លែង" : "Share this list",
+  itinerary: km ? "ចែករំលែកគម្រោងដំណើរ" : "Share this itinerary",
+};
+const descriptions = {
+  saved: km ? "អ្នកមានតំណអាចមើលបញ្ជីនេះ។ ការកែប្រែពេលក្រោយមិនប៉ះពាល់ដល់តំណនេះទេ។" : "Anyone with the link can see these places. Later edits won’t change this list.",
+  itinerary: km ? "ផ្ញើតំណឱ្យមិត្តភក្តិមើលផែនការតាមថ្ងៃ ឬរក្សាទុករូបភាពសម្រាប់ Story។" : "Send the day-by-day plan to a friend or save the image for Stories.",
+  filtered: km ? "តំណនេះរក្សាតម្រង ដោយមិនបញ្ចូលពាក្យស្វែងរករបស់អ្នក។" : "The link includes your filters and leaves out your search text.",
+  guide: km ? "រក្សាទុករូបភាពសម្រាប់ Story ឬផ្ញើតំណឱ្យមិត្តភក្តិ។" : "Save the image for Stories or send the link to a friend.",
+  experience: km ? "រក្សាទុករូបភាពសម្រាប់ Story ឬផ្ញើតំណឱ្យមិត្តភក្តិសាកល្បង។" : "Save for Instagram or Facebook Stories, or send the activity link to a friend.",
+};
+const description = descriptions[collection ?? (shareUrl ? "filtered" : destination ? "guide" : "experience")];
+---
+{!collection && <ShareButton lang={lang} kind={slug ?? destination!.kind} story={destination} shareUrl={shareUrl} />}
+<dialog id="share-story" aria-labelledby="share-title" closedby="any">
+  <form method="dialog">
+    <button autofocus aria-label={km ? "បិទ" : "Close"}>
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+    </button>
+  </form>
+  <div class="share-body">
+    <div class="preview">
+      <span>{km ? "កំពុងរៀបចំរូបភាព…" : "Preparing image…"}</span>
+      <img width="1080" height="1920" alt="" hidden />
+    </div>
+    <div class="share-options">
+      <h2 id="share-title">{compact ? (km ? "ចែករំលែក" : "Share") : titles[collection ?? destination?.kind ?? "experience"]}</h2>
+      {!compact && <p>{description}</p>}
+      {slug === "budget" && (
+        <label hidden><input type="checkbox" />{km ? "បង្ហាញចំនួនថ្ងៃប៉ាន់ស្មាន" : "Show my estimated days"}</label>
+      )}
+      <div class="share-actions">
+        {collection && <Button data-send-link hidden>{km ? "ផ្ញើតំណ" : "Send link"}</Button>}
+        <Button data-send hidden>{km ? "ចែករំលែករូបភាព" : "Share image"}</Button>
+        <Button data-save disabled>
+          <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+          </svg>
+          {km ? "រក្សាទុករូបភាព" : "Save image"}
+        </Button>
+        <Button variant="quiet" data-link>
+          <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 7l2-2a5 5 0 1 1 7 7l-2 2M7 10l-2 2a5 5 0 1 0 7 7l2-2M8 16l8-8"/>
+          </svg>
+          {km ? "ចម្លងតំណ" : "Copy link"}
+        </Button>
+      </div>
+      <textarea hidden readonly rows="2" aria-label={km ? "តំណសម្រាប់ចែករំលែក" : "Link to share"}></textarea>
+      <small role="status"></small>
+    </div>
+  </div>
+</dialog>
+<script>
+  import type { ActivitySlug } from "../../data/experiences";
+  import type { PageStory } from "../../lib/share-story";
+
+  const dialog = document.querySelector<HTMLDialogElement>("#share-story")!;
+  let source: PageStory | ActivitySlug;
+  const km = document.documentElement.lang === "km";
+  const preview = dialog.querySelector("img")!;
+  const save = dialog.querySelector<HTMLButtonElement>("[data-save]")!;
+  const send = dialog.querySelector<HTMLButtonElement>("[data-send]")!;
+  const sendLink = dialog.querySelector<HTMLButtonElement>("[data-send-link]");
+  const title = dialog.querySelector("#share-title")!;
+  const defaultTitle = title.textContent;
+  const days = dialog.querySelector("input");
+  const status = dialog.querySelector("small")!;
+  const manual = dialog.querySelector("textarea")!;
+  const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!.href;
+  let url = canonical;
+  let image: File | undefined;
+  let revision = 0;
+
+  function clearImage() {
+    revision++;
+    image = undefined;
+    if (preview.src) URL.revokeObjectURL(preview.src);
+    preview.removeAttribute("src");
+    preview.alt = "";
+    preview.hidden = send.hidden = save.disabled = true;
+  }
+  async function prepare() {
+    clearImage();
+    const request = revision;
+    dialog.removeAttribute("data-failed");
+    status.textContent = "";
+    try {
+      const { renderStory } = await import("../../lib/share-story");
+      const story = await renderStory(source, km, days?.checked ?? false);
+      if (request !== revision) return;
+      image = story.file;
+      preview.src = URL.createObjectURL(image);
+      preview.alt = story.alt;
+      preview.hidden = save.disabled = false;
+      send.hidden = !navigator.share || !navigator.canShare?.({ files: [image] });
+    } catch {
+      if (request !== revision) return;
+      dialog.setAttribute("data-failed", "");
+      status.textContent = km ? "មិនអាចបង្កើតរូបភាពបានទេ។ អ្នកអាចចម្លងតំណបាន។" : "The image couldn’t load. You can still copy the link.";
+    }
+  }
+
+  function openStory(opener: HTMLButtonElement) {
+    document.dispatchEvent(new Event("quest-stop"));
+    source = opener.dataset.destination ? JSON.parse(opener.dataset.destination) : opener.dataset.shareStory as ActivitySlug;
+    url = opener.dataset.shareUrl ?? canonical;
+    title.textContent = opener.dataset.shareTitle ?? defaultTitle;
+    if (sendLink) sendLink.hidden = !navigator.share || navigator.canShare?.({ url }) === false;
+    manual.hidden = true;
+    if (days) {
+      days.checked = false;
+      days.closest("label")!.hidden = !document.querySelector(".budget-results:not([hidden])");
+    }
+    dialog.showModal();
+    prepare();
+  }
+  document.querySelectorAll<HTMLButtonElement>("[data-share-story]").forEach(opener => {
+    opener.hidden = typeof dialog.showModal !== "function";
+    opener.addEventListener("click", () => openStory(opener));
+  });
+  dialog.addEventListener("close", clearImage);
+  days?.addEventListener("change", prepare);
+  sendLink?.addEventListener("click", async () => {
+    status.textContent = "";
+    try { await navigator.share({ url, title: typeof source === "string" ? document.title : source.heading }); }
+    catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      status.textContent = km ? "សូមចម្លងតំណរួចផ្ញើទៅមិត្តភក្តិ។" : "Copy the link to send it to a friend.";
+    }
+  });
+  send.addEventListener("click", async () => {
+    if (!image) return;
+    status.textContent = "";
+    try { await navigator.share({ files: [image] }); }
+    catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      status.textContent = km ? "សូមរក្សាទុករូបភាពរួចចែករំលែកពីឧបករណ៍របស់អ្នក។" : "Save the image, then share it from your device.";
+    }
+  });
+  save.addEventListener("click", () => {
+    if (!image) return;
+    const link = document.createElement("a");
+    link.download = image.name;
+    link.href = preview.src;
+    link.click();
+  });
+  dialog.querySelector("[data-link]")!.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      status.textContent = km ? "បានចម្លងតំណ" : "Link copied";
+    } catch {
+      manual.hidden = false;
+      manual.value = url;
+      manual.focus();
+      manual.select();
+      status.textContent = km ? "សូមចម្លងតំណខាងលើ។" : "Copy the selected link above.";
+    }
+  });
+</script>
+<style>
+  svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  form button { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; min-width: 44px; }
+  :global(body:has(#share-story[open])) { overflow: hidden; }
+  dialog { border: 0; border-radius: var(--corner); background: white; color: var(--ink); width: min(646px, 94vw); max-width: none; max-height: 94dvh; padding: 24px; overscroll-behavior: contain; }
+  dialog::backdrop { background: #1118; }
+  form { position: absolute; top: 6px; right: 6px; }
+  form button { border-radius: 50%; }
+  form button:hover { background: var(--paper); }
+  .share-body { display: grid; grid-template-columns: min(42%, 32dvh) minmax(0, 1fr); gap: 6%; align-items: center; }
+  .preview { position: relative; display: grid; place-items: center; background: var(--paper); aspect-ratio: 9 / 16; border-radius: var(--control-radius); overflow: hidden; }
+  .preview span { color: var(--muted); font-size: 14px; }
+  .preview img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .share-options { padding: 22px 12px 8px 0; }
+  .share-options h2 { font-size: 24px; }
+  @media (min-width: 601px) {
+    .share-options h2 + .share-actions { margin-top: 16px; }
+  }
+  .share-options p { color: var(--muted); font-size: 15px; margin: 12px 0 16px; }
+  .share-options label { display: flex; gap: 10px; align-items: center; min-height: 44px; margin-bottom: 10px; font-size: 15px; cursor: pointer; font-weight: 400; }
+  .share-options input { width: 19px; height: 19px; margin: 0; accent-color: var(--red); flex: none; }
+  .share-actions { display: grid; gap: 4px; }
+  .share-actions :global(button) { gap: 8px; }
+  .share-actions :global(button:disabled) { opacity: .6; cursor: progress; }
+  .share-actions :global([data-send]:not([hidden]) + [data-save]) { background: transparent; color: var(--ink); }
+  .share-actions :global([data-send]:not([hidden]) + [data-save]:hover) { color: var(--red); }
+  .share-actions :global([data-send-link]) { grid-column: 1 / -1; }
+  .share-actions :global([data-send-link]:not([hidden]) ~ :is([data-save], [data-send])) {
+    background: transparent; color: var(--ink);
+  }
+  .share-actions :global([data-send-link]:not([hidden]) ~ button:hover) { color: var(--red); }
+  .share-actions :global([data-send-link][hidden] ~ [data-link]) {
+    background: var(--red); color: white; text-decoration: none;
+  }
+  .share-actions :global([data-send-link][hidden] ~ [data-save]) { background: transparent; color: var(--ink); }
+  .share-actions :global([data-send-link][hidden] ~ [data-link]:hover) { background: var(--red-hover); }
+  .share-options small { display: block; text-align: center; font-size: 14px; color: var(--muted); }
+  .share-options textarea { width: 100%; font-size: 16px; }
+  dialog[data-failed] { width: min(400px, 94vw); }
+  dialog[data-failed] .share-body { display: block; }
+  dialog[data-failed] :is(.preview, label, p), dialog[data-failed] :global([data-save]) { display: none; }
+  @media (max-width: 600px) {
+    dialog { padding: 16px 20px; width: min(370px, 94vw); }
+    .share-body { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .share-options { display: contents; }
+    .share-options h2 { grid-row: 1; font-size: 20px; padding-right: 30px; }
+    .preview { width: min(66%, 26dvh); margin-inline: auto; }
+    .share-options p { margin: 0; font-size: 14px; line-height: 1.55; text-align: center; }
+    .share-options label { justify-content: center; margin: 0; }
+    .share-actions { grid-template-columns: 1fr 1fr; }
+    .share-actions :global([data-send]) { grid-column: 1 / -1; }
+    .share-actions :global(button) { padding: 6px 4px; font-size: 15px; }
+    .share-actions :global(button svg) { flex: none; }
+    .share-options small:empty { display: none; }
+    dialog[data-failed] .share-actions { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) and (max-height: 620px) {
+    .preview { width: 22dvh; }
+    dialog { padding: 14px; }
+    .share-body { gap: 6px; }
+  }
+</style>

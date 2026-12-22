@@ -1,0 +1,193 @@
+---
+import Player from "./Player.astro";
+import { getPhrase } from "../../data/tools-data";
+import type { Lang } from "../../lib/i18n";
+import FavoriteButton from "../FavoriteButton.astro";
+import ActionLink from "../ui/ActionLink.astro";
+import CardPhoto from "../ui/CardPhoto.astro";
+import Button from "../ui/Button.astro";
+interface Props { lang: Lang; slug: string }
+const { lang, slug } = Astro.props;
+const km = lang === "km";
+const today = slug === "today";
+function phraseLabel(audio: string) {
+  const { km, phonetic } = getPhrase(audio);
+  return km + " · " + phonetic;
+}
+const t = (en: string, kh: string) => km ? kh : en;
+const ideas = [
+  ["ta-prohm", t("Ta Prohm","ប្រាសាទតាព្រហ្ម"), t("Look up from the roots to see just how far the spung trees reach above the temple walls.","មើលពីឫសដើមស្ពង់ឡើងទៅកំពូលដែលខ្ពស់ផុតជញ្ជាំងប្រាសាទ។")],
+  ["la-plantation-pepper-farm", t("Kampot pepper","ម្រេចកំពត"), t("Ask your guide to show you pepper berries at different stages of ripeness.","សុំឱ្យមគ្គុទ្ទេសក៍បង្ហាញផ្លែម្រេចតាមដំណាក់កាលនៃការទុំ។")],
+  ["koh-rong", t("Koh Rong","កោះរ៉ុង"), t("Choose a beach before booking your ferry. Which pier is closest to your stay?","ជ្រើសរើសឆ្នេរមុនកក់ទូក។ តើផែណានៅជិតកន្លែងស្នាក់នៅជាងគេ?")],
+  ["national-museum-cambodia", t("National Museum","សារមន្ទីរជាតិ"), t("Pick one sculpture and study the hands. How would you describe the gesture?","រើសចម្លាក់មួយ ហើយសង្កេតមើលដៃ។ តើកាយវិការនោះបង្ហាញអ្វី?")],
+  ["bayon-temple", t("Bayon Temple","ប្រាសាទបាយ័ន"), t("Beyond the famous faces, look for fish carved above the marketplace.","ក្រៅពីព្រះភ័ក្ត្រដ៏ល្បី រកមើលត្រីឆ្លាក់នៅពីលើផ្សារ។")],
+  ["kep-crab-market", t("Kep crab market","ផ្សារក្ដាមកែប"), t("Look for fresh green Kampot pepper still on the stem when you order crab.","ពេលកុម្ម៉ង់ក្ដាម រកមើលម្រេចកំពតខ្ចីទាំងចង្កោម។")],
+  ["angkor-wat", t("Angkor Wat","ប្រាសាទអង្គរវត្ត"), t("Stay a little after sunrise to see the towers reflected in the pond.","ក្រោយថ្ងៃរះ ស្នាក់នៅបន្តិចដើម្បីមើលកំពូលប្រាសាទឆ្លុះក្នុងទឹកស្រះ។")],
+  ["bou-sra-waterfall", t("Bou Sra waterfall","ទឹកជ្រោះប៊ូស្រា"), t("Pause on the viewing path and listen for the waterfall before you see it.","ឈប់លើផ្លូវទស្សនា ហើយស្តាប់សំឡេងទឹកជ្រោះមុនឃើញផ្ទាល់។")],
+];
+if (today) ideas.push(
+  ["siem-reap", phraseLabel("thank-you"), t("Try saying thank you to the person who serves your morning coffee.","សាកនិយាយអរគុណទៅកាន់អ្នកលក់កាហ្វេពេលព្រឹក។"), "khmer-language-culture"],
+  ["kampot", t("Num banh chok","នំបញ្ចុក"), t("In Kampot, try rice noodles with teuk m’hech, a broth made with sea fish.","នៅកំពត សាកនំបញ្ចុកទឹកម្ហិចធ្វើពីត្រីសមុទ្រ។"), "food"],
+  ["phnom-penh", phraseLabel("hello"), t("Say hello to a friend in Khmer today.","សួស្ដីមិត្តរបស់អ្នកជាភាសាខ្មែរនៅថ្ងៃនេះ។"), "khmer-language-culture"],
+);
+const prompts = km ? [
+  "តើអ្នកគួរសង្កេតមើលអ្វីនៅលើជញ្ជាំងប្រាសាទ?",
+  "តើអ្នកអាចសួរអ្វីនៅចម្ការម្រេច?",
+  "មុនកក់ទូក តើគួរជ្រើសអ្វីមុន?",
+  "តើចម្លាក់អាចប្រាប់អ្វីតាមកាយវិការ?",
+  "តើគេឆ្លាក់សត្វអ្វីពីលើផ្សារ?",
+  "តើគ្រឿងទេសអ្វីលេចធ្លោនៅកែប?",
+  "ហេតុអ្វីគួរនៅបន្តិចក្រោយថ្ងៃរះ?",
+  "តើអ្នកអាចសម្គាល់ទឹកជ្រោះដោយមិនចាំបាច់មើលបានទេ?",
+  "តើអ្នកនឹងអរគុណនរណាថ្ងៃនេះ?",
+  "តើនំបញ្ចុកនៅកំពតមានអ្វីប្លែក?",
+  "តើអ្នកនឹងប្រើពាក្យនេះជាមួយនរណា?"
+] : [
+  "What’s worth looking up for at Ta Prohm?", "What could you ask a pepper grower?",
+  "What should you choose before you book the ferry?", "What can a sculpture say without words?",
+  "Which animals swim above the market at Bayon?", "What goes with fresh crab in Kep?",
+  "Why linger after sunrise?", "What will you hear before you see the falls?",
+  "Who will you thank today?", "What makes Kampot’s noodles special?", "Who can you greet with this phrase?"
+];
+const base = "/"+lang+"/";
+---
+<div data-discovery={slug} class="quest-stack">
+  {today && <time class="quest-step"></time>}
+  <div aria-live="polite">
+    {ideas.map(([photo,title,tip,link], i) => (
+      <article class="quest-split" data-step data-id={photo} hidden={i!==0}>
+        <CardPhoto sizes="(max-width:740px) 90vw, 500px" alt="" src={"/images/travel/"+photo+".webp"} />
+        <div class="quest-stack">
+          <h2>{title}</h2>
+          {today ? (
+            <details data-tip>
+              <summary>{prompts[i]} <span>{t("Reveal","បង្ហាញ")}</span></summary>
+              <p>{tip}</p>
+              {link === "khmer-language-culture" && <div data-phrase={photo==="phnom-penh"?"hello":"thank-you"}></div>}
+            </details>
+          ) : <p>{tip}</p>}
+          <div class="quest-actions">
+            <ActionLink href={base+(link ?? "destinations/"+photo)}>{link ? t("Explore the guide","មើលការណែនាំ") : t("View place","មើលទីកន្លែង")}</ActionLink>
+            {!link && <FavoriteButton slug={photo} name={title} lang={lang}/>}
+          </div>
+          {!today && <div class="quest-actions">
+            <Button data-again>{t("Another place","មើលកន្លែងផ្សេង")}</Button>
+            <Button data-previous variant="quiet" hidden>{t("Previous","មុន")}</Button>
+          </div>}
+        </div>
+      </article>
+    ))}
+  </div>
+  {today && <div data-voice hidden><Player lang={lang}/></div>}
+</div>
+<script>
+  import { cambodiaDay, nextChoice } from "../../lib/experience-planner";
+  import { earnStamp } from "../../lib/passport";
+  import { readTripList, writeTripList } from "../../lib/tripStorage";
+  const root = document.querySelector<HTMLElement>("[data-discovery]");
+  if (root) {
+    const list = [...root.querySelectorAll<HTMLElement>("[data-id]")];
+    const ids = list.map(a => a.dataset.id!);
+    const key = "camboquest:discoveries";
+    let seen = [...readTripList(key)].filter(id => ids.includes(id));
+    function reveal(index: number) {
+      list.forEach((article,i) => article.hidden = index !== i);
+    }
+    const picks: number[] = [];
+    let position = -1;
+    function showPick() {
+      const index = picks[position];
+      reveal(index);
+      const selected = list[index];
+      selected.querySelector<HTMLElement>("[data-previous]")!.hidden = position === 0;
+      const hash = "#place=" + ids[index];
+      const share = document.querySelector<HTMLButtonElement>('[data-share-story="surprise"]');
+      if (share) share.dataset.shareUrl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!.href + hash;
+      if (location.hash !== hash) {
+        history.replaceState(history.state, "", hash);
+        window.dispatchEvent(new Event("filters-changed"));
+      }
+      return selected;
+    }
+    function surprise(event?: Event) {
+      if (position === picks.length-1) {
+        const pick = nextChoice(ids, seen);
+        seen = seen.length >= ids.length ? [pick] : [...seen, pick];
+        writeTripList(key, seen);
+        picks.push(ids.indexOf(pick));
+      }
+      position++;
+      const selected = showPick();
+      if (event) {
+        selected.querySelector<HTMLButtonElement>("[data-again]")!.focus({preventScroll:true});
+        earnStamp();
+      }
+    }
+    const date = root.querySelector("time");
+    if (date) {
+      let currentDay: number | undefined;
+      const update = () => {
+        const now = new Date();
+        const day = cambodiaDay(+now);
+        if (currentDay === day) return;
+        currentDay = day;
+        date.dateTime = now.toISOString();
+        // Some browsers fall back to English when formatting Khmer dates.
+        const local = new Date(day * 86400000);
+        const months = ["មករា","កុម្ភៈ","មីនា","មេសា","ឧសភា","មិថុនា","កក្កដា","សីហា","កញ្ញា","តុលា","វិច្ឆិកា","ធ្នូ"];
+        date.textContent = document.documentElement.lang === "km"
+          ? [local.getUTCDate(),months[local.getUTCMonth()],local.getUTCFullYear()].join(" ").replace(/\d/g, n => "០១២៣៤៥៦៧៨៩"[Number(n)])
+          : now.toLocaleDateString("en-GB", { timeZone: "Asia/Phnom_Penh", dateStyle: "long" });
+        const index = day % ids.length;
+        document.dispatchEvent(new Event("quest-stop"));
+        reveal(index);
+        const voice = root!.querySelector<HTMLElement>("[data-voice]")!;
+        const slot = list[index].querySelector<HTMLElement>("[data-phrase]");
+        voice.hidden = !slot;
+        if (slot) {
+          slot.append(voice);
+          voice.dataset.track = "/audio/khmer/"+slot.dataset.phrase+".mp3";
+        }
+        setTimeout(update, (day + 1) * 86400000 - 7 * 3600000 - Number(now) + 100);
+      };
+      list.forEach(item => {
+        const details = item.querySelector("details")!;
+        details.addEventListener("toggle", () => {
+          if (details.open) earnStamp();
+          else document.dispatchEvent(new Event("quest-stop"));
+        });
+      });
+      update();
+      window.addEventListener("pageshow", update);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) update(); });
+    } else {
+      function openPick() {
+        const id = new URLSearchParams(location.hash.slice(1)).get("place");
+        if (id && ids.includes(id)) {
+          picks.splice(position + 1, Infinity, ids.indexOf(id));
+          seen = [...seen.filter(item => item !== id), id];
+          writeTripList(key, seen);
+        }
+        surprise();
+      }
+      openPick();
+      window.addEventListener("hashchange", openPick);
+      root.querySelectorAll("[data-again]").forEach(b => b.addEventListener("click", surprise));
+      root.querySelectorAll("[data-previous]").forEach(b => b.addEventListener("click", () => {
+        if (!position) return;
+        position--;
+        const selected = showPick();
+        selected.querySelector<HTMLElement>(position ? "[data-previous]" : "[data-again]")!.focus({preventScroll:true});
+      }));
+      root.querySelectorAll("[data-favorite],article a").forEach(b => b.addEventListener("click", earnStamp));
+    }
+  }
+</script>
+<style>
+  summary { line-height:1.6; padding-block:10px; }
+  summary::marker, summary span { color:var(--red); }
+  summary span { margin-inline-start:6px; font-size:14px; }
+  [open] summary span { display:none; }
+  [data-phrase] { margin-top:16px; }
+  article[data-id="kep-crab-market"] :global(img) { object-position:center 17%; }
+</style>

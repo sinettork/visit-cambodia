@@ -3,9 +3,12 @@ export type PhraseCategory = {
   category_km: string;
   category_en: string;
   phrases: Array<{
+    audio: string;
     km: string;
     phonetic: string;
     en: string;
+    // Alternative spellings and keywords for lookup, never shown as pronunciation.
+    search?: string[];
   }>;
 };
 
@@ -15,16 +18,16 @@ export const phrasebookCategories: PhraseCategory[] = [
     category_km: "ការគួរសម និងការសន្ទនាទូទៅ",
     category_en: "Greetings & Polite Essentials",
     phrases: [
-      { km: "សួស្ដី", phonetic: "Suos sdei", en: "Hello (informal)" },
-      { km: "ជំរាបសួរ", phonetic: "Chum reap suor", en: "Hello (formal)" },
-      { km: "អរគុណ", phonetic: "Orkun", en: "Thank you" },
-      { km: "អរគុណច្រើន", phonetic: "Orkun Chran", en: "Thank you very much" },
-      { km: "សូមទោស", phonetic: "Soum Tou", en: "Excuse me / Sorry" },
-      { km: "ជំរាបលា", phonetic: "Chum reap lea", en: "Goodbye (formal)" },
-      { km: "បាទ / ចាស", phonetic: "Baht (Male) / Chaas (Female)", en: "Yes" },
-      { km: "ទេ / អត់ទេ", phonetic: "Te / Ot Te", en: "No" },
-      { km: "សុខសប្បាយជាទេ?", phonetic: "Sok Sabay Te?", en: "How are you?" },
-      { km: "សុខសប្បាយ", phonetic: "Sok Sabay", en: "I am fine" },
+      { audio: "hello", km: "សួស្ដី", phonetic: "Suos sdei", en: "Hello (informal)", search: ["sousdey", "suosdey", "susaday"] },
+      { audio: "hello-formal", km: "ជម្រាបសួរ", phonetic: "Chum reap suor", en: "Hello (formal)", search: ["chom reap suor", "jom riab sua"] },
+      { audio: "thank-you", km: "អរគុណ", phonetic: "Aw kun", en: "Thank you", search: ["orkun", "akun", "awkun"] },
+      { audio: "thank-you-very-much", km: "អរគុណច្រើន", phonetic: "Aw kun chraen", en: "Thank you very much", search: ["orkun chran", "akun chran", "aw kun chran"] },
+      { audio: "sorry", km: "សូមទោស", phonetic: "Soum toh", en: "Excuse me / Sorry", search: ["soum tou", "som toh"] },
+      { audio: "goodbye-formal", km: "ជម្រាបលា", phonetic: "Chum reap lea", en: "Goodbye (formal)", search: ["chum reap la", "chum reap lia", "chom reap lea"] },
+      { audio: "yes", km: "បាទ / ចាស", phonetic: "Baat (men) / Chaah (women)", en: "Yes", search: ["baht", "chaas"] },
+      { audio: "no", km: "ទេ / អត់ទេ", phonetic: "Te / Ot te", en: "No" },
+      { audio: "how-are-you", km: "សុខសប្បាយជាទេ?", phonetic: "Sok sabay chea te?", en: "How are you?", search: ["sok sabay te", "sok sabai"] },
+      { audio: "fine", km: "សុខសប្បាយ", phonetic: "Sok sabay", en: "I’m fine", search: ["sok sabai"] },
     ],
   },
   {
@@ -32,17 +35,17 @@ export const phrasebookCategories: PhraseCategory[] = [
     category_km: "ការកុម្ម៉ង់ម្ហូប និងភេសជ្ជៈ",
     category_en: "Dining & Ordering Food",
     phrases: [
-      { km: "នៅទីនេះមានម្ហូបប្រចាំតំបន់អ្វីខ្លះ?", phonetic: "Nov ti nih mean m'hop pracham damban avei khlah?", en: "What local dishes do you serve?" },
-      { km: "សុំនំបញ្ចុកមួយចាន", phonetic: "Som num banh chok muoy chan", en: "One bowl of Khmer rice noodles, please" },
-      { km: "តើម្ហូបនេះមានប្រហុកទេ?", phonetic: "Tae m'hop nih mean prahok te?", en: "Does this dish contain prahok (fermented fish paste)?" },
-      { km: "សូមគិតលុយ", phonetic: "Soum Kit Luy", en: "Check / Bill please" },
-      { km: "ឆ្ងាញ់ណាស់", phonetic: "Chnganh Nas", en: "Very delicious!" },
-      { km: "សូមទឹកបរិសុទ្ធមួយដប", phonetic: "Soum teuk borisoth muoy dop", en: "One bottle of water, please" },
-      { km: "កុំដាក់ស្ករ", phonetic: "Kom Dak Skor", en: "No sugar please" },
-      { km: "កុំដាក់ម្ទេស / អត់ហឹរ", phonetic: "Kom dak mtes / Ot haer", en: "No chili / Not spicy" },
-      { km: "ខ្ញុំហូបបួស (ម្ហូបបួស)", phonetic: "Knhom Houb Buos (Mhoub Buos)", en: "I am vegetarian" },
-      { km: "សូមមីនុយមួយ", phonetic: "Soum Menu Mouy", en: "Can I see the menu please?" },
-      { km: "កាហ្វេទឹកដោះគោទឹកកក", phonetic: "Cafe Teuk Doh Kou Teuk Kork", en: "Iced milk coffee" },
+      { audio: "local-dishes", km: "នៅទីនេះមានម្ហូបប្រចាំតំបន់អ្វីខ្លះ?", phonetic: "Nov ti nih mean m’hop pracham tamban avei khlah?", en: "What local dishes do you serve?" },
+      { audio: "rice-noodles", km: "សុំនំបញ្ចុកមួយចាន", phonetic: "Som num banh chok muoy chan", en: "One bowl of Khmer rice noodles, please" },
+      { audio: "prahok", km: "តើម្ហូបនេះមានប្រហុកទេ?", phonetic: "Tae m’hop nih mean prahok te?", en: "Does this contain prahok (fermented fish paste)?" },
+      { audio: "bill", km: "សូមគិតលុយ", phonetic: "Soum keut luy", en: "The bill, please", search: ["soum kit luy", "check"] },
+      { audio: "delicious", km: "ឆ្ងាញ់ណាស់", phonetic: "Chhnganh nah", en: "Delicious!", search: ["chnganh nas"] },
+      { audio: "water", km: "សូមទឹកបរិសុទ្ធមួយដប", phonetic: "Soum teuk barisot muoy dap", en: "One bottle of water, please" },
+      { audio: "no-sugar", km: "កុំដាក់ស្ករ", phonetic: "Kom dak skaw", en: "No sugar, please", search: ["kom dak skor"] },
+      { audio: "no-chilli", km: "កុំដាក់ម្ទេស / អត់ហឹរ", phonetic: "Kom dak mteh / Ot haer", en: "No chili / Not spicy", search: ["mtes", "chilli"] },
+      { audio: "vegetarian", km: "ខ្ញុំហូបបួស", phonetic: "Knyom houp buoh", en: "I’m vegetarian", search: ["khnhom houb buos", "ម្ហូបបួស"] },
+      { audio: "menu", km: "សុំមើលបញ្ជីម្ហូបបានទេ?", phonetic: "Som meul banhchi m’hop ban te?", en: "May I see the menu?", search: ["មីនុយ", "ម៉ឺនុយ"] },
+      { audio: "iced-coffee", km: "កាហ្វេទឹកដោះគោទឹកកក", phonetic: "Ka-fe teuk doh ko teuk kak", en: "Iced coffee with milk", search: ["cafe", "iced milk coffee"] },
     ],
   },
   {
@@ -50,13 +53,13 @@ export const phrasebookCategories: PhraseCategory[] = [
     category_km: "ការទិញឥវ៉ាន់ និងតថ្លៃនៅផ្សារ",
     category_en: "Shopping & Market Bargaining",
     phrases: [
-      { km: "ថ្លៃប៉ុន្មាន?", phonetic: "Tlay Ponman?", en: "How much is this?" },
-      { km: "ថ្លៃពេកហើយ", phonetic: "Tlay Pek Haey", en: "Too expensive" },
-      { km: "ចុះថ្លៃបន្តិចបានទេ?", phonetic: "Choh Tlay Bonteh Ban Te?", en: "Can you give a small discount?" },
-      { km: "ខ្ញុំយកមួយនេះ", phonetic: "Knhom Yok Mouy Nih", en: "I will take this one" },
-      { km: "មានទំហំធំជាងនេះទេ?", phonetic: "Mean Tomhom Thom Cheang Nih Te?", en: "Do you have a larger size?" },
-      { km: "មួយ ពីរ បី បួន ប្រាំ", phonetic: "Mouy, Pi, Bei, Buon, Pram", en: "1, 2, 3, 4, 5" },
-      { km: "ដប់ ម្ភៃ ហាសិប មួយរយ", phonetic: "Dop, Mphay, Hahsib, Mouy Roy", en: "10, 20, 50, 100" },
+      { audio: "price", km: "ថ្លៃប៉ុន្មាន?", phonetic: "Thlai ponman?", en: "How much is it?", search: ["price", "how much is this"] },
+      { audio: "expensive", km: "ថ្លៃពេកហើយ", phonetic: "Thlai pek haey", en: "That’s too expensive" },
+      { audio: "discount", km: "ចុះថ្លៃបន្តិចបានទេ?", phonetic: "Choh thlai bantech ban te?", en: "Could you lower the price a little?", search: ["discount"] },
+      { audio: "take-this", km: "ខ្ញុំយកមួយនេះ", phonetic: "Knyom yok muoy nih", en: "I’ll take this one" },
+      { audio: "larger-size", km: "មានទំហំធំជាងនេះទេ?", phonetic: "Mean tumhum thom cheang nih te?", en: "Do you have a larger size?" },
+      { audio: "count-to-five", km: "មួយ ពីរ បី បួន ប្រាំ", phonetic: "Muoy, pii, bei, buon, pram", en: "1, 2, 3, 4, 5" },
+      { audio: "tens", km: "ដប់ ម្ភៃ ហាសិប មួយរយ", phonetic: "Dap, mphei, ha-sep, muoy roy", en: "10, 20, 50, 100", search: ["mphay", "hahsib"] },
     ],
   },
   {
@@ -64,14 +67,14 @@ export const phrasebookCategories: PhraseCategory[] = [
     category_km: "ទិសដៅ និងការធ្វើដំណើរ",
     category_en: "Directions & Getting Around",
     phrases: [
-      { km: "ទៅ...ថ្លៃប៉ុន្មាន?", phonetic: "Tov [Destination] Tlay Ponman?", en: "How much to go to [Destination]?" },
-      { km: "បត់ឆ្វេង", phonetic: "Bot Chhveng", en: "Turn left" },
-      { km: "បត់ស្តាំ", phonetic: "Bot Sdam", en: "Turn right" },
-      { km: "ទៅត្រង់", phonetic: "Tov Trang", en: "Go straight" },
-      { km: "ឈប់នៅទីនេះ", phonetic: "Chhob Nov Tinhe", en: "Stop here please" },
-      { km: "បន្ទប់ទឹកនៅឯណា?", phonetic: "Bantob Teuk Nov E Na?", en: "Where is the restroom?" },
-      { km: "ឆ្ងាយទេ?", phonetic: "Chhngay Te?", en: "Is it far?" },
-      { km: "ជិត", phonetic: "Chit", en: "Near / Close" },
+      { audio: "fare", km: "ទៅទីនោះថ្លៃប៉ុន្មាន?", phonetic: "Tov ti nuh thlai ponman?", en: "How much to get there?" },
+      { audio: "turn-left", km: "បត់ឆ្វេង", phonetic: "Bat chhveng", en: "Turn left" },
+      { audio: "turn-right", km: "បត់ស្តាំ", phonetic: "Bat sdam", en: "Turn right" },
+      { audio: "straight", km: "ទៅត្រង់", phonetic: "Tov trang", en: "Go straight" },
+      { audio: "stop-here", km: "សូមឈប់នៅទីនេះ", phonetic: "Soum chhop nov ti nih", en: "Please stop here", search: ["chhob nov tinhe"] },
+      { audio: "restroom", km: "បន្ទប់ទឹកនៅឯណា?", phonetic: "Bantup teuk nov ae na?", en: "Where is the restroom?" },
+      { audio: "far", km: "ឆ្ងាយទេ?", phonetic: "Chhngay te?", en: "Is it far?" },
+      { audio: "near", km: "ជិត", phonetic: "Chit", en: "Nearby", search: ["close"] },
     ],
   },
   {
@@ -79,11 +82,11 @@ export const phrasebookCategories: PhraseCategory[] = [
     category_km: "ការស្នាក់នៅសណ្ឋាគារ",
     category_en: "At the hotel",
     phrases: [
-      { km: "មានបន្ទប់ទំនេរទេ?", phonetic: "Mean bantop tumne te?", en: "Do you have a room available?" },
-      { km: "មួយយប់ថ្លៃប៉ុន្មាន?", phonetic: "Muoy yub thlai ponman?", en: "How much is it per night?" },
-      { km: "ខ្ញុំបានកក់បន្ទប់រួចហើយ។", phonetic: "Khnhom ban kak bantop ruoch haey.", en: "I have a reservation." },
-      { km: "តើមានអាហារពេលព្រឹកទេ?", phonetic: "Tae mean aha pel pruek te?", en: "Is breakfast available?" },
-      { km: "ខ្ញុំអាចផ្ញើអីវ៉ាន់នៅទីនេះបានទេ?", phonetic: "Khnhom ach phnhae eyvan nov ti nih ban te?", en: "Can I leave my luggage here?" },
+      { audio: "room-available", km: "មានបន្ទប់ទំនេរទេ?", phonetic: "Mean bantup tumnei te?", en: "Do you have a room available?" },
+      { audio: "per-night", km: "មួយយប់ថ្លៃប៉ុន្មាន?", phonetic: "Muoy yup thlai ponman?", en: "How much per night?" },
+      { audio: "reservation", km: "ខ្ញុំបានកក់បន្ទប់រួចហើយ។", phonetic: "Knyom ban kak bantup ruoch haey.", en: "I’ve booked a room.", search: ["reservation"] },
+      { audio: "breakfast", km: "តើមានអាហារពេលព្រឹកទេ?", phonetic: "Tae mean aha pel preuk te?", en: "Is breakfast available?" },
+      { audio: "luggage", km: "ខ្ញុំអាចទុកឥវ៉ាន់នៅទីនេះបានទេ?", phonetic: "Knyom ach tuk eyvan nov ti nih ban te?", en: "Can I leave my luggage here?", search: ["ផ្ញើអីវ៉ាន់", "អីវ៉ាន់"] },
     ],
   },
   {
@@ -91,14 +94,24 @@ export const phrasebookCategories: PhraseCategory[] = [
     category_km: "ស្ថានភាពសង្គ្រោះបន្ទាន់",
     category_en: "Emergencies & Help",
     phrases: [
-      { km: "ជួយផង!", phonetic: "Chuoy Phorng!", en: "Help!" },
-      { km: "ខ្ញុំត្រូវការជួបគ្រូពេទ្យ", phonetic: "Knhom Trovkar Chuob Kruu Pet", en: "I need to see a doctor" },
-      { km: "មន្ទីរពេទ្យនៅឯណា?", phonetic: "Montir Pet Nov E Na?", en: "Where is the hospital?" },
-      { km: "ខ្ញុំវង្វេងផ្លូវហើយ", phonetic: "Knhom Vongveng Plov Haey", en: "I am lost" },
-      { km: "សូមទូរស័ព្ទទៅប៉ូលិស", phonetic: "Soum Tourasap Tov Police", en: "Please call the police" },
+      { audio: "help", km: "ជួយផង!", phonetic: "Chuoy phawng!", en: "Help!", search: ["chuoy phorng", "chuoy phong"] },
+      { audio: "doctor", km: "ខ្ញុំត្រូវការជួបគ្រូពេទ្យ", phonetic: "Knyom trov ka chuob kru pet", en: "I need to see a doctor" },
+      { audio: "hospital", km: "មន្ទីរពេទ្យនៅឯណា?", phonetic: "Monti pet nov ae na?", en: "Where is the hospital?" },
+      { audio: "lost", km: "ខ្ញុំវង្វេងផ្លូវហើយ", phonetic: "Knyom vongveng plov haey", en: "I’m lost" },
+      { audio: "call-police", km: "សូមទូរស័ព្ទទៅប៉ូលិស", phonetic: "Soum turasap tov poulih", en: "Please call the police" },
     ],
   },
 ];
+
+const phrasesByAudio = new Map(phrasebookCategories.flatMap(group =>
+  group.phrases.map(phrase => [phrase.audio, phrase] as const)
+));
+
+export function getPhrase(audio: string) {
+  const phrase = phrasesByAudio.get(audio);
+  if (!phrase) throw new Error("Unknown Khmer phrase: " + audio);
+  return phrase;
+}
 
 export type EmergencyContact = {
   name_km: string;

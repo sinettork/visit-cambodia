@@ -166,7 +166,7 @@ function update() {
     else url.searchParams.delete(key);
   }
   if (url.href !== location.href) history.pushState(null, "", url);
-  window.dispatchEvent(new Event("map-filters-changed"));
+  window.dispatchEvent(new Event("filters-changed"));
   render();
 }
 

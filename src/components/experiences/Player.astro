@@ -1,0 +1,55 @@
+---
+import type { Lang } from "../../lib/i18n";
+import ListenButton from "../ui/ListenButton.astro";
+import PhraseSpeed from "../ui/PhraseSpeed.astro";
+interface Props { lang: Lang; preview?: boolean }
+const { lang, preview } = Astro.props;
+---
+<div class="quest-actions" data-player>
+  <div data-play-current hidden={preview}><ListenButton lang={lang} /></div>
+  <PhraseSpeed lang={lang} location="experience" />
+  <small role="status" hidden>{lang === "km" ? "មិនអាចចាក់សំឡេងបានទេ។ សូមសាកម្ដងទៀត។" : "Audio unavailable. Please try again."}</small>
+</div>
+<script>
+  const player = document.querySelector<HTMLElement>("[data-player]");
+  if (player) {
+    const speedKey = "camboquest-phrase-speed";
+    const error = player.querySelector("small")!;
+    let current: HTMLAudioElement | undefined;
+    let rate = 1;
+    try { rate = sessionStorage.getItem(speedKey) === "0.75" ? .75 : 1; } catch {}
+    function stop() {
+      current?.pause();
+      current = undefined;
+      document.querySelectorAll(".quest [data-playing]").forEach(b => b.removeAttribute("data-playing"));
+      error.hidden = true;
+    }
+    for (const option of player.querySelectorAll("input")) {
+      option.checked = Number(option.value) === rate;
+      option.addEventListener("change", () => {
+        rate = Number(option.value);
+        if (current) current.playbackRate = rate;
+        try { sessionStorage.setItem(speedKey, option.value); } catch {}
+      });
+    }
+    window.addEventListener("pagehide", stop);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
+    document.addEventListener("quest-stop", stop);
+    for (const button of document.querySelectorAll<HTMLButtonElement>(".quest .listen-button")) {
+      button.addEventListener("click", async () => {
+        const playing = button.hasAttribute("data-playing");
+        stop();
+        if (playing) return;
+        const track = button.closest<HTMLElement>("[data-preview]")?.dataset.preview
+          ?? document.querySelector<HTMLElement>("[data-track]:not([hidden])")?.dataset.track;
+        if (!track) return;
+        const audio = current = new Audio(track);
+        audio.defaultPlaybackRate = audio.playbackRate = rate;
+        button.dataset.playing = "";
+        audio.onended = () => { if (audio === current) stop(); };
+        try { await audio.play(); }
+        catch { if (audio === current) { stop(); error.hidden = false; } }
+      });
+    }
+  }
+</script>

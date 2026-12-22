@@ -1,0 +1,153 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import GuideHeader from "../../components/GuideHeader.astro";
+import ActionLink from "../../components/ui/ActionLink.astro";
+import CardPhoto from "../../components/ui/CardPhoto.astro";
+import FilterBar from "../../components/ui/FilterBar.astro";
+import Credits from "../../components/experiences/Credits.astro";
+import { activities, quests } from "../../data/experiences";
+import { getLang } from "../../lib/i18n";
+
+export const prerender = true;
+export function getStaticPaths() { return ["en", "km"].map(lang => ({ params: { lang } })); }
+
+const lang = getLang(Astro.params.lang);
+const km = lang === "km";
+const base = "/" + lang + "/experiences/";
+const filters = [
+  ["all", km ? "ទាំងអស់" : "All"],
+  ["practice", km ? "ហាត់រៀន" : "Learn"],
+  ["explore", km ? "ស្វែងយល់" : "Explore"],
+  ["plan", km ? "រៀបចំដំណើរ" : "Plan a trip"],
+];
+const featured = ["travel-style", "passport", "surprise"];
+---
+<SiteLayout lang={lang} variant="experiences" image="/images/travel/angkor-dawn.webp">
+  <GuideHeader slot="banner" title={km ? "បទពិសោធន៍នៅកម្ពុជា" : "Experience Cambodia"}
+    photo="angkor-dawn" position="50% 60%" subtitle={km ? "ឆ្លើយសំណួរប្រាំ ដើម្បីរកដំណើរដែលអ្នកចូលចិត្ត។" : "Plan a 2–4 day trip in five questions."}>
+    <div slot="action" class="hero-links">
+      <ActionLink variant="primary" href={base+"travel-style"}>{km ? "ចាប់ផ្ដើម" : "Take the quiz"}</ActionLink>
+      <ActionLink href={base+"surprise"}>{km ? "ផ្សងសំណាង" : "Surprise me"}</ActionLink>
+    </div>
+  </GuideHeader>
+  <div class="experience-nav">
+    <h2>{km ? "ជ្រើសរើសសកម្មភាព" : "Choose an activity"}</h2>
+    <FilterBar label={km ? "ប្រភេទបទពិសោធន៍" : "Filter experiences"}>
+      {filters.map(([slug, label]) => (
+        <button type="button" data-group={slug} aria-pressed={slug === "all"}>
+          <span id={slug}>{label}</span>
+        </button>
+      ))}
+    </FilterBar>
+    <ActionLink href={base+"passport"}>
+      <svg aria-hidden="true" width="21" height="24" viewBox="0 0 22 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="3" y="2" width="16" height="20" rx="2"/><circle cx="11" cy="10" r="4"/><path d="M7 10h8m-8 8h8M11 6q-3 4 0 8 3-4 0-8"/>
+      </svg>
+      {km ? "លិខិតឆ្លងដែនរបស់ខ្ញុំ" : "My passport"} <span data-stamps data-max={quests.length}></span>
+    </ActionLink>
+  </div>
+  <div class="experience-grid">
+    {activities.filter(a => !featured.includes(a.slug)).map(a => (
+      <a href={base+a.slug} data-item={a.slug} data-topic={a.group} data-reveal="row" class:list={{market: a.slug==="riel"}}>
+        <div><CardPhoto src={a.photo} sizes="(max-width: 560px) 90vw, (max-width: 900px) 44vw, 400px" alt="" /></div>
+        <section>
+          <h3>{a.title[lang]} <span aria-hidden="true" class="chevron"></span>
+            <small hidden data-completed><span aria-hidden="true">✓</span><span class="sr-only">{km ? "បានទទួលត្រា" : "Stamped"}</span></small>
+          </h3>
+          <p>{a.description[lang]}</p>
+        </section>
+      </a>
+    ))}
+  </div>
+  <Credits lang={lang} />
+</SiteLayout>
+
+<script>
+  import { stamps } from "../../lib/passport";
+  const filters = [...document.querySelectorAll<HTMLButtonElement>("[data-group]")];
+  const cards = [...document.querySelectorAll<HTMLAnchorElement>("[data-topic]")];
+  function filterBy(group: string) {
+    const active = filters.find(button => button.dataset.group === group) ?? filters[0];
+    filters.forEach(button => button.setAttribute("aria-pressed", String(button === active)));
+    const filter = active.dataset.group === "all" ? "" : active.dataset.group!;
+    cards.forEach(item => {
+      item.hidden = !!filter && filter !== item.dataset.topic;
+      item.hash = filter;
+    });
+  }
+  filters.forEach(button => button.addEventListener("click", () => {
+    const group = button.dataset.group!;
+    history.replaceState(history.state,"",location.pathname + location.search + (group==="all"?"":"#"+group));
+    filterBy(group);
+    window.dispatchEvent(new Event("filters-changed"));
+  }));
+  function refresh() {
+    filterBy(location.hash.slice(1));
+    const saved = stamps();
+    const count = document.querySelector<HTMLElement>("[data-stamps]")!;
+    count.textContent = saved.size ? saved.size + "/" + count.dataset.max : "";
+    cards.forEach(item => item.querySelector<HTMLElement>("[data-completed]")!.hidden = !saved.has(item.dataset.item!));
+  }
+  window.addEventListener("hashchange",refresh);
+  refresh();
+  window.addEventListener("pageshow", refresh);
+  window.addEventListener("storage", refresh);
+</script>
+<style>
+  .hero-links { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 26px; margin-top: 24px; }
+  .hero-links :global(a.travel-link) { color: white; margin: 0; }
+  .hero-links :global(a.travel-link:hover) { text-decoration: underline; }
+  .experience-nav { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); margin-bottom: var(--gap); }
+  .experience-nav :global(a) { min-height: 46px; }
+  .experience-nav button { min-width: 40px; }
+  .experience-nav button span { scroll-margin-top: 12px; }
+  .experience-nav button:focus-visible { outline-color: var(--red); }
+  .experience-nav span:empty { display: none; }
+  .experience-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(32px,4vw,54px) var(--gap); }
+  .experience-grid a > div { aspect-ratio: 1.72; overflow: hidden; border-radius: var(--corner); background: var(--paper); }
+  .experience-grid :global(img) { width: 100%; height: 100%; }
+  .experience-grid .market :global(img) { object-position: 50% 16%; }
+  .experience-grid h3 { margin: 17px 0 6px; font-size: clamp(19px,1.6vw,23px); }
+  .experience-grid .chevron { color: var(--red); font-size: .85em; margin-left: 6px; vertical-align: .08em; }
+  .experience-nav h2 { display:none; }
+  [data-stamps] { font-variant-numeric:tabular-nums; }
+  .experience-grid small { color:var(--red); }
+  .experience-grid p { font-size: 15px; }
+  @media (prefers-reduced-motion: no-preference) and (hover:hover) {
+    .experience-grid :global(img) { transition: transform .55s; }
+    .experience-grid a:hover :global(img) { transform: scale(1.045); }
+  }
+  @media (max-width:900px) { .experience-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width:680px) {
+    :global(.site-experiences .directory-title) { margin-bottom: 10px; }
+    :global(.site-experiences .directory-title .guide-banner) {
+      --shade: linear-gradient(95deg, #130e0bcc, #130e0b88 60%, #130e0b38);
+      --height: 236px;
+    }
+    .hero-links { gap: 4px 16px; font-size: 14px; }
+    .hero-links :global(.primary-action) { padding-inline: 15px; }
+    .experience-nav { flex-wrap:wrap; align-items:center; gap:4px; }
+    .experience-nav h2 { display:block; font-size:17px; }
+    /* Keep the heading and passport link above the selected filter in view. */
+    .experience-nav button span { scroll-margin-top: 46px; }
+    .experience-nav :global(a) { gap:6px; font-size:14px; margin-left:auto; }
+    .experience-nav :global(.filter-bar) { order:1; width:100%; }
+    .experience-nav :global(.filter-bar) { gap: 0 6px; }
+  }
+  @media (max-width:560px) {
+    .experience-grid { grid-template-columns:1fr; gap:0; }
+    .experience-grid a { display:grid; grid-template-columns:29% minmax(0,1fr); align-items:center; gap:14px; padding-block:17px; border-bottom:1px solid var(--line); }
+    .experience-grid a:first-child { padding-top:0; }
+    .experience-grid a > div { width:100%; aspect-ratio:1; border-radius:var(--control-radius); }
+    .experience-grid h3 { font-size:17px; margin:0 0 4px; }
+    .experience-grid .chevron { display:none; }
+    .experience-grid p { font-size:14px; }
+    :global(.site-experiences main) .experience-grid p { line-height:1.5; }
+    :global(.site-experiences main) .experience-grid p:lang(km) { line-height:1.8; }
+  }
+  @media (max-width:380px) {
+    .experience-nav h2 { font-size:15px; }
+    .experience-nav :global(a) { font-size:13px; }
+    .experience-nav :global(a svg) { display:none; }
+  }
+</style>

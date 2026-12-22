@@ -3,9 +3,12 @@ import GuideHeader from "../../components/GuideHeader.astro";
 import Phrasebook from "../../components/Phrasebook.astro";
 import ActionLink from "../../components/ui/ActionLink.astro";
 import GuideRow from "../../components/ui/GuideRow.astro";
+import GuideShare from "../../components/ui/GuideShare.astro";
+import ShareStory from "../../components/ui/ShareStory.astro";
 import Topic from "../../components/ui/Topic.astro";
 import LocalTopic from "../../components/LocalTopic.astro";
 import { traditionalArts } from "../../data/cambodia-guides";
+import { getPhrase } from "../../data/tools-data";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { getLang, T } from "../../lib/i18n";
 
@@ -17,11 +20,16 @@ export function getStaticPaths() {
 const lang = getLang(Astro.params.lang);
 const km = lang === "km";
 const title = T[lang].languageCulture;
+const hello = getPhrase("hello");
+const formal = getPhrase("hello-formal");
 const culture = km ? "វប្បធម៌ និងសុជីវធម៌" : "Culture & etiquette";
 ---
 <SiteLayout lang={lang} variant="language-culture">
   <GuideHeader slot="banner" title={title} photo="national-museum-cambodia" layout="light">
-    <ActionLink slot="action" href="#culture" arrow="down">{culture}</ActionLink>
+    <div slot="action" class="culture-actions">
+      <ActionLink href="#culture" arrow="down">{culture}</ActionLink>
+      <GuideShare lang={lang} heading={title} photo="national-museum-cambodia" />
+    </div>
   </GuideHeader>
 
   <Phrasebook lang={lang} title={km ? "ឃ្លាខ្មែរប្រើប្រាស់ប្រចាំថ្ងៃ" : "Everyday Khmer"} />
@@ -29,11 +37,12 @@ const culture = km ? "វប្បធម៌ និងសុជីវធម៌" :
   <div class="guide-block">
     <GuideRow id="culture" title={culture} image="/images/travel/siem-reap.webp"
       alt={km ? "អ្នកជិះកង់តាមផ្លូវមួយនៅសៀមរាប" : "Cyclists on a street in Siem Reap"} reverse>
+      <GuideShare slot="action" lang={lang} section="culture" heading={culture} photo="siem-reap" />
       <p>
         {km ? (
-          <>ពេលជួបមិត្តភក្តិ អ្នកអាចនិយាយថា «សួស្ដី»។ ពេលជួបចាស់ទុំ អ្នកអាចនិយាយថា «ជំរាបសួរ» ហើយសំពះដោយផ្គុំបាតដៃទាំងពីរ និងឱនក្បាលបន្តិច។</>
+          <>ពេលជួបមិត្តភក្តិ អ្នកអាចនិយាយថា «{hello.km}»។ ពេលជួបចាស់ទុំ អ្នកអាចនិយាយថា «{formal.km}» ហើយសំពះដោយផ្គុំបាតដៃទាំងពីរ និងឱនក្បាលបន្តិច។</>
         ) : (
-          <>With friends, try <strong lang="km">សួស្ដី</strong> (suos sdei). When greeting an elder, say <strong lang="km">ជំរាបសួរ</strong> (chum reap suor). Bring your palms together and bow your head slightly. This gesture is the <em>sampeah</em>.</>
+          <>With friends, try <strong lang="km">{hello.km}</strong> ({hello.phonetic}). When greeting an elder, say <strong lang="km">{formal.km}</strong> ({formal.phonetic}). Bring your palms together and bow your head slightly. This gesture is the <em>sampeah</em>.</>
         )}
       </p>
       <div class="guide-topics">
@@ -66,4 +75,8 @@ const culture = km ? "វប្បធម៌ និងសុជីវធម៌" :
       </p>
     </GuideRow>
   </div>
+  <ShareStory lang={lang} collection="guide" compact />
 </SiteLayout>
+<style>
+  .culture-actions { display: flex; align-items: flex-end; gap: clamp(10px, 2vw, 24px); }
+</style>

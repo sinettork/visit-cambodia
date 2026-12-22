@@ -1,4 +1,5 @@
 import type { Lang } from "../lib/i18n";
+import { activities } from "./experiences.ts";
 import type { publicSections, travelLawSlugs } from "../lib/site";
 
 type Section = "" | `/${typeof publicSections[number]}` | `/laws/${typeof travelLawSlugs[number]}`;
@@ -6,6 +7,12 @@ type Copy = { title: string; description: string };
 
 // Keep navigation labels short. Search titles can explain what travelers will find.
 const pages = {
+  "/experiences": {
+    en: { title: "Experience Cambodia – Travel Quiz, Khmer & Culture",
+      description: "Find your travel style, listen to Khmer conversations, explore Angkor and collect stamps in your own Cambodia travel passport." },
+    km: { title: "បទពិសោធន៍នៅកម្ពុជា ការធ្វើដំណើរ ភាសា និងវប្បធម៌",
+      description: "ជ្រើសរើសដំណើរកម្សាន្ត ស្តាប់ការសន្ទនាភាសាខ្មែរ ស្វែងយល់ពីអង្គរ និងប្រមូលត្រាក្នុងលិខិតឆ្លងដែនកម្សាន្តរបស់អ្នក។" },
+  },
   "/travel-budget": {
     en: {
       title: "Cambodia Travel Budget Calculator & Daily Costs",
@@ -169,5 +176,7 @@ const pages = {
 } satisfies Record<Section, Record<Lang, Copy>>;
 
 export function sectionMetadata(path: string, lang: Lang) {
+  const activity = activities.find(item => path === "/experiences/" + item.slug);
+  if (activity) return { title: activity.title[lang], description: activity.description[lang] };
   return Object.hasOwn(pages, path) ? pages[path as Section][lang] : undefined;
 }

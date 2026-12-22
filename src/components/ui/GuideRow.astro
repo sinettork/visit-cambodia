@@ -20,7 +20,9 @@ const { as: Row = "section", id, title, image, alt = "", reverse, eager, reveal 
     </figure>
   )}
   <div class="guide-copy">
-    <h2>{title}</h2>
+    {Astro.slots.has("action") ? (
+      <div class="guide-heading"><h2>{title}</h2><slot name="action" /></div>
+    ) : <h2>{title}</h2>}
     <slot />
   </div>
 </Row>

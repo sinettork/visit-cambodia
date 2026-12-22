@@ -2,11 +2,13 @@
 import type { Lang } from "../lib/i18n";
 import { rielBanknotes } from "../data/riel-banknotes";
 import Button from "./ui/Button.astro";
+import GuideShare from "./ui/GuideShare.astro";
 import Topic from "./ui/Topic.astro";
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const km = lang === "km";
+const title = km ? "ស្គាល់ក្រដាសប្រាក់រៀល" : "Riel banknotes";
 const date = new Intl.DateTimeFormat(km ? "km-KH-u-nu-khmr" : "en-GB", {
   day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
 });
@@ -15,10 +17,13 @@ const latest = rielBanknotes.reduce((a, b) => b.issued > a ? b.issued : a, "");
 const sides = { front: km ? "ផ្ទៃខាងមុខ" : "Front", back: km ? "ផ្ទៃខាងខ្នង" : "Back" };
 const unavailable = km ? "មិនអាចបង្ហាញរូបភាពបានទេ" : "Image unavailable";
 ---
-<Topic id="riel-banknotes" label={km ? "ស្គាល់ក្រដាសប្រាក់រៀល" : "Riel banknotes"}>
-  <p>{km
-    ? "ចុចលើក្រដាសប្រាក់ ដើម្បីមើលផ្ទៃខាងមុខ និងផ្ទៃខាងខ្នង។ ក្រដាសប្រាក់គំរូចាស់នៅតែចរាចរ។"
-    : "Select a banknote to see both sides. Older designs are still in circulation."}</p>
+<Topic id="riel-banknotes" label={title}>
+  <div class="guide-heading">
+    <p>{km
+      ? "ចុចលើក្រដាសប្រាក់ ដើម្បីមើលទាំងសងខាង។ ក្រដាសប្រាក់គំរូចាស់នៅតែចរាចរ។"
+      : "Select a note to see both sides. Older designs still circulate."}</p>
+    <GuideShare lang={lang} section="riel-banknotes" heading={title} photo="royal-palace" />
+  </div>
   {[true, false].map(recent => (
     <section class="banknote-group">
       <h3>{recent ? (km ? "ក្រដាសប្រាក់ចេញថ្មី" : "Latest issues") : (km ? "ក្រដាសប្រាក់ផ្សេងទៀត" : "Other denominations")}</h3>
@@ -105,5 +110,6 @@ const unavailable = km ? "មិនអាចបង្ហាញរូបភាព
     if (location.hash === "#riel-banknotes") topic.open = true;
   }
   window.addEventListener("hashchange", openFromLink);
+  document.querySelector('a[href="#riel-banknotes"]')?.addEventListener("click", () => { topic.open = true; });
   openFromLink();
 </script>

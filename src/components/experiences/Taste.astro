@@ -1,0 +1,89 @@
+---
+import { getPhrase } from "../../data/tools-data";
+import type { Lang } from "../../lib/i18n";
+import Player from "./Player.astro";
+import ActionLink from "../ui/ActionLink.astro";
+import CardPhoto from "../ui/CardPhoto.astro";
+import Button from "../ui/Button.astro";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const km = lang === "km";
+const noodles = getPhrase("rice-noodles");
+const dishes = [
+  ["/images/food/fish-amok.jpg", km ? "ត្រី និងខ្ទិះដូង" : "Fish · creamy coconut", km ? "អាម៉ុកត្រី" : "Fish amok", "សុំអាម៉ុកត្រីមួយចាន", "Som amok trei muoy chan", "no-chilli"],
+  ["/images/food/kampot-pepper-crab.jpg", km ? "ក្ដាម និងម្រេចខ្ចី" : "Crab · fresh pepper", km ? "ក្ដាមឆាម្រេចកំពត" : "Kampot pepper crab", "សុំក្ដាមឆាម្រេចមួយចាន", "Som kdam chha mrech muoy chan", "price"],
+  ["/images/experiences/noodles.webp", km ? "នំបញ្ចុក និងបន្លែ" : "Rice noodles · fresh herbs", km ? "នំបញ្ចុក" : "Num banh chok", noodles.km, noodles.phonetic, noodles.audio],
+  ["/images/experiences/market.webp", km ? "បន្លែបួស" : "Vegetarian · vegetables", km ? "ឆាបន្លែបួស" : "Vegetarian stir-fried vegetables", "សុំឆាបន្លែបួសមួយចាន", "Som chha banlae buoh muoy chan", "vegetarian"],
+];
+---
+<div class="quest-stack" data-taste>
+  <div class="quest-stack" data-menu>
+    <h2 tabindex="-1">{km ? "តើអ្នកចូលចិត្តរសជាតិណា?" : "What sounds good to you?"}</h2>
+    <div class="quest-photos">
+      {dishes.map(([photo, name]) => <button type="button">
+        <CardPhoto src={photo} alt="" sizes="(max-width:740px) 43vw, 250px"/><strong>{name}</strong>
+      </button>)}
+    </div>
+  </div>
+  <div class="quest-stack" hidden data-order>
+    {dishes.map(([photo,, name,order,say,audio]) => {
+      const phrase = getPhrase(audio);
+      return <section class="quest-split" data-track={"/audio/khmer/"+audio+".mp3"} hidden>
+        <CardPhoto src={photo} alt="" sizes="(max-width:740px) 90vw, 500px"/>
+        <div class="quest-stack">
+          <h2 tabindex="-1">{name}</h2>
+          <div class="quest-inset">
+            <small>{km ? "ប្រយោគសម្រាប់កុម្ម៉ង់" : "Show your server to order one portion"}</small>
+            <h3 lang="km">{order}</h3>
+            <span lang="en">{say}</span>
+          </div>
+          {audio!=="rice-noodles" && <div>
+            <small>{km ? "ហាត់និយាយបន្ថែម" : "Listen to a related phrase"}</small>
+            <h3 lang="km">{phrase.km}</h3>
+            <span lang="en">{phrase.phonetic} · {phrase.en}</span>
+          </div>}
+          <div data-audio-slot></div>
+          <small>{km ? "សូមសួរគ្រឿងផ្សំមុនកុម្ម៉ង់ រួមទាំងទឹកត្រី ទឹកប្រេងខ្យង និងប្រហុក។" : "Ask the cook about ingredients, including fish sauce, oyster sauce and fermented fish paste."}</small>
+        </div>
+      </section>;
+    })}
+    <Player lang={lang} />
+    <div class="quest-actions">
+      <Button data-other variant="quiet">{km ? "ជ្រើសម្ដងទៀត" : "Try another flavor"}</Button>
+      <ActionLink href={"/"+lang+"/food"}>{km ? "មើលម្ហូបខ្មែរ" : "Explore Khmer food"}</ActionLink>
+    </div>
+  </div>
+</div>
+<script>
+  import { earnStamp } from "../../lib/passport";
+  const root = document.querySelector("[data-taste]");
+  if (root) {
+    const menu = root.querySelector<HTMLElement>("[data-menu]")!;
+    const result = root.querySelector<HTMLElement>("[data-order]")!;
+    const dishes = result.querySelectorAll<HTMLElement>("section");
+    const player = root.querySelector("[data-player]")!;
+    menu.querySelectorAll("button").forEach((button,i) => button.addEventListener("click", () => {
+      result.hidden = false;
+      menu.hidden = true;
+      dishes.forEach((item,j) => item.hidden = i !== j);
+      dishes[i].querySelector("[data-audio-slot]")!.append(player);
+      dishes[i].querySelector("h2")!.focus({preventScroll:true});
+      result.scrollIntoView({block:"start",behavior:"instant"});
+      earnStamp();
+    }));
+    root.querySelector("[data-other]")!.addEventListener("click", () => {
+      document.dispatchEvent(new Event("quest-stop"));
+      result.hidden = true;
+      menu.hidden = false;
+      menu.querySelector("h2")!.focus({preventScroll:true});
+      menu.scrollIntoView({block:"start",behavior:"instant"});
+    });
+  }
+</script>
+<style>
+  .quest-inset h3 { font-size:clamp(24px,2.2vw,32px); margin:8px 0; line-height:1.8; }
+  [data-order] .quest-inset span { color:var(--muted); }
+  @media(max-width:740px) {
+    [data-order] :global(img) { height:clamp(100px, 18svh,150px); }
+  }
+</style>

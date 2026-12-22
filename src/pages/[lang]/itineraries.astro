@@ -2,6 +2,9 @@
 import ActionLink from "../../components/ui/ActionLink.astro";
 import GuideRow from "../../components/ui/GuideRow.astro";
 import Topic from "../../components/ui/Topic.astro";
+import ShareButton from "../../components/ui/ShareButton.astro";
+import ShareStory from "../../components/ui/ShareStory.astro";
+import { destinationCover } from "../../lib/destinationPhotos";
 import GuideHeader from "../../components/GuideHeader.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { T } from "../../lib/i18n";
@@ -20,6 +23,14 @@ const title = km ? "គម្រោងដំណើរ" : "Travel Itineraries";
   <div class="guide-series">
     {sampleItineraries.map((trip, index) => (
       <GuideRow as="article" id={trip.slug} title={km ? trip.region_km : trip.region_en} image={trip.image_url} eager={index === 0}>
+        <ShareButton slot="action" lang={lang} kind="itinerary"
+          story={{
+            kind: "itinerary", slug: trip.slug,
+            ...destinationCover(trip.image_url ? { src: trip.image_url.replace("-small.webp", ".webp"), credit: null } : null),
+            heading: km ? trip.region_km : trip.region_en,
+            label: km ? trip.duration_km : trip.duration_en,
+            message: km ? trip.subtitle_km : trip.subtitle_en,
+          }} />
         <div class="trip-meta">
           <span>{km ? trip.duration_km : trip.duration_en}</span>
           <span>{km ? trip.estimated_cost_usd : trip.estimated_cost_usd.replace(" / ម្នាក់", " / person")}</span>
@@ -43,6 +54,18 @@ const title = km ? "គម្រោងដំណើរ" : "Travel Itineraries";
       </GuideRow>
     ))}
   </div>
+  <ShareStory lang={lang} collection="itinerary" />
+  <script>
+    function showItinerary() {
+      const route = document.getElementById(location.hash.slice(1));
+      if (!route?.matches("article.guide-row")) return;
+      const plan = route.querySelector("details");
+      if (plan) plan.open = true;
+      route.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+    showItinerary();
+    window.addEventListener("hashchange", showItinerary);
+  </script>
   <div class="guide-more tool-links" data-reveal>
     <ActionLink href={"/" + lang + "/explore"}>{km ? "ស្វែងរកកន្លែងទេសចរណ៍" : "Explore destinations"}</ActionLink>
     <ActionLink href={"/" + lang + "/travel-budget"}>{km ? "គណនាថវិកាដំណើរ" : "Calculate trip costs"}</ActionLink>

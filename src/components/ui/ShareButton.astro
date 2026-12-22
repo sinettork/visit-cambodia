@@ -1,0 +1,42 @@
+---
+import type { ActivitySlug } from "../../data/experiences";
+import type { Lang } from "../../lib/i18n";
+import type { PageStory } from "../../lib/share-story";
+
+interface Props {
+  lang: Lang;
+  kind: ActivitySlug | PageStory["kind"];
+  story?: PageStory;
+  shareUrl?: string;
+}
+const { lang, kind, story, shareUrl } = Astro.props;
+const km = lang === "km";
+const label = km ? "ចែករំលែក" : "Share";
+const itemTitle = kind === "dish" ? (km ? "ចែករំលែកមុខម្ហូបនេះ" : "Share this dish")
+  : kind === "festival" ? (km ? "ចែករំលែកពិធីបុណ្យនេះ" : "Share this festival") : undefined;
+const iconOnly = kind === "section" || kind === "phrase";
+const item = kind === "itinerary" || kind === "dish" || kind === "festival" || kind === "section";
+const url = shareUrl ?? (item && story
+  ? new URL(Astro.url.pathname.replace(/\/$/, "") + "#" + story.slug, Astro.site).href
+  : undefined);
+---
+<button type="button" class="share-open" data-share-story={kind}
+  data-destination={story && JSON.stringify(story)} data-share-url={url} data-share-title={itemTitle}
+  aria-haspopup="dialog" aria-controls="share-story" title={iconOnly ? label : undefined}
+  aria-label={item && story ? label + " · " + story.heading : label} hidden>
+  <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 15V3m-5 5 5-5 5 5M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" />
+  </svg>
+  {!iconOnly && <span>{label}</span>}
+</button>
+<style>
+  svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .share-open {
+    display: inline-flex; justify-content: center; align-items: center; min-height: 44px; min-width: 44px;
+    gap: 8px; font-size: 16px; color: var(--red); flex: none;
+  }
+  .share-open:hover { color: var(--red-hover); }
+  @media (max-width: 600px) {
+    .share-open span { display: none; }
+  }
+</style>

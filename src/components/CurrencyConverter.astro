@@ -1,16 +1,21 @@
 ---
 import type { Lang } from "../lib/catalog";
 import Button from "./ui/Button.astro";
+import GuideShare from "./ui/GuideShare.astro";
 import Topic from "./ui/Topic.astro";
 import RielBanknotes from "./RielBanknotes.astro";
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const km = lang === "km";
+const title = km ? "ឧបករណ៍ប្តូរប្រាក់" : "Currency converter";
 ---
 <section id="currency" class="converter">
   <div class="tool-heading">
-    <h2>{km ? "ឧបករណ៍ប្តូរប្រាក់" : "Currency converter"}</h2>
+    <div class="guide-heading">
+      <h2>{title}</h2>
+      <GuideShare lang={lang} section="currency" heading={title} photo="market" />
+    </div>
     <span>1 USD = <output id="rate-value">—</output> KHR</span>
   </div>
   <div class="converter-values">

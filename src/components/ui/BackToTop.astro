@@ -16,6 +16,14 @@ const label = Astro.props.lang === "km" ? "ត្រឡប់ទៅកំពូ�
   // The footer link also works without JavaScript. Short pages can run out of
   // scroll distance before a full screen has passed.
   const link = document.querySelector<HTMLAnchorElement>(".back-to-top")!;
+  const footer = link.parentElement!;
+  const actions = document.querySelector<HTMLElement>(".header-actions")!;
+  const compact = window.matchMedia("(max-width: 1024px)");
+  // The mobile header has room next to Saved. Leave the full page width for content.
+  function positionLink() {
+    if (compact.matches) actions.prepend(link);
+    else footer.append(link);
+  }
   let showAt = 0;
   let visible = false;
   function updateVisibility() {
@@ -30,6 +38,8 @@ const label = Astro.props.lang === "km" ? "ត្រឡប់ទៅកំពូ�
     updateVisibility();
   }
   link.classList.add("floating");
+  positionLink();
+  compact.addEventListener("change", positionLink);
   measure();
   if ("ResizeObserver" in window) new ResizeObserver(measure).observe(document.body);
   window.addEventListener("scroll", updateVisibility, { passive: true });

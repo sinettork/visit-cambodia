@@ -1,0 +1,203 @@
+---
+import { getPhrase } from "../../data/tools-data";
+import type { Lang } from "../../lib/i18n";
+import Button from "../ui/Button.astro";
+import ActionLink from "../ui/ActionLink.astro";
+import CardPhoto from "../ui/CardPhoto.astro";
+import ListenButton from "../ui/ListenButton.astro";
+import Player from "./Player.astro";
+interface Props { lang: Lang; slug: string }
+const { lang, slug } = Astro.props;
+const km = lang === "km";
+const t = (en: string, kh: string) => km ? kh : en;
+const talking = slug === "first-day";
+const money = slug === "riel";
+const scene = (question: string, choices: string[], correct: number, note: string) => ({
+  question, choices, correct, note, phrase: talking ? getPhrase(choices[correct]) : undefined,
+});
+const hints = km
+  ? ["បូកតម្លៃទាំងពីរ រួចដកពី ២០ ០០០៛។","គុណតម្លៃស្វាយនឹងពីរ រួចដកពី ២០ ០០០៛។","ដកតម្លៃទំនិញពី ២០ ០០០៛ រួចបូកតម្លៃក្រដាសប្រាក់។"]
+  : ["Add the two prices, then subtract from 20,000៛.", "Double the price of one mango before subtracting.", "Subtract the bill first, then add up each set of notes."];
+const scenes = talking ? [
+  scene(t("Greet your host politely.", "ជម្រាបសួរម្ចាស់ផ្ទះដោយគួរសម។"), ["goodbye-formal","hello-formal","sorry"], 1, t("Bring your palms together and bow slightly.", "ផ្គុំបាតដៃទាំងពីរ និងឱនក្បាលបន្តិច។")),
+  scene(t("Ask the tuk-tuk driver to stop here.", "សុំឱ្យអ្នកបើករ៉ឺម៉កឈប់នៅទីនេះ។"), ["stop-here","turn-left","straight"], 0, t("Point to a safe place to pull over.", "ចង្អុលទៅកន្លែងមានសុវត្ថិភាពសម្រាប់ឈប់។")),
+  scene(t("Order a bowl of Khmer rice noodles.", "កុម្ម៉ង់នំបញ្ចុកមួយចាន។"), ["iced-coffee","water","rice-noodles"], 2, t("Muoy chan means one bowl.", "មួយចាន សំដៅលើបរិមាណម្ហូប។")),
+  scene(t("Ask how much the krama costs.", "សួរតម្លៃក្រមា។"), ["take-this","price","expensive"], 1, t("You can ask this while pointing to an item.", "អ្នកអាចចង្អុលទៅឥវ៉ាន់ពេលសួរ។")),
+  scene(t("Thank the seller.", "ថ្លែងអំណរគុណដល់អ្នកលក់។"), ["thank-you","yes","hello"], 0, t("Try saying it once at normal speed.", "សាកនិយាយម្ដងក្នុងល្បឿនធម្មតា។")),
+] : money ? [
+  scene(t("Noodles cost 8,000៛ and coffee costs 3,000៛. You pay 20,000៛. Your change?", "នំបញ្ចុក ៨ ០០០៛ និងកាហ្វេ ៣ ០០០៛។ ឱ្យ ២០ ០០០៛ តើអាប់ប៉ុន្មាន?"), ["8,000៛","9,000៛","11,000៛"], 1, "20,000 − 8,000 − 3,000 = 9,000៛"),
+  scene(t("Two mangoes cost 3,500៛ each. How much is left from 20,000៛?", "ស្វាយពីរផ្លែ មួយផ្លែ ៣ ៥០០៛។ ដកពី ២០ ០០០៛ នៅសល់ប៉ុន្មាន?"), ["13,000៛","16,500៛","7,000៛"], 0, "20,000 − (2 × 3,500) = 13,000៛"),
+  scene(t("You pay 20,000៛ for a 13,500៛ bill. Which notes should you get back?", "ថ្លៃទំនិញ ១៣ ៥០០៛។ តើក្រដាសប្រាក់ណាខ្លះត្រូវអាប់ពី ២០ ០០០៛?"), ["5,000 + 500៛","5,000 + 2,000៛","5,000 + 1,000 + 500៛"], 2, "20,000 − 13,500 = 6,500៛"),
+] : [
+  scene(t("You’re entering a pagoda’s prayer hall. What do you do?", "ពេលចូលព្រះវិហារ តើគួរធ្វើអ្វី?"), km ? ["ពាក់ស្បែកជើងចូល","ដោះមួក និងស្បែកជើង"] : ["Leave my shoes on", "Remove my hat and shoes"], 1, t("Cover shoulders and knees and follow the signs at the entrance.", "គ្របស្មា និងជង្គង់ ហើយធ្វើតាមស្លាកណែនាំ។")),
+  scene(t("How would you greet an elder?", "តើគួរជម្រាបសួរចាស់ទុំយ៉ាងដូចម្ដេច?"), km ? ["សំពះ និងជម្រាបសួរ","ស្រែកហៅពីចម្ងាយ"] : ["Offer a sampeah and say " + getPhrase("hello-formal").phonetic,"Call out from a distance"], 0, t("Bring your palms together and bow your head slightly.", "ផ្គុំបាតដៃទាំងពីរ ហើយឱនក្បាលបន្តិច។")),
+  scene(t("A vendor hesitates when you ask for a portrait.", "អ្នកលក់ស្ទាក់ស្ទើរពេលអ្នកសុំថតរូប។"), km ? ["ថតឱ្យលឿន","ទុកកាមេរ៉ាចុះ"] : ["Take a quick photo","Put the camera down"], 1, t("Only take a portrait with clear permission.", "ថតរូបនៅពេលមានការយល់ព្រមច្បាស់លាស់។")),
+  scene(t("How should you hand a gift to an older host?", "តើគួរជូនអំណោយដល់ម្ចាស់ផ្ទះជាចាស់ទុំយ៉ាងដូចម្ដេច?"), km ? ["ហុចដោយដៃទាំងពីរ","ហុចដោយដៃម្ខាង"] : ["Offer it with both hands", "Pass it with one hand"], 0, t("Using both hands is a gesture of respect.", "ការហុចដោយដៃទាំងពីរបង្ហាញពីការគោរព។")),
+];
+---
+<div class="quest-split" data-practice>
+  <div class="scene-photo">
+    {(talking ? ["siem-reap", "phnom-penh", "noodles", "market", "kep-crab-market"] :
+      money ? ["noodles", "market", "kep-crab-market"] : ["royal-palace", "siem-reap", "kep-crab-market", "market"])
+      .map((image,i) => <CardPhoto alt="" sizes="(max-width:740px) 90vw, 500px"
+        src={["noodles","market"].includes(image) ? "/images/experiences/"+image+".webp" : "/images/travel/"+image+".webp"}
+        hidden={i!==0} />)}
+  </div>
+  <div class="quest-stack">
+    {scenes.map(({question, choices, correct, note, phrase},i) => (
+      <section data-step class="quest-stack" hidden={i !== 0}>
+        <div class="quest-step">
+          {i+1} / {scenes.length}{money && t(" · Practice prices"," · តម្លៃសម្រាប់ហាត់គណនា")}
+          <progress aria-hidden="true" max={scenes.length} value={i+1}></progress>
+        </div>
+        <h2 tabindex="-1">{question}</h2>
+        <div class="quest-options">
+          {talking && <small>{t("Listen first, then choose a phrase.","ចុចរូបឧបករណ៍បំពងសំឡេងដើម្បីស្តាប់។ ចុចឃ្លាដើម្បីឆ្លើយ។")}</small>}
+          {choices.map((label,index) => {
+            const option = talking && getPhrase(label);
+            return <div class="answer-row">
+              <button class="quest-choice" type="button" data-right={index === correct ? "" : undefined}
+                data-hint={option ? option.phonetic+" · "+option.en : money ? hints[i] : note}>
+                {option ? <><strong lang="km">{option.km}</strong> <span lang="en">{option.phonetic}</span></> : label}
+              </button>
+              {option && <div data-preview={"/audio/khmer/"+option.audio+".mp3"}>
+                <ListenButton lang={lang} phrase={option.phonetic} />
+              </div>}
+            </div>;
+          })}
+        </div>
+        <div class="quest-stack" data-feedback hidden tabindex="-1">
+          <strong>{t("Correct","ត្រឹមត្រូវ")}{!talking && " · "+choices[correct]}</strong>
+          {phrase && <div data-track={"/audio/khmer/"+phrase.audio+".mp3"} hidden>
+            <h3 lang="km">{phrase.km}</h3>
+            <div lang="en">{phrase.phonetic} · {phrase.en}</div>
+          </div>}
+          <p>{note}</p>
+        </div>
+      </section>
+    ))}
+    <div role="status" hidden data-retry>
+      <strong>{t("Try again","សាកម្ដងទៀត")}</strong> · <span></span>
+    </div>
+    {talking && <Player lang={lang} preview />}
+    <div hidden data-next>
+      <Button data-continue data-next-label={t("Next question","សំណួរបន្ទាប់")} data-finish-label={t("Finish","បញ្ចប់")}></Button>
+    </div>
+    <div class="quest-stack" hidden data-finish>
+      <h2 tabindex="-1">{talking ? t("Five phrases ready for your trip","អ្នកចេះឃ្លាប្រាំហើយ") : money ? t("All three purchases complete","គណនាត្រូវទាំងបីលើក") : t("Ready for your visit","រួចរាល់សម្រាប់ដំណើរ")}</h2>
+      <div class="quest-actions">
+        <ActionLink href={"/"+lang+(money ? "/tools#currency" : "/khmer-language-culture"+(talking?"":"#culture"))}>
+          {money ? t("Currency converter","ប្តូរប្រាក់") : t("Khmer language & culture","ភាសា និងវប្បធម៌ខ្មែរ")}
+        </ActionLink>
+        <Button variant="quiet" data-restart>{t("Try again","ម្ដងទៀត")}</Button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  import { earnStamp } from "../../lib/passport";
+  import { rememberProgress, restoreProgress } from "../../lib/activity-progress";
+  const root = document.querySelector("[data-practice]");
+  if (root) {
+    const scenes = [...root.querySelectorAll<HTMLElement>("[data-step]")];
+    const next = root.querySelector<HTMLElement>("[data-next]")!;
+    const finish = root.querySelector<HTMLElement>("[data-finish]")!;
+    const retry = root.querySelector<HTMLElement>("[data-retry]")!;
+    const photos = root.querySelectorAll("img");
+    const player = root.querySelector<HTMLElement>("[data-player]");
+    const listen = root.querySelector<HTMLElement>("[data-play-current]");
+    const proceed = next.querySelector("button")!;
+    let page = 0;
+    let tried: number[] = [];
+    function move(index: number, restoring = false) {
+      document.dispatchEvent(new Event("quest-stop"));
+      page = index;
+      tried = [];
+      next.hidden = retry.hidden = true;
+      if (listen) listen.hidden = true;
+      if (player) player.hidden = page === scenes.length;
+      photos.forEach((photo, i) => photo.hidden = i !== Math.min(page, scenes.length - 1));
+      scenes.forEach((scene,i) => {
+        scene.hidden = i !== page;
+        scene.querySelectorAll<HTMLElement>("[data-feedback], [data-track]").forEach(el => el.hidden = true);
+        scene.querySelector<HTMLElement>(".quest-options")!.hidden = false;
+        scene.querySelectorAll("button").forEach(b => b.disabled = false);
+      });
+      finish.hidden = page < scenes.length;
+      if (restoring) return;
+      rememberProgress({ step: page });
+      if (!finish.hidden) earnStamp();
+      (scenes[page] ?? finish).querySelector("h2")!.focus({preventScroll:true});
+      root!.scrollIntoView({block:"nearest",behavior:"instant"});
+    }
+    function showAnswer(scene: HTMLElement, restoring = false) {
+      retry.hidden = true;
+      scene.querySelector<HTMLElement>(".quest-options")!.hidden = true;
+      scene.querySelectorAll<HTMLElement>("[data-feedback], [data-track]").forEach(el => el.hidden = false);
+      if (listen) listen.hidden = false;
+      proceed.textContent = page + 1 === scenes.length ? proceed.dataset.finishLabel! : proceed.dataset.nextLabel!;
+      next.hidden = false;
+      if (restoring) return;
+      rememberProgress({ step: page, correct: true });
+      scene.querySelector<HTMLElement>("[data-feedback]")!.focus({preventScroll:true});
+      next.scrollIntoView({block:"nearest",behavior:"instant"});
+    }
+    function showHint(choice: HTMLButtonElement, index: number) {
+      if (choice.disabled || choice.hasAttribute("data-right")) return;
+      tried.push(index);
+      choice.disabled = true;
+      retry.hidden = false;
+      retry.querySelector("span")!.textContent = choice.dataset.hint!;
+    }
+    const saved = restoreProgress();
+    if (saved && Number.isInteger(saved.step) && saved.step >= 0 && saved.step <= scenes.length) {
+      move(saved.step, true);
+      if (saved.correct && scenes[page]) showAnswer(scenes[page], true);
+      else if (scenes[page] && Array.isArray(saved.tried)) {
+        const choices = scenes[page].querySelectorAll<HTMLButtonElement>(".quest-choice");
+        for (const index of saved.tried) {
+          if (Number.isInteger(index) && choices[index]) showHint(choices[index], index);
+        }
+      }
+    }
+    for (const scene of scenes) {
+      for (const [index, choice] of scene.querySelectorAll<HTMLButtonElement>(".quest-choice").entries()) {
+        choice.addEventListener("click", () => {
+          document.dispatchEvent(new Event("quest-stop"));
+          if (!choice.hasAttribute("data-right")) {
+            showHint(choice, index);
+            rememberProgress({ step: page, tried });
+            scene.querySelector<HTMLButtonElement>(".quest-choice:enabled")?.focus({preventScroll:true});
+            retry.scrollIntoView({block:"nearest",behavior:"instant"});
+            return;
+          }
+          showAnswer(scene);
+        });
+      }
+    }
+    proceed.addEventListener("click", () => move(page + 1));
+    finish.querySelector("[data-restart]")!.addEventListener("click", () => move(0));
+  }
+</script>
+<style>
+  .answer-row { display:flex; gap:6px; align-items:center; }
+  .answer-row .quest-choice { flex:1; min-width:0; padding-block:11px; }
+  .quest-choice span { color:var(--muted); font-size:15px; margin-left:6px; }
+  @media(max-width:740px) and (max-height:720px) {
+    .scene-photo { display:none; }
+    [data-practice] { gap:0; }
+  }
+  .quest-choice:disabled { color:var(--muted); text-decoration:line-through; cursor:default; }
+  [data-track] h3 { font-size:26px; margin-bottom:6px; }
+  [data-preview] :global(.listen-button) { background:var(--paper); color:var(--red); }
+  [data-preview] :global(.listen-button[data-playing]) { background:var(--red); color:white; }
+  [data-practice] :global(img:is([src*="kep-crab"],[data-photo*="kep-crab"])) { object-position:center 17%; }
+  [data-practice] :global([data-player]) { gap:6px 12px; }
+  [data-practice] :global([data-play-current] .listen-button) { padding:8px 12px; min-width:0; background:var(--paper); color:var(--red); }
+  @media (max-width:740px) {
+    .scene-photo :global(img) { height:clamp(105px,18svh,160px); }
+    .quest-stack { gap:12px; }
+    .quest-choice span { display:block; margin:0; }
+    .answer-row .quest-choice { padding:7px 12px; }
+  }
+</style>

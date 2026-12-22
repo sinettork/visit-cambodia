@@ -5,6 +5,8 @@ import EmptyState from "../../components/ui/EmptyState.astro";
 import FilterBar from "../../components/ui/FilterBar.astro";
 import SearchField from "../../components/ui/SearchField.astro";
 import SectionTitle from "../../components/ui/SectionTitle.astro";
+import ShareStory from "../../components/ui/ShareStory.astro";
+import { destinationCover, destinationPhoto } from "../../lib/destinationPhotos";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import GuideHeader from "../../components/GuideHeader.astro";
 import DestinationGrid from "../../components/DestinationGrid.astro";
@@ -61,6 +63,14 @@ const covers = {
 } as const;
 const [photo, position] = category && Object.hasOwn(covers, category)
   ? covers[category as keyof typeof covers] : covers[type ?? "all"];
+// Rebuild search links from public filters alone. Never export a visitor's query
+// or a page number and cover that only make sense for private search results.
+const shareUrl = q ? new URL(buildExploreUrl(lang, { province, category, type }), Astro.site).href : undefined;
+const shareProvince = province && selectedProvince ? pick(selectedProvince, "name", lang) : "";
+const shareTopic = [category && t.cats[category as keyof typeof t.cats], type && t.placeTypes[type]].filter(Boolean).join(" · ");
+const shareCover = shareProvince
+  ? destinationCover(!q && result.items[0] ? destinationPhoto(result.items[0]) : null)
+  : { photo: photo === "kep-pepper" ? "kep-crab-market" : photo };
 ---
 <SiteLayout lang={lang} q={q} type={type ?? ""} variant="results" directory={{
   page, filter: hasSearch ? title : undefined,
@@ -118,7 +128,7 @@ const [photo, position] = category && Object.hasOwn(covers, category)
       setOpen(false);
       toggle.addEventListener("click", () => setOpen(options.hidden));
       options.addEventListener("keydown", event => {
-        if (event.key === "Escape") {
+        if (event.key === "Escape" && !(event.target instanceof HTMLOptionElement)) {
           setOpen(false);
           toggle.focus();
         }
@@ -138,6 +148,12 @@ const [photo, position] = category && Object.hasOwn(covers, category)
           {km ? "មគ្គុទ្ទេសក៍ទេសចរណ៍ · " : "Travel guide · "}{pick(match, "name", lang)}
         </ActionLink>
       ) : <ActionLink class="province-jump" href="#province-list" arrow="down">{t.homeRegions}</ActionLink>}
+      <ShareStory lang={lang} shareUrl={shareUrl} destination={{
+        kind: "directory", slug: "destinations", ...shareCover,
+        label: shareProvince && shareTopic ? shareTopic : t.destinations,
+        heading: shareProvince || shareTopic || (km ? "ស្វែងយល់ពីកម្ពុជា" : "Explore Cambodia"),
+        message: km ? "តើយើងទៅណាបន្ទាប់?" : "Where should we go next?",
+      }} />
     </div>
     {conflict && match ? (
       <EmptyState as="h3" title={km ? "ឈ្មោះខេត្តមិនត្រូវនឹងតម្រង" : "Your search and province filter differ"}>

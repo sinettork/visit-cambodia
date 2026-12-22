@@ -5,22 +5,30 @@ import { isGovernmentLink } from "../lib/content-links";
 import Topic from "./ui/Topic.astro";
 
 interface Props {
+  id?: string;
   note: LocalTopic;
   lang: Lang;
   region?: string;
 }
 
-const { note, lang, region } = Astro.props;
+const { id, note, lang, region } = Astro.props;
 const km = lang === "km";
 const label = region ? region + " · " + note.title[lang] : note.title[lang];
 const board = km ? "CTB (អង់គ្លេស)" : "Cambodia Tourism Board";
 const readKhmer = km ? "អានបន្ថែមជាភាសាខ្មែរ" : "Read in Khmer";
 ---
-<Topic label={label}>
+<Topic id={id} label={label}>
   {!km && <p lang="km">{note.title.km}</p>}
   <p>{note.body[lang]}</p>
-  <div class="guide-links">
-    {isGovernmentLink(note.source) && <a href={note.source} hreflang="en" aria-label={board + " · " + note.title[lang]}>{board}</a>}
-    {isGovernmentLink(note.khmerSource) && <a href={note.khmerSource} hreflang="km" aria-label={readKhmer + " · " + note.title[lang]}>{readKhmer}</a>}
+  <div class="topic-footer">
+    <div class="guide-links">
+      {isGovernmentLink(note.source) && <a href={note.source} hreflang="en" aria-label={board + " · " + note.title[lang]}>{board}</a>}
+      {isGovernmentLink(note.khmerSource) && <a href={note.khmerSource} hreflang="km" aria-label={readKhmer + " · " + note.title[lang]}>{readKhmer}</a>}
+    </div>
+    <slot name="action" />
   </div>
 </Topic>
+<style>
+  .topic-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 20px; }
+  .topic-footer .guide-links { padding-bottom: 0; }
+</style>

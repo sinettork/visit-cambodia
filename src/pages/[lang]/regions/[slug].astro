@@ -3,6 +3,7 @@ import { governmentSources } from "../../../lib/content-links";
 import { isCatalogueSlug } from "../../../lib/search";
 import TripGuide from "../../../components/TripGuide.astro";
 import Breadcrumb from "../../../components/ui/Breadcrumb.astro";
+import ShareStory from "../../../components/ui/ShareStory.astro";
 import ActionLink from "../../../components/ui/ActionLink.astro";
 import SectionTitle from "../../../components/ui/SectionTitle.astro";
 import Topic from "../../../components/ui/Topic.astro";
@@ -12,7 +13,7 @@ import SiteLayout from "../../../layouts/SiteLayout.astro";
 import BorderAdvice from "../../../components/BorderAdvice.astro";
 import DestinationGrid from "../../../components/DestinationGrid.astro";
 import PhotoCredit from "../../../components/PhotoCredit.astro";
-import { destinationPhoto } from "../../../lib/destinationPhotos";
+import { destinationCover, destinationPhoto } from "../../../lib/destinationPhotos";
 import { responsivePhoto } from "../../../lib/responsivePhoto";
 import { getProvinceGuide, type Lang, type PlaceListing } from "../../../lib/catalog";
 import { pick, T } from "../../../lib/i18n";
@@ -76,7 +77,14 @@ const links = [{ href: `/${lang}/explore`, label: t.destinations }];
 <SiteLayout lang={lang} variant="region" guide={{
   kind: "region", name, links, introduction: story, image: gallery[0]?.photo.src,
 }}>
-  <Breadcrumb lang={lang} current={name} links={links} />
+  <div class="guide-navigation">
+    <Breadcrumb lang={lang} current={name} links={links} />
+    <ShareStory lang={lang} destination={{
+      kind: "region", slug, photo: "scenery", heading: name,
+      label: km ? "កម្ពុជា" : "Cambodia",
+      message: km ? "តើយើងគួរទៅកន្លែងណាមុនគេ?" : "Which stop should we make first?",
+    }} />
+  </div>
   <section class:list={["place-intro", { "without-photo": !gallery.length }]} id="province-about">
     {gallery.length > 0 && (
       <figure>
@@ -84,6 +92,7 @@ const links = [{ href: `/${lang}/explore`, label: t.destinations }];
           {gallery.map((slide, index) => (
             <img
               class:list={["province-gallery-slide", { "is-active": index === 0 }]}
+              data-story-cover={JSON.stringify(destinationCover(slide.photo))}
               {...responsivePhoto(slide.photo.src, "(max-width: 780px) 92vw, (max-width: 1500px) 50vw, 760px")}
               hidden={index !== 0}
               fetchpriority={index === 0 ? "high" : "low"}

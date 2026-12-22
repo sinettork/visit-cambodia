@@ -87,6 +87,7 @@ const tools = [
   [km ? "លេខសង្គ្រោះបន្ទាន់" : "Emergency Contacts", "/tools#emergency"],
 ];
 const things = km ? t.thingsToDo : "Things to Do";
+const experienceLabel = km ? "បទពិសោធន៍" : "Experiences";
 const plan = km ? "រៀបចំដំណើរ" : "Plan Your Trip";
 const food = km ? "ម្ហូបខ្មែរ" : "Food & Drink";
 const planLinks = [
@@ -97,13 +98,14 @@ const planLinks = [
 const links = [
   { label: t.destinations, url: "/explore", selected: ["place", "region", "results"].includes(variant) },
   { label: things, items: [[t.discover, "/discover"], ...experiences], selected: path === "/discover" },
+  { label: experienceLabel, url: "/experiences", selected: path === "/experiences" || path.startsWith("/experiences/") },
   { label: food, url: "/food", selected: path === "/food" },
   { label: t.events, url: "/events", selected: path === "/events" },
   { label: plan, items: planLinks, selected: planLinks.some(([, url]) => path === url || path.startsWith(url + "/")) },
 ];
 const footer = [
   { label: t.explore, items: explore },
-  { label: things, items: [[food, "/food"], [t.events, "/events"], ...experiences.slice(0, 3)] },
+  { label: things, items: [[experienceLabel, "/experiences"], [food, "/food"], [t.events, "/events"], ...experiences.slice(0, 3)] },
   { label: plan, items: planning },
   { label: t.toolsTitle, items: tools },
 ];
@@ -364,7 +366,7 @@ const footer = [
       syncLanguageLinks();
       window.addEventListener("hashchange", syncLanguageLinks);
       window.addEventListener("popstate", syncLanguageLinks);
-      window.addEventListener("map-filters-changed", syncLanguageLinks);
+      window.addEventListener("filters-changed", syncLanguageLinks);
       const dismiss = (event: Event) => {
         const target = event.target as Node;
         if (!header.contains(target)) return closePanels();
@@ -378,7 +380,7 @@ const footer = [
       document.addEventListener("click", dismiss);
       document.addEventListener("focusin", dismiss);
       document.addEventListener("keydown", event => {
-        if (event.key !== "Escape") return;
+        if (event.key !== "Escape" || event.target instanceof HTMLOptionElement) return;
         const focus = !searchPanel.hidden ? search : nav.classList.contains("is-open")
           ? mobile : header.querySelector("details[open]:focus-within summary");
         closePanels();

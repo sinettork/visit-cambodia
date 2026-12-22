@@ -1,0 +1,83 @@
+---
+import type { Lang } from "../../lib/i18n";
+import ActionLink from "../ui/ActionLink.astro";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const km = lang === "km";
+const clues = [
+  [65, 16, km ? "ត្រី" : "Fish", km ? "មើលស្រកាត្រីម្តងមួយៗ។ គេឆ្លាក់មានទាំងត្រីធំ និងត្រីតូចនៅលើទិដ្ឋភាពផ្សារ។" : "Follow the rows of scales. Fish of different sizes stretch across the stone above the market."],
+  [57, 55, km ? "កុមារ" : "A child", km ? "រកមើលក្បាលតូចមួយនៅជាប់មុខមនុស្សធំ កណ្ដាលទិដ្ឋភាពដ៏មមាញឹក។" : "Look for a small head beside the adult’s face. A child is being carried through the busy scene."],
+  [84, 51, km ? "ដំបូល" : "The roof", km ? "តាមមើលទម្រង់ដំបូលរហូតដល់អ្នកអង្គុយនៅក្រោមដំបូលនោះ។" : "Trace the steep roofline, then follow the posts down to the seated figures below."],
+];
+---
+<div class="relief" data-relief>
+  <div class="carving">
+    <img src="/images/experiences/bayon-market.webp" alt={km ? "ចម្លាក់ផ្សារនៅប្រាសាទបាយ័ន" : "Stone relief with people and a market stall beneath a row of fish"} />
+    {clues.map(([x,y,label],index) => (
+      <button type="button" style={{left:x+"%", top:y+"%"}} aria-label={index+1+" · "+label}>{index+1}</button>
+    ))}
+  </div>
+  <div class="quest-stack">
+    <span class="quest-step" data-tally>0 / 3</span>
+    <div aria-live="polite">
+      <div data-intro>
+        <h2>{km ? "ផ្សារនៅបាយ័ន" : "A market at Bayon"}</h2>
+        <p>{km ? "ចុចលេខនីមួយៗដើម្បីមើលព័ត៌មានលម្អិតនៃចម្លាក់នៅថែវខាងត្បូង។" : "Choose a number to look closer at daily life carved into the walls of Bayon’s southern gallery."}</p>
+      </div>
+      {clues.map(([, ,label,description]) => <div data-clue hidden><h2>{label}</h2><p>{description}</p></div>)}
+    </div>
+    <div class="quest-actions">
+      <button class="primary-action" data-wide type="button" hidden>{km ? "មើលរូបទាំងមូល" : "Show full carving"}</button>
+      <ActionLink href={"/"+lang+"/destinations/bayon-temple"}>{km ? "ទស្សនាប្រាសាទបាយ័ន" : "Visit Bayon"}</ActionLink>
+    </div>
+  </div>
+</div>
+<script>
+  import { earnStamp } from "../../lib/passport";
+  const root = document.querySelector<HTMLElement>("[data-relief]");
+  if (root) {
+    const photo = root.querySelector("img")!;
+    const points = root.querySelectorAll<HTMLButtonElement>(".carving button");
+    const notes = root.querySelectorAll<HTMLElement>("[data-clue]");
+    const intro = root.querySelector<HTMLElement>("[data-intro]")!;
+    const back = root.querySelector<HTMLButtonElement>("[data-wide]")!;
+    const found = new Set<number>();
+    let index = 0;
+    function restore() {
+      photo.style.transform = "";
+      back.hidden = true;
+      intro.hidden = false;
+      points.forEach(point => point.hidden = false);
+      notes.forEach(note => note.hidden = true);
+      points[index].focus({preventScroll:true});
+    }
+    back.addEventListener("click", restore);
+    root.addEventListener("keydown", e => { if (e.key === "Escape" && !back.hidden) restore(); });
+    points.forEach((point,i) => point.addEventListener("click", () => {
+      index = i;
+      found.add(i);
+      intro.hidden = true;
+      // Keep the selected detail near the center without showing empty edges.
+      const shift = (value: string) => Math.max(-50, Math.min(50, 100-2*parseFloat(value)))+"%";
+      photo.style.transform = "translate("+shift(point.style.left)+", "+shift(point.style.top)+") scale(2)";
+      point.classList.add("found");
+      points.forEach(p => p.hidden = true);
+      notes[i].hidden = false;
+      back.hidden = false;
+      back.focus({preventScroll:true});
+      back.scrollIntoView({behavior:"instant",block:"nearest"});
+      root.querySelector("[data-tally]")!.textContent = found.size+" / "+points.length;
+      if (found.size === points.length) earnStamp();
+    }));
+  }
+</script>
+<style>
+  .relief { display:grid; grid-template-columns:1.95fr 1fr; align-items:center; gap:clamp(24px,3vw,48px); }
+  .relief p { margin-top:10px; }
+  @media(max-width:880px) { .relief { grid-template-columns:1fr; gap:18px; } }
+  .carving { overflow: hidden; border-radius: var(--corner); position: relative; }
+  .carving img { width: 100%; aspect-ratio: 2548/1360; }
+  .carving button { position: absolute; translate: -50% -50%; width: 44px; height: 44px; border: 2px solid white; background: var(--red); color: white; font-weight: bold; border-radius: 50%; box-shadow: 0 2px 10px #0004; }
+  .carving .found { color: var(--red); background: white; }
+  @media (prefers-reduced-motion: no-preference) { .carving img { transition: transform .38s ease-out; } }
+</style>

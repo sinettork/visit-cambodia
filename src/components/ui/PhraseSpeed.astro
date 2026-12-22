@@ -1,0 +1,22 @@
+---
+import type { Lang } from "../../lib/i18n";
+
+interface Props {
+  lang: Lang;
+  location: "list" | "dialog" | "experience";
+}
+const { lang, location } = Astro.props;
+const km = lang === "km";
+const speeds = [
+  { rate: 1, label: km ? "ធម្មតា" : "Normal" },
+  { rate: 0.75, label: km ? "យឺត" : "Slow" },
+];
+---
+<div class="phrase-speed" role="radiogroup" aria-label={km ? "ល្បឿនសំឡេង" : "Playback speed"}>
+  {speeds.map(({ rate, label }) => (
+    <label>
+      <input type="radio" name={`phrase-speed-${location}`} value={rate} checked={rate === 1} />
+      <span>{label} <bdi>{rate}×</bdi></span>
+    </label>
+  ))}
+</div>

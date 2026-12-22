@@ -1,0 +1,100 @@
+---
+import SiteLayout from "../../../layouts/SiteLayout.astro";
+import ActionLink from "../../../components/ui/ActionLink.astro";
+import Passport from "../../../components/experiences/Passport.astro";
+import Credits from "../../../components/experiences/Credits.astro";
+import TravelQuiz from "../../../components/experiences/TravelQuiz.astro";
+import Practice from "../../../components/experiences/Practice.astro";
+import Discovery from "../../../components/experiences/Discovery.astro";
+import Soundscapes from "../../../components/experiences/Soundscapes.astro";
+import Angkor from "../../../components/experiences/Angkor.astro";
+import Stories from "../../../components/experiences/Stories.astro";
+import Taste from "../../../components/experiences/Taste.astro";
+import Seasons from "../../../components/experiences/Seasons.astro";
+import Postcard from "../../../components/experiences/Postcard.astro";
+import Budget from "../../../components/experiences/Budget.astro";
+import AfterAngkor from "../../../components/experiences/AfterAngkor.astro";
+import ShareStory from "../../../components/ui/ShareStory.astro";
+import { activities, quests, type Activity } from "../../../data/experiences";
+import { getLang } from "../../../lib/i18n";
+import "../../../styles/experiences.css";
+
+export const prerender = true;
+export function getStaticPaths() {
+  return ["en", "km"].flatMap(lang => activities.map(activity => ({
+    params: { lang, activity: activity.slug }, props: { activity },
+  })));
+}
+interface Props { activity: Activity }
+const { activity } = Astro.props;
+const { slug, title, photo } = activity;
+const lang = getLang(Astro.params.lang);
+const km = lang === "km";
+const base = "/" + lang + "/experiences";
+const current = quests.findIndex(q => q.slug === slug);
+const upcoming = [...quests.slice(current+1), ...quests.slice(0,current)];
+const View = {
+  "travel-style": TravelQuiz, "first-day": Practice, riel: Practice, etiquette: Practice,
+  passport: Passport, surprise: Discovery, today: Discovery, sounds: Soundscapes, angkor: Angkor,
+  "local-stories": Stories, taste: Taste, seasons: Seasons, krama: Postcard, budget: Budget, "after-angkor": AfterAngkor,
+}[slug];
+---
+<SiteLayout lang={lang} variant="experience" image={photo}>
+  <div class="quest">
+    <div class="quest-nav">
+      <ActionLink arrow="prev" href={base} data-return-group={activity.group}>
+        <span data-return-label>{km ? "បទពិសោធន៍ទាំងអស់" : "All experiences"}</span>
+      </ActionLink>
+      {slug !== "passport" && <ActionLink href={base+"/passport"}>
+        {km ? "លិខិតឆ្លងដែន" : "My passport"} <span data-count data-max={quests.length}></span>
+      </ActionLink>}
+    </div>
+    <div class="quest-title">
+      <h1>{title[lang]}</h1>
+      <ShareStory lang={lang} slug={slug} />
+    </div>
+    {slug !== "passport" && slug !== "local-stories" && (
+      <noscript>{km ? "សូមបើក JavaScript ដើម្បីសាកល្បង។" : "Enable JavaScript to try this activity."}</noscript>
+    )}
+    <View lang={lang} slug={slug} />
+    {slug !== "passport" && (
+      <div class="stamp-note" role="status" data-stamp={slug} hidden
+        data-unavailable={km ? "មិនអាចរក្សាទុកត្រាលើឧបករណ៍នេះបានទេ។" : "This browser couldn’t save your stamp."}>
+        <span>✓ {km ? "បានទទួលត្រា" : "Passport stamped"}</span>
+        <ActionLink href={base+"/passport"} data-upcoming={JSON.stringify(upcoming.map(q => [q.slug, q.title[lang]]))}>
+          <span data-suggestion data-label={km ? "បន្ទាប់" : "Next"} data-finished={km ? "មើលត្រាទាំងអស់" : "See all my stamps"}></span>
+        </ActionLink>
+      </div>
+    )}
+    <Credits lang={lang} page={slug} />
+  </div>
+</SiteLayout>
+<script>
+  import { stamps } from "../../../lib/passport";
+  const back = document.querySelector<HTMLAnchorElement>("[data-return-group]")!;
+  if (location.hash.slice(1) === back.dataset.returnGroup) {
+    back.hash = location.hash;
+    back.querySelector("[data-return-label]")!.textContent =
+      document.documentElement.lang === "km" ? "ត្រឡប់ទៅសកម្មភាព" : "Back to activities";
+  }
+  const counter = document.querySelector<HTMLElement>("[data-count]");
+  function refresh() {
+    const saved = stamps();
+    if (counter) counter.textContent = saved.size ? saved.size + "/" + counter.dataset.max : "";
+    const note = document.querySelector<HTMLElement>("[data-stamp]");
+    const link = note?.querySelector<HTMLAnchorElement>("[data-upcoming]");
+    if (link && note) {
+      note.hidden = !saved.has(note.dataset.stamp!);
+      if (note.hidden) return;
+      const upcoming: [string,string][] = JSON.parse(link.dataset.upcoming!);
+      const next = upcoming.find(([slug]) => !saved.has(slug));
+      const label = link.querySelector<HTMLElement>("[data-suggestion]")!;
+      label.textContent = next ? label.dataset.label+" · "+next[1] : label.dataset.finished!;
+      link.href = "/"+document.documentElement.lang+"/experiences/"+(next?.[0] ?? "passport");
+    }
+  }
+  refresh();
+  window.addEventListener("pageshow", refresh);
+  window.addEventListener("storage", refresh);
+  window.addEventListener("passport-updated", refresh);
+</script>

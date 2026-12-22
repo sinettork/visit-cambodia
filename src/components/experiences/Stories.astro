@@ -1,0 +1,96 @@
+---
+import type { Lang } from "../../lib/i18n";
+import ActionLink from "../ui/ActionLink.astro";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const km = lang === "km";
+---
+<section class="quest-stack local-stories">
+  <div class="filter-bar" role="group" aria-label={km ? "ជ្រើសរឿង" : "Choose a story"}>
+    <button type="button" aria-pressed="true">{km ? "សិប្បកម្មស្មុក" : "Palm weaving"}</button>
+    <button type="button" aria-pressed="false">{km ? "ព្រៃនៅបាត់ដំបង" : "Forest memories"}</button>
+  </div>
+  <article class="quest-split">
+    <svg viewBox="0 0 500 390" aria-hidden="true">
+      <defs>
+        <pattern id="weave" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(36)">
+          <rect width="24" height="24" fill="#bc7939"/>
+          <path fill="#e5ab62" d="M1 0h10v24H1zM13 0h10v24H13z"/>
+          <path fill="#f9d08a" d="M0 0h12v11H0zM12 12h12v11H12z"/>
+        </pattern>
+        <linearGradient id="shade">
+          <stop stop-color="#8a3d17" stop-opacity=".38"/>
+          <stop offset=".55" stop-color="#fcdfaf" stop-opacity=".1"/>
+          <stop offset="1" stop-color="#6b3516" stop-opacity=".52"/>
+        </linearGradient>
+      </defs>
+      <rect width="500" height="390" fill="#faf1dc"/>
+      <circle cx="364" cy="106" r="68" fill="#edab61"/>
+      <g transform="translate(0,50) rotate(-20 100 120)">
+        {Array.from({length:14},(_,i)=><path transform={"rotate("+(-85+i*12)+" 105 128)"} d="M105 128Q90 71 105 -43Q123 51 105 128" fill={i%2 ? "#6d793c" : "#435529"}/>)}
+        <path d="M105 126Q166 266 92 386" stroke="#455932" stroke-width="9" fill="none"/>
+      </g>
+      <path fill="#e7ce9e" d="M0 260Q251 220 500 260V390H0Z"/>
+      <ellipse cx="271" cy="323" rx="155" ry="22" fill="#c5a56c"/>
+      <g stroke="#915825" stroke-width="2">
+        <path d="M140 206v94a120 32 0 0 0 240 0v-94" fill="url(#weave)"/>
+        <path d="M140 206v94a120 32 0 0 0 240 0v-94" fill="url(#shade)"/>
+        <path d="M131 190v35a129 36 0 0 0 258 0v-35" fill="url(#weave)"/>
+        <path d="M131 190v35a129 36 0 0 0 258 0v-35" fill="url(#shade)"/>
+        <ellipse cx="260" cy="188" rx="129" ry="36" fill="url(#weave)" stroke-width="5"/>
+        <ellipse cx="260" cy="188" rx="119" ry="30" fill="#ffedbb" fill-opacity=".26"/>
+      </g>
+    </svg>
+    <div class="quest-stack">
+      <h2 tabindex="-1">{km ? "ពីស្លឹកត្នោតទៅជាស្មុក" : "From palm leaf to woven box"}</h2>
+      <p>{km ? "អ្នកស្រី Oum Sorng រៀនធ្វើស្មុកពីម្ដាយ។ ស្លឹកត្នោតដែលប្រមូលបានពីស្រែត្រូវហាលឱ្យស្ងួត ហើយកាត់ជាចម្រៀកតូចៗសម្រាប់ត្បាញ។ ទំហំស្មុកអាស្រ័យលើតម្រូវការអតិថិជន។" : "Oum Sorng learned to make smok from her mother. Palm leaves gathered from the rice fields dry before she cuts them into narrow strips. A customer’s order determines how large a box she weaves."}</p>
+      <p>{km ? "ពេលដើរផ្សារ រកមើលរបៀបដែលអ្នកលក់ខ្ចប់អាហារ។ តើមានប្រើស្លឹកឬទេ?" : "On your next market walk, look at the wrapping as closely as the food. Where can you spot leaves still being used?"}</p>
+      <small lang="en">Adapted from UNDP Cambodia · Alternatives to Plastic · 2026</small>
+      <ActionLink href={"/"+lang+"/food"}>{km ? "ម្ហូបខ្មែរ" : "Discover Khmer food"}</ActionLink>
+    </div>
+  </article>
+  <article class="quest-split" hidden>
+    <svg viewBox="0 0 500 390" aria-hidden="true">
+      <rect width="500" height="390" fill="#e4eddf"/>
+      <circle cx="302" cy="117" r="58" fill="#f5b15e"/>
+      <path d="M0 137Q90 63 207 141T394 129L500 102V390H0" fill="#a5b69b"/>
+      <path d="M0 115Q131 198 202 182T369 132Q450 117 500 96V390H0" fill="#738e76"/>
+      <path d="M0 153Q188 156 262 213Q391 159 500 177V390H0" fill="#436f5d"/>
+      <path d="M270 209C86 255 382 250 218 298L50 390H380C513 270 186 270 270 209" fill="#f6e9bc"/>
+      {[[400,278,1.1],[86,320,1.38],[17,297,1.72],[483,315,1.62],[148,260,.68]].map(([x,y,s])=>(
+        <g transform={"translate("+x+" "+y+") scale("+s+")"}>
+          <path d="M-33 -93Q-57 -134 -11 -172Q22 -180 35 -138T19 -70Q-7 -47 -33 -93" fill="#224d3e"/>
+          <path d="M-5 0L0 -147L6 0M0 -65l-25 -49L0 -77L22 -119Z" fill="#173a30"/>
+        </g>
+      ))}
+      <path d="M0 271Q95 267 213 327T500 313V390H0Z" fill="#153f37"/>
+      <path d="M177 93q10 -4 16 5q4 -10 15 -9M221 69q9 -4 14 4q4 -9 11 -8" stroke="#133f31" stroke-width="3" fill="none"/>
+    </svg>
+    <div class="quest-stack">
+      <h2 tabindex="-1">{km ? "ព្រៃក្នុងការចងចាំនៅបាត់ដំបង" : "A childhood forest in Battambang"}</h2>
+      <p>{km ? "អ្នកស្រី Bun Sophai ជាសមាជិកសហគមន៍ជនជាតិដើមភាគតិចព័រ នៅខេត្តបាត់ដំបង។ កាលពីកុមារភាព គាត់ទៅព្រៃជាមួយឪពុកម្ដាយ។ ក្រោយពេលមានការកាប់ដើមឈើ ការរកបន្លែ និងផ្សិតកាន់តែពិបាក។" : "Bun Sophai, a member of the Indigenous Por community in Battambang, remembers walking through the forest with her parents as a child. As trees disappeared, so did many places where families could gather vegetables and mushrooms."}</p>
+      <p>{km ? "ពេលទៅទស្សនាព្រៃជាមួយមគ្គុទ្ទេសក៍ក្នុងសហគមន៍ សួរថាតើរុក្ខជាតិណាខ្លះផ្លាស់ប្តូរតាមរដូវ។" : "When you walk with a community guide, ask which plants change with the seasons. Leave the gathering to people who know and care for the forest."}</p>
+      <small lang="en">Adapted from UNDP Cambodia · Indigenous Community Leading the Fight Against Climate Change · 2025</small>
+      <ActionLink href={"/"+lang+"/regions/battambang"}>{km ? "ស្វែងយល់ពីបាត់ដំបង" : "Explore Battambang"}</ActionLink>
+    </div>
+  </article>
+</section>
+<script>
+  import { earnStamp } from "../../lib/passport";
+  const stories = document.querySelectorAll<HTMLElement>(".local-stories article");
+  const buttons = document.querySelectorAll<HTMLButtonElement>(".local-stories button");
+  buttons.forEach((button,i) => button.addEventListener("click", () => {
+    stories.forEach((story,j) => story.hidden = i !== j);
+    buttons.forEach((tab,j) => tab.setAttribute("aria-pressed",String(i === j)));
+    if (i===1) earnStamp();
+  }));
+</script>
+<style>
+  svg { width:100%; border-radius:var(--corner); }
+  .filter-bar { justify-content:start; border-bottom:1px solid var(--line); margin-bottom:10px; }
+  @media(max-width:740px) {
+    svg { height:clamp(158px,29svh,250px); background:var(--paper); }
+    article:first-of-type svg { background:#faf1dc; }
+    article:last-of-type svg { background:#e4eddf; }
+  }
+</style>

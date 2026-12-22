@@ -1,0 +1,101 @@
+---
+import CardPhoto from "../ui/CardPhoto.astro";
+
+import type { Lang } from "../../lib/i18n";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const km = lang === "km";
+const clips = [
+  ["ta-prohm", km ? "ព្រៃតាព្រហ្ម" : "Ta Prohm forest", km ? "សំឡេងរៃទ្រហឹងលាយនឹងសំឡេងភ្ញៀវនៅក្បែរប្រាសាទ។" : "A chorus of cicadas rises over visitors’ voices near the temple.", "rucisko"],
+  ["siem-reap", km ? "ផ្លូវនៅសៀមរាប" : "Siem Reap streets", km ? "ស្តាប់សំឡេងយានយន្តឆ្លងកាត់តាមផ្លូវនៅសៀមរាប។" : "Listen for the changing rhythm of passing traffic on a street in Siem Reap.", "FreeToUseSounds"],
+  ["phnom-penh", km ? "រាជធានីភ្នំពេញ" : "Phnom Penh traffic", km ? "សំឡេងម៉ាស៊ីនលាន់ឡើងហើយថយទៅតាមដងផ្លូវនៅរាជធានី។" : "Engines rise and fade along a busy street in the capital.", "FreeToUseSounds"],
+];
+---
+<section class="quest-split" data-sounds>
+  <div>
+    {clips.map(([slug,name,caption,credit], i) => (
+      <figure data-sound={slug} hidden={i>0}>
+        <CardPhoto sizes="(max-width:740px) 90vw, 500px" alt="" src={"/images/travel/"+slug+".webp"} />
+        <figcaption><strong>{name}</strong> · {caption}<br/>{km ? "ថតសំឡេងដោយ " : "Recorded by "}{credit} · CC0</figcaption>
+      </figure>
+    ))}
+  </div>
+  <div class="quest-stack">
+    <h2>{km ? "ជ្រើសសំឡេងដើម្បីស្តាប់" : "Choose a recording"}</h2>
+    <div class="quest-options">
+      {clips.map(([slug,name]) => (
+        <button type="button" class="quest-choice" data-audio={"/audio/experiences/"+slug+".mp3"} aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+            <path d="M6 3v18l15-9Z"/><path d="M5 4h5v16H5zm9 0h5v16h-5z"/>
+          </svg>
+          <span>{name}</span><time>0:20</time>
+        </button>
+      ))}
+    </div>
+    <small role="status" hidden>{km ? "មិនអាចចាក់សំឡេងបានទេ។ សូមសាកម្ដងទៀត។" : "Audio unavailable. Please try again."}</small>
+    <small>{km ? "ស្តាប់សំឡេងមួយរហូតដល់ចប់ ដើម្បីទទួលត្រា។" : "Listen to one full recording to earn a stamp."}</small>
+  </div>
+</section>
+<script>
+  import { earnStamp } from "../../lib/passport";
+  const root = document.querySelector("[data-sounds]");
+  if (root) {
+    const clips = root.querySelectorAll("figure");
+    const choices = root.querySelectorAll<HTMLButtonElement>(".quest-choice");
+    const error = root.querySelector("small")!;
+    const audio = new Audio();
+    let active: HTMLButtonElement | undefined;
+    function pause() {
+      audio.pause();
+      active?.setAttribute("aria-pressed", "false");
+    }
+    function progress() {
+      if (!active) return;
+      active.style.setProperty("--progress", Math.min(100,audio.currentTime*5)+"%");
+      const seconds = Math.max(0,20-Math.floor(audio.currentTime));
+      active.querySelector("time")!.textContent = "0:"+String(seconds).padStart(2,"0");
+    }
+    function reset() {
+      pause();
+      if (active) {
+        active.style.removeProperty("--progress");
+        active.querySelector("time")!.textContent = "0:20";
+      }
+      active = undefined;
+    }
+    audio.addEventListener("timeupdate", progress);
+    audio.addEventListener("ended", () => { reset(); earnStamp(); });
+    window.addEventListener("pagehide",reset);
+    document.addEventListener("quest-stop", pause);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+    choices.forEach((button,i) => button.addEventListener("click", async () => {
+      if (button === active && !audio.paused) return pause();
+      if (button !== active) {
+        reset();
+        clips.forEach((clip,j) => clip.hidden = i !== j);
+        active = button;
+        audio.src = button.dataset.audio!;
+      }
+      error.hidden = true;
+      button.setAttribute("aria-pressed","true");
+      try { await audio.play(); }
+      catch (e) {
+        if (button === active && !(e instanceof DOMException && e.name === "AbortError")) {
+          reset();
+          error.hidden = false;
+        }
+      }
+    }));
+  }
+</script>
+<style>
+  .quest-choice { display:flex; gap:12px; align-items:center; position:relative; overflow:hidden; min-height:60px; }
+  .quest-choice::after { content:""; position:absolute; left:0; bottom:0; width:var(--progress,0); height:3px; background:var(--red); }
+  svg { flex:none; color:var(--red); }
+  time { margin-left:auto; font-size:14px; font-variant-numeric:tabular-nums; }
+  [aria-pressed=false] path+path, [aria-pressed=true] path:first-child { display:none; }
+  @media(max-width:740px) {
+    figure :global(img) { max-height:clamp(120px,21svh,220px); }
+    .quest-choice { min-height:52px; padding:10px 12px; }
+  }
+</style>

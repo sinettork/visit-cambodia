@@ -3,7 +3,11 @@ import { phrasebookCategories } from "../data/tools-data";
 import type { Lang } from "../lib/i18n";
 import Button from "./ui/Button.astro";
 import FilterBar from "./ui/FilterBar.astro";
+import GuideShare from "./ui/GuideShare.astro";
+import ListenButton from "./ui/ListenButton.astro";
+import PhraseSpeed from "./ui/PhraseSpeed.astro";
 import SearchField from "./ui/SearchField.astro";
+import ShareButton from "./ui/ShareButton.astro";
 
 interface Props {
   lang: Lang;
@@ -14,7 +18,10 @@ const km = lang === "km";
 ---
 <section id="phrasebook" aria-labelledby="phrase-heading">
   <div class="tool-heading">
-    <h2 id="phrase-heading" data-reveal>{title}</h2>
+    <div class="guide-heading">
+      <h2 id="phrase-heading" data-reveal>{title}</h2>
+      <GuideShare lang={lang} section="phrasebook" heading={title} photo="national-museum-cambodia" />
+    </div>
     <SearchField id="phrase-search" label={km ? "ស្វែងរកឃ្លា" : "Search all phrases"} />
   </div>
   <FilterBar label={km ? "ប្រភេទឃ្លា" : "Phrase categories"}>
@@ -25,68 +32,254 @@ const km = lang === "km";
       </button>
     ))}
   </FilterBar>
-  <p class="phrase-hint" id="phrase-hint" data-reveal="row">
-    {km ? "ចុចលើឃ្លាដើម្បីបង្ហាញអក្សរខ្មែរធំៗ។ ការសរសេរសំឡេងជាអក្សរឡាតាំងគ្រាន់តែជាការណែនាំប៉ុណ្ណោះ។"
-      : "Tap a phrase to show it in large Khmer script. Pronunciations are approximate."}
-  </p>
+  <div class="phrase-controls" data-reveal="row">
+    <button type="button" id="practice" class="travel-link" aria-haspopup="dialog">
+      {km ? "ហាត់និយាយ" : "Practice"}<span class="chevron" aria-hidden="true"></span>
+    </button>
+    <PhraseSpeed lang={lang} location="list" />
+  </div>
+  <p class="sr-only" id="phrase-hint">{km ? "ចុចលើឃ្លាដើម្បីហាត់និយាយ ឬចុចរូបបំពងសំឡេងដើម្បីស្តាប់។"
+    : "Select a phrase to practice or the speaker to hear it in Khmer."}</p>
   <div class="phrase-list" aria-describedby="phrase-hint" role="group" aria-labelledby="phrase-heading">
     {phrasebookCategories.flatMap((category, index) => category.phrases.map(phrase => (
-      <button type="button" class="phrase-item" data-reveal="row" data-category={index} hidden={index !== 0} aria-haspopup="dialog">
-        <strong lang="km">{phrase.km}</strong>
-        <span lang="km-Latn">{phrase.phonetic}</span>
-        <span lang="en">{phrase.en}</span>
-        <span class="chevron" aria-hidden="true"></span>
-      </button>
+      <div id={"phrase-" + phrase.audio} class="phrase-row" data-reveal="row" data-category={index}
+        hidden={index !== 0} data-search={phrase.search?.join("|")} data-audio={`/audio/khmer/${phrase.audio}.mp3`}>
+        <button type="button" class="phrase-item" aria-haspopup="dialog">
+          <strong lang="km">{phrase.km}</strong>
+          <span lang="km-Latn">{phrase.phonetic}</span>
+          <span lang="en">{phrase.en}</span>
+        </button>
+        <ListenButton lang={lang} phrase={phrase[lang]} />
+      </div>
     )))}
   </div>
-  <p id="phrase-empty" role="status" hidden>{km ? "រកមិនឃើញពាក្យដែលអ្នកស្វែងរកទេ។" : "No phrases matched your search."}</p>
+  <div id="phrase-empty" hidden>
+    <p role="status">{km ? "រកមិនឃើញពាក្យដែលអ្នកស្វែងរកទេ។" : "No phrases matched your search."}</p>
+    <Button variant="quiet">{km ? "លុបពាក្យស្វែងរក" : "Clear search"}</Button>
+  </div>
+  <p id="phrase-error" role="alert" hidden>{km ? "មិនអាចចាក់សំឡេងបានទេ។ សូមព្យាយាមម្តងទៀត។" : "Couldn’t play the audio. Please try again."}</p>
+  <details class="phrase-credit">
+    <summary>{km ? "ប្រភពសំឡេងសិប្បនិម្មិត" : "Synthetic voice credits"}</summary>
+    <span lang="en">Khmer VITS TTS by Lykheang · Khmer ASR Cultural Dataset by Digital Divide Data.</span>
+    <span>{km ? "CamboQuest បានបង្កើតសំឡេង កែតម្រូវល្បឿន និងកម្រិតសំឡេង រួចបម្លែងទៅជា MP3។" : "CamboQuest generated the speech, adjusted pacing and volume, and encoded the clips as MP3."}</span>
+    <span>CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0/</span>
+    <span>https://huggingface.co/Lykheang/khmer_vits_tts_v1</span>
+    <span>https://huggingface.co/datasets/Digital-Divide-Data/khm-asr-cultural</span>
+  </details>
 </section>
 <dialog id="phrase-display" aria-labelledby="large-khmer" aria-describedby="large-sound large-meaning">
-  <strong id="large-khmer" lang="km"></strong>
-  <p id="large-sound" lang="km-Latn"></p>
-  <p id="large-meaning" lang="en"></p>
-  <form method="dialog">
-    <Button type="submit" variant="quiet">{km ? "បិទ" : "Close"}</Button>
+  <form method="dialog" class="phrase-heading">
+    <span id="practice-position"></span>
+    <ShareButton lang={lang} kind="phrase" />
+    <Button type="submit" variant="quiet" aria-label={km ? "បិទ" : "Close"}>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" stroke="currentColor" stroke-width="1.6">
+        <path d="m5 5 14 14M19 5 5 19" />
+      </svg>
+    </Button>
   </form>
+  <div class="phrase-copy" aria-live="polite" aria-atomic="true">
+    <div class="phrase-text">
+      <strong id="large-khmer" lang="km"></strong>
+      <p id="large-sound" lang="km-Latn"></p>
+      <p id="large-meaning" lang="en"></p>
+    </div>
+  </div>
+  <div class="phrase-playback">
+    <PhraseSpeed lang={lang} location="dialog" />
+    <div class="phrase-actions">
+      <Button variant="quiet" data-step="-1" aria-label={km ? "ឃ្លាមុន" : "Previous phrase"}>
+        <span class="chevron chevron-prev" aria-hidden="true"></span>
+      </Button>
+      <ListenButton lang={lang} />
+      <Button variant="quiet" data-step="1" aria-label={km ? "ឃ្លាបន្ទាប់" : "Next phrase"}>
+        <span class="chevron" aria-hidden="true"></span>
+      </Button>
+    </div>
+  </div>
 </dialog>
 <script>
+  import type { GuideStory } from "../lib/share-story";
+
   const root = document.querySelector<HTMLElement>("#phrasebook")!;
   const tabs = root.querySelectorAll<HTMLButtonElement>("[data-category-tab]");
   const search = root.querySelector<HTMLInputElement>("#phrase-search")!;
   const empty = root.querySelector<HTMLElement>("#phrase-empty")!;
   const display = document.querySelector<HTMLDialogElement>("#phrase-display")!;
+  const controls = root.querySelector<HTMLElement>(".phrase-controls")!;
+  const practice = controls.querySelector<HTMLButtonElement>("#practice")!;
+  const steps = display.querySelectorAll<HTMLButtonElement>("[data-step]");
+  const copy = display.querySelector<HTMLElement>(".phrase-copy")!;
+  const position = display.querySelector<HTMLElement>("#practice-position")!;
+  const share = display.querySelector<HTMLButtonElement>("[data-share-story]")!;
+  const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!.href;
+  const number = new Intl.NumberFormat(document.documentElement.lang === "km" ? "km-KH-u-nu-khmr" : "en");
+  const error = root.querySelector<HTMLElement>("#phrase-error")!;
+  let current: { audio: HTMLAudioElement; button: HTMLButtonElement } | undefined;
+  const speedOptions = document.querySelectorAll<HTMLInputElement>(".phrase-speed input");
+  const speedKey = "camboquest-phrase-speed";
+  let speed = 1;
 
-  // Treat common spellings of the greeting and spaces in romanized Khmer alike.
-  const normalize = (text: string) => text.normalize("NFC").toLowerCase()
-    .replaceAll("សួស្តី", "សួស្ដី").replaceAll("ជម្រាប", "ជំរាប")
-    .replace(/[\s\u200b’'-]+/g, "");
-  const items = [...root.querySelectorAll<HTMLButtonElement>(".phrase-item")].map(button => {
-    const values = [...button.querySelectorAll<HTMLElement>("[lang]")].map(el => el.textContent ?? "");
-    button.addEventListener("click", () => {
-      display.querySelector("#large-khmer")!.textContent = values[0];
-      display.querySelector("#large-sound")!.textContent = values[1];
-      display.querySelector("#large-meaning")!.textContent = values[2];
-      display.showModal();
+  function setSpeed(rate: number) {
+    speed = rate;
+    for (const option of speedOptions) option.checked = Number(option.value) === speed;
+    if (current) current.audio.playbackRate = speed;
+  }
+  for (const option of speedOptions) {
+    option.addEventListener("change", () => {
+      setSpeed(Number(option.value));
+      try { sessionStorage.setItem(speedKey, option.value); } catch { /* Storage may be blocked. */ }
     });
-    return { button, words: values.map(normalize) };
+  }
+  function restoreSpeed() {
+    try {
+      const saved = sessionStorage.getItem(speedKey);
+      setSpeed(saved === "0.75" ? 0.75 : 1);
+    } catch { setSpeed(speed); }
+  }
+  restoreSpeed();
+  window.addEventListener("pageshow", restoreSpeed);
+
+  function stop() {
+    current?.audio.pause();
+    current?.button.removeAttribute("data-playing");
+    current = undefined;
+    error.hidden = true;
+  }
+
+  function bindPlayer(container: HTMLElement) {
+    const button = container.querySelector<HTMLButtonElement>(".listen-button")!;
+    button.addEventListener("click", () => {
+      const playing = current?.button === button;
+      stop();
+      if (playing) return;
+
+      const audio = new Audio(container.dataset.audio!);
+      audio.preservesPitch = true;
+      audio.defaultPlaybackRate = audio.playbackRate = speed;
+      current = { audio, button };
+      button.setAttribute("data-playing", "");
+      // Ignore delayed events from a clip the visitor has already left.
+      const fail = () => {
+        if (current?.audio !== audio) return;
+        stop();
+        (container.querySelector(".phrase-playback") ?? container).append(error);
+        error.hidden = false;
+      };
+      audio.onended = audio.onpause = () => {
+        if (current?.audio === audio) stop();
+      };
+      audio.onerror = fail;
+      audio.play().catch(fail);
+    });
+  }
+  bindPlayer(display);
+  share.addEventListener("click", stop);
+  display.addEventListener("close", stop);
+  window.addEventListener("pagehide", stop);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
+
+  // Accept common spellings without changing the phrase or its shared card.
+  const normalize = (text: string) => text.normalize("NFC").toLowerCase()
+    .replaceAll("សួស្តី", "សួស្ដី").replaceAll("ជំរាប", "ជម្រាប")
+    .replace(/kh?nh?om/g, "knyom").replaceAll("mouy", "muoy").replaceAll("tlay", "thlai")
+    .replace(/banto[bp]/g, "bantup")
+    .replace(/[\s\u200b’'-]+/g, "");
+  const items = [...root.querySelectorAll<HTMLElement>(".phrase-row")].map(row => {
+    const button = row.querySelector<HTMLButtonElement>(".phrase-item")!;
+    bindPlayer(row);
+    const values = [...button.querySelectorAll<HTMLElement>("[lang]")].map(el => el.textContent ?? "");
+    button.addEventListener("click", () => showPhrase(visible.findIndex(item => item.row === row)));
+    const aliases = row.dataset.search?.split("|") ?? [];
+    return { row, values, words: [...values, ...aliases].map(normalize) };
+  });
+
+  let visible = items;
+  let index = 0;
+  function showPhrase(next: number) {
+    if (!visible.length) return;
+    stop();
+    const direction = Math.sign(next - index);
+    index = (next + visible.length) % visible.length;
+    const { row, values } = visible[index];
+    display.dataset.audio = row.dataset.audio!;
+    copy.toggleAttribute("data-long", values[0].length > 18);
+    const category = tabs[Number(row.dataset.category)].textContent!.trim();
+    position.textContent = `${category} · ${number.format(index + 1)} / ${number.format(visible.length)}`;
+    for (const step of steps) step.hidden = visible.length === 1;
+    copy.querySelector("#large-khmer")!.textContent = values[0];
+    copy.querySelector("#large-sound")!.textContent = values[1];
+    copy.querySelector("#large-meaning")!.textContent = values[2];
+    const story: GuideStory = {
+      kind: "phrase", slug: row.id, label: category, heading: values[0],
+      message: values[1] + "\n" + values[2], photo: "national-museum-cambodia",
+    };
+    share.dataset.destination = JSON.stringify(story);
+    share.dataset.shareUrl = canonical + "#" + row.id;
+    if (!display.open) {
+      display.showModal();
+      display.querySelector<HTMLButtonElement>(".listen-button")!.focus({ preventScroll: true });
+    } else if (matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      copy.querySelector(".phrase-text")!.animate([{ opacity: 0.5, transform: `translateX(${direction * 10}px)` }, { opacity: 1, transform: "none" }],
+        { duration: 180, easing: "ease-out" });
+    }
+    copy.scrollTop = 0;
+  }
+  practice.addEventListener("click", () => showPhrase(0));
+  for (const step of steps) step.addEventListener("click", () => showPhrase(index + Number(step.dataset.step)));
+  let swipe: PointerEvent | undefined;
+  copy.addEventListener("pointerdown", event => {
+    swipe = event.isPrimary && event.pointerType === "touch" ? event : undefined;
+  });
+  copy.addEventListener("pointercancel", () => { swipe = undefined; });
+  copy.addEventListener("pointerup", event => {
+    if (!swipe || event.pointerId !== swipe.pointerId || visible.length < 2) return;
+    const dx = event.clientX - swipe.clientX;
+    const dy = event.clientY - swipe.clientY;
+    swipe = undefined;
+    if (Math.abs(dx) > Math.max(48, Math.abs(dy) * 1.5)) showPhrase(index + (dx < 0 ? 1 : -1));
+  });
+  display.addEventListener("keydown", event => {
+    if (event.target instanceof HTMLInputElement || event.altKey || event.metaKey || event.ctrlKey || visible.length < 2) return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    showPhrase(index + (event.key === "ArrowLeft" ? -1 : 1));
   });
 
   let active = "0";
   const render = () => {
+    stop();
     const query = normalize(search.value);
-    let visible = 0;
     tabs.forEach(tab => tab.setAttribute("aria-pressed", String(!query && tab.dataset.categoryTab === active)));
-    items.forEach(({ button, words }) => {
-      button.hidden = query ? !words.some(word => word.includes(query)) : button.dataset.category !== active;
-      if (!button.hidden) visible++;
+    visible = items.filter(({ row, words }) => {
+      row.hidden = query ? !words.some(word => word.includes(query)) : row.dataset.category !== active;
+      return !row.hidden;
     });
-    empty.hidden = visible > 0;
+    empty.hidden = visible.length > 0;
+    controls.hidden = visible.length === 0;
   };
+  empty.querySelector("button")!.addEventListener("click", () => {
+    search.value = "";
+    render();
+    search.focus();
+  });
   tabs.forEach(tab => tab.addEventListener("click", () => {
     active = tab.dataset.categoryTab!;
     search.value = "";
     render();
   }));
   search.addEventListener("input", render);
+
+  function openSharedPhrase() {
+    const item = items.find(({ row }) => row.id === location.hash.slice(1));
+    if (!item) return;
+    active = item.row.dataset.category!;
+    search.value = "";
+    render();
+    item.row.scrollIntoView({ block: "center", behavior: "instant" });
+    item.row.querySelector<HTMLButtonElement>(".phrase-item")!.focus({ preventScroll: true });
+    showPhrase(visible.indexOf(item));
+  }
   render();
+  openSharedPhrase();
+  window.addEventListener("hashchange", openSharedPhrase);
 </script>

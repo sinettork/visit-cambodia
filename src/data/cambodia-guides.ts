@@ -11,12 +11,16 @@ export interface LocalTopic {
 }
 
 interface RegionalDish extends LocalTopic {
+  slug: string;
+  storyPhoto: string;
   region: Copy;
   provinces: string[];
 }
 
 export const regionalDishes: RegionalDish[] = [
   {
+    slug: "num-banh-chok-teuk-prahok",
+    storyPhoto: "siem-reap",
     region: { en: "Siem Reap", km: "សៀមរាប" },
     provinces: ["siem-reap"],
     title: { en: "Num banh chok teuk prahok", km: "នំបញ្ចុកទឹកប្រហុក" },
@@ -28,6 +32,8 @@ export const regionalDishes: RegionalDish[] = [
     khmerSource: "https://www.kampucheathmey.com/kpt-plus/431310",
   },
   {
+    slug: "num-banh-chok-teuk-mhech",
+    storyPhoto: "kampot",
     region: { en: "Kampot", km: "កំពត" },
     provinces: ["kampot"],
     title: { en: "Num banh chok teuk m’hech", km: "នំបញ្ចុកទឹកម្ហិច" },
@@ -39,6 +45,8 @@ export const regionalDishes: RegionalDish[] = [
     khmerSource: "https://www.information.gov.kh/articles/115680",
   },
   {
+    slug: "kralan",
+    storyPhoto: "market",
     region: { en: "Kratie and Battambang", km: "ក្រចេះ និងបាត់ដំបង" },
     provinces: ["kratie", "battambang"],
     title: { en: "Kralan", km: "ក្រឡាន" },
@@ -50,6 +58,8 @@ export const regionalDishes: RegionalDish[] = [
     khmerSource: "https://kratie.info.gov.kh/km/article/019fd225-10ee-7000-914d-3cc5d81749e1",
   },
   {
+    slug: "samlor-prong",
+    storyPhoto: "mondulkiri",
     region: { en: "Mondulkiri", km: "មណ្ឌលគិរី" },
     provinces: ["mondulkiri"],
     title: { en: "Samlor prong", km: "សម្លប្រូង" },

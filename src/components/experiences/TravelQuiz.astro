@@ -1,0 +1,179 @@
+---
+import type { Lang } from "../../lib/i18n";
+import { styles } from "../../lib/experience-planner";
+import CardPhoto from "../ui/CardPhoto.astro";
+import Button from "../ui/Button.astro";
+import ActionLink from "../ui/ActionLink.astro";
+import FavoriteButton from "../FavoriteButton.astro";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const km = lang === "km";
+const t = (en: string, kh: string) => km ? kh : en;
+const prompts = [
+  t("How would you spend your first morning?", "តើអ្នកចង់ធ្វើអ្វីនៅព្រឹកដំបូង?"),
+  t("What makes you stop for a photo?", "តើអ្វីធ្វើឱ្យអ្នកឈប់ថតរូប?"),
+  t("What would you like to learn?", "តើអ្នកចង់រៀនអ្វី?"),
+  t("How many days can you spend here?", "តើអ្នកមានពេលប៉ុន្មានថ្ងៃនៅទីនេះ?"),
+  t("How do you like to travel?", "តើអ្នកចូលចិត្តធ្វើដំណើរបែបណា?"),
+];
+const routes = [
+  {
+    name: t("History lover · Siem Reap", "អ្នកស្រឡាញ់ប្រវត្តិសាស្ត្រ · សៀមរាប"), place: "angkor-wat",
+    target: t("Angkor Wat", "ប្រាសាទអង្គរវត្ត"),
+    labels: [t("Sunrise at Angkor", "ថ្ងៃរះនៅអង្គរ"), t("Carved stone faces", "មុខចម្លាក់ថ្ម"), t("How temples were built", "របៀបកសាងប្រាសាទ")],
+    images: ["angkor-dawn", "bayon-temple", "ta-prohm"],
+    days: km ? ["ទស្សនាថ្ងៃរះនៅអង្គរវត្ត និងចម្លាក់នៅបាយ័ន។","ដើរផ្សារព្រឹក ហើយទស្សនាសិប្បកម្មក្នុងក្រុង។","ទៅប្រាសាទតាព្រហ្មដោយប្រើសំបុត្រច្រើនថ្ងៃ។","សួរអំពីកម្រិតទឹកមុនទៅកំពង់ភ្លុក។"]
+      : ["Watch sunrise at Angkor Wat, then find the market carvings at Bayon.", "Spend the morning at the market and visit a craft workshop in town.", "Walk under the spung trees at Ta Prohm with a multi-day pass.", "Ask about water levels before a trip to Kampong Phluk."],
+  },
+  {
+    name: t("Food explorer · Kampot", "អ្នកចូលចិត្តម្ហូប · កំពត"), place: "la-plantation-pepper-farm",
+    labels: [t("Breakfast at a market", "ញ៉ាំអាហារនៅផ្សារ"), t("A table of local dishes", "ម្ហូបក្នុងតំបន់"), t("How pepper grows", "របៀបដាំម្រេច")],
+    target: t("La Plantation", "ចម្ការម្រេច La Plantation"),
+    images: ["/images/experiences/market.webp", "/images/food/kampot-pepper-crab.jpg", "la-plantation-pepper-farm"],
+    days: km ? ["សាកនំបញ្ចុកទឹកម្ហិច ហើយដើរមាត់ព្រែកកំពត។","ទៅចម្ការម្រេច សួរអំពីពេលប្រមូលផល។","ទៅកែប និងសាកក្ដាមឆាម្រេចខ្ចី។","ដើរមើលព្រៃកោងកាងនៅត្រពាំងសង្កែ។"]
+      : ["Try num banh chok with sea fish broth, then stroll along Kampot’s river.", "Visit a pepper farm and ask when the berries are picked.", "Take a day trip to Kep for crab with fresh green pepper.", "Walk the mangrove boardwalk at Trapeang Sangke."],
+  },
+  {
+    name: t("Island wanderer · Koh Rong", "អ្នកស្រឡាញ់កោះ · កោះរ៉ុង"), place: "koh-rong",
+    labels: [t("A quiet beach walk", "ដើរតាមឆ្នេរ"), t("A boat on still water", "ទូកលើផ្ទៃទឹក"), t("Island life", "ជីវិតលើកោះ")],
+    target: t("Koh Rong", "កោះរ៉ុង"),
+    images: ["island", "kampot", "koh-rong"],
+    days: km ? ["ជិះទូកពីក្រុងព្រះសីហនុទៅផែជិតកន្លែងស្នាក់នៅ។","សម្រាកនៅឆ្នេរជិតខ្លួន។","សួរកន្លែងស្នាក់នៅអំពីការទៅឆ្នេរសុខសាន្ត។","ទុកពេលសម្រាកលើកោះមួយថ្ងៃទៀត។"]
+      : ["Take the ferry from Sihanoukville to the pier nearest your stay.", "Walk the shoreline near your guesthouse.", "Ask your host about reaching Sok San beach.", "Keep a day free to explore your part of the island."],
+    last: t("Check your return boat before heading to the pier.", "ពិនិត្យម៉ោងទូកត្រឡប់មុនទៅផែ។"),
+  },
+  {
+    name: t("City storyteller · Phnom Penh", "អ្នកស្វែងយល់ពីទីក្រុង · ភ្នំពេញ"), place: "national-museum-cambodia",
+    labels: [t("Coffee by the river", "ផឹកកាហ្វេមាត់ទន្លេ"), t("A busy street", "ផ្លូវអ៊ូអរ"), t("Khmer art", "សិល្បៈខ្មែរ")],
+    target: t("National Museum", "សារមន្ទីរជាតិ"),
+    images: ["phnom-penh-river", "phnom-penh", "national-museum-cambodia"],
+    days: km ? ["ទស្សនាសារមន្ទីរជាតិ និងដើរមាត់ទន្លេ។","ទៅព្រះបរមរាជវាំង ហើយដើរផ្សារ។","ទៅវត្តភ្នំ ហើយសាកអាហារតាមផ្លូវ។","ធ្វើដំណើរមួយថ្ងៃទៅភ្នំឧដុង្គ។"]
+      : ["Visit the National Museum and walk the riverfront.", "See the Royal Palace, then try the market stalls.", "Explore Wat Phnom and stop for street food.", "Set aside the day for a trip to Oudong."],
+  },
+];
+---
+<div class="quiz quest-stack">
+  {prompts.map((prompt,i) => (
+    <section class="quest-stack" data-step hidden={i > 0}>
+      <div class="quest-step">{i+1} / {prompts.length}<progress aria-hidden="true" max={prompts.length} value={i+1}></progress></div>
+      <h2 tabindex="-1">{prompt}</h2>
+      <div class:list={[i < 3 ? "quest-photos" : "quest-options"]}>
+        {i < 3 ? routes.map(route => (
+          <button type="button" data-vote>
+            <CardPhoto alt="" sizes="(max-width: 650px) 43vw, 260px" src={route.images[i].startsWith("/") ? route.images[i] : "/images/travel/"+route.images[i]+".webp"} />
+            <strong>{route.labels[i]}</strong>
+          </button>
+        )) : (i === 3 ? [2,3,4].map(days => days+t(" days"," ថ្ងៃ")) : styles.map(s => s[lang])).map((label, index) =>
+          <button type="button" class="quest-choice" data-vote>
+            <strong>{label}</strong>
+            <span>{i === 3 ? (index+1)+t(index===0?" night":" nights"," យប់")
+              : null}</span>
+          </button>
+        )}
+      </div>
+      {i === 4 && <small>{t("Estimated total for one person, including rooms, meals and local rides.", "ថ្លៃប៉ាន់ស្មានសរុបសម្រាប់ម្នាក់ រួមទាំងបន្ទប់ អាហារ និងការធ្វើដំណើរក្នុងតំបន់។")}</small>}
+      {i > 0 && <div><Button variant="quiet" data-back>{t("Previous question","សំណួរមុន")}</Button></div>}
+    </section>
+  ))}
+  {routes.map(route => (
+    <section class="quest-split" data-result={route.place} hidden>
+      <CardPhoto src={"/images/travel/"+route.place+".webp"} alt="" sizes="(max-width: 740px) 90vw, 505px" />
+      <div class="quest-stack">
+        <h2 tabindex="-1">{route.name}</h2>
+        <ol>{route.days.map(day => <li>{day}</li>)}</ol>
+        {route.last && <p>{route.last}</p>}
+        <div class="quest-inset">
+          <strong data-estimate></strong>
+          <div><Button variant="quiet" data-adjust>{t("Change days or budget","ប្ដូរថ្ងៃ ឬថវិកា")}</Button></div>
+          <p>{t("Includes lodging, meals and local rides for one. Add passes, ferries and travel to your destination.", "គំរូថ្លៃបន្ទប់ អាហារ និងការធ្វើដំណើរក្នុងតំបន់សម្រាប់ម្នាក់។ សូមបន្ថែមថ្លៃសំបុត្រ ទូក និងដំណើរទៅគោលដៅ។")}</p>
+        </div>
+        <div class="quest-actions">
+          <ActionLink variant="primary" href={"/"+lang+"/destinations/"+route.place}>{t("View ","មើល") + route.target}</ActionLink>
+          <FavoriteButton slug={route.place} lang={lang} name={route.target} />
+          <Button variant="quiet" data-copy>{t("Copy trip","ចម្លងដំណើរ")}</Button>
+          <Button variant="quiet" data-reset>{t("Start over","ចាប់ផ្ដើមឡើងវិញ")}</Button>
+        </div>
+        <textarea aria-label={t("Trip to copy","ដំណើរសម្រាប់ចម្លង")} hidden readonly></textarea>
+      </div>
+    </section>
+  ))}
+</div>
+<script>
+  import { travelMatch, styles, stayCost } from "../../lib/experience-planner";
+  import { rememberProgress, restoreProgress } from "../../lib/activity-progress";
+  import { earnStamp } from "../../lib/passport";
+  const steps = [...document.querySelectorAll<HTMLElement>(".quiz [data-step]")];
+  const results = [...document.querySelectorAll<HTMLElement>(".quiz [data-result]")];
+  const votes = steps.map(step => [...step.querySelectorAll<HTMLButtonElement>("[data-vote]")]);
+  const saved = restoreProgress();
+  const valid = saved && Number.isInteger(saved.step) && saved.step >= 0 && saved.step <= steps.length
+    && Array.isArray(saved.answers) && saved.answers.length >= saved.step && saved.answers.length <= steps.length
+    && saved.answers.every((answer, i) => Number.isInteger(answer) && !!votes[i][answer]);
+  const answers: number[] = valid ? saved.answers! : [];
+  const km = document.documentElement.lang === "km";
+  const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!.href;
+  function show(index: number, restoring = false) {
+    const days = (answers[3] ?? 0) + 2;
+    const total = (style: typeof styles[number]) => "$" + stayCost(style, days) + (km ? " សរុប" : " total");
+    let panel = steps[index];
+    if (index === 4) {
+      votes[index].forEach((button, i) => button.querySelector("span")!.textContent = total(styles[i]));
+    } else if (index === steps.length) {
+      panel = results[travelMatch(answers.slice(0,3))];
+      const style = styles[answers[4]];
+      panel.querySelectorAll("li").forEach((li, i) => li.hidden = i >= days);
+      panel.querySelector("[data-estimate]")!.textContent = style[km ? "km" : "en"] + " · " + days + (km ? " ថ្ងៃ" : " days") + " · " + total(style);
+      panel.querySelector("textarea")!.hidden = true;
+    }
+    votes.forEach((buttons, i) => buttons.forEach((button, choice) => {
+      if (answers[i] === undefined) button.removeAttribute("aria-pressed");
+      else button.setAttribute("aria-pressed", String(choice === answers[i]));
+    }));
+    for (const item of [...steps, ...results]) item.hidden = panel !== item;
+    if (restoring) return;
+    rememberProgress({ step: index, answers });
+    if (index === steps.length) earnStamp();
+    panel.querySelector("h2")!.focus({preventScroll:true});
+    if (panel.getBoundingClientRect().top < 85) panel.scrollIntoView({block:"start",behavior:"instant"});
+  }
+  if (valid) show(saved.step, true);
+  steps.forEach((step, i) => {
+    step.querySelector("[data-back]")?.addEventListener("click", () => show(i-1));
+    votes[i].forEach((button, choice) => button.addEventListener("click", () => {
+      answers[i] = choice;
+      show(i + 1);
+    }));
+  });
+  results.forEach(result => {
+    const copy = result.querySelector<HTMLButtonElement>("[data-copy]")!;
+    const original = copy.textContent;
+    const text = result.querySelector("textarea")!;
+    result.querySelector("[data-adjust]")!.addEventListener("click", () => {
+      copy.textContent = original;
+      show(3);
+    });
+    result.querySelector("[data-reset]")!.addEventListener("click", () => {
+      answers.length = 0;
+      copy.textContent = original;
+      text.hidden = true;
+      show(0);
+    });
+    copy.addEventListener("click", async () => {
+      const plan = [...result.querySelectorAll<HTMLElement>("h2, li:not([hidden]), p, [data-estimate]")];
+      const place = new URL(result.querySelector("a")!.pathname, canonical);
+      let day = 0;
+      const lines = plan.map(item => item.tagName === "LI" ? ++day + ". " + item.innerText : item.innerText);
+      text.value = [...lines, place.href].join("\n");
+      try { await navigator.clipboard.writeText(text.value); copy.textContent = km ? "បានចម្លង" : "Copied"; }
+      catch { text.hidden = false; text.select(); }
+    });
+  });
+</script>
+<style>
+  .quiz .quest-options { max-width: 640px; }
+  .quiz .quest-choice { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 15px; }
+  .quiz .quest-choice span { color:var(--muted); }
+  .quiz .quest-inset :global(button) { color:var(--red); }
+  .quiz ol { padding-left: 1.4em; margin: 0; }
+  .quiz li { padding: 5px; }
+</style>

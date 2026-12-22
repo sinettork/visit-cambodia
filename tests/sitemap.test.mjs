@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import test from "node:test";
 import { pageRevisions } from "../src/data/page-revisions.ts";
+import { activities } from "../src/data/experiences.ts";
 import { buildSitemap } from "../src/lib/sitemap.ts";
 import { explorePageSize, regionCardLimit, siteOrigin, travelLawSlugs } from "../src/lib/site.ts";
 
@@ -23,6 +24,7 @@ test("every public route has a canonical URL and reciprocal English and Khmer al
     .map(name => name === "index.astro" ? "" : "/" + name.slice(0, -6));
   pages.push(...travelLawSlugs.map(slug => "/laws/" + slug), "/regions/river", "/destinations/angkor-wat");
 
+  pages.push(...activities.map(({ slug }) => "/experiences/" + slug));
   const xml = buildSitemap([record("river")], [place("angkor-wat")]);
   const entries = [...xml.matchAll(/<url>\s*<loc>([^<]+)<\/loc>([\s\S]*?)<\/url>/g)];
   const records = new Map(entries.map(([, url, links]) => [url, links]));

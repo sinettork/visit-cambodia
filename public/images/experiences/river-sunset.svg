@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="960" viewBox="0 0 1080 960">
+  <title>Illustration of palms and a boat at sunset</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#94c8cc"/><stop offset=".65" stop-color="#ffdcac"/><stop offset="1" stop-color="#fa9367"/>
+    </linearGradient>
+    <linearGradient id="river" x2="0" y2="1">
+      <stop stop-color="#ffd7a1"/><stop offset="1" stop-color="#548585"/>
+    </linearGradient>
+    <path id="leaf" d="M0 0 Q54-118 200-48 Q128-60 116-42 L117-56 94-34 97-49 Q38-28 0 0"/>
+    <g id="palm" fill="#173f41">
+      <path d="M-62 600 Q36 290 -6 0 L7 0 Q62 307 -14 600Z"/>
+      <use href="#leaf"/><use href="#leaf" transform="rotate(38)"/>
+      <use href="#leaf" transform="rotate(82) scale(.82)"/><use href="#leaf" transform="rotate(-46) scale(.78)"/>
+      <use href="#leaf" transform="scale(-1 1) rotate(18)"/><use href="#leaf" transform="scale(-1 1) rotate(59) scale(.8)"/>
+      <use href="#leaf" transform="scale(-1 1) rotate(-27) scale(.9)"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H1080V620H0Z"/>
+  <circle cx="721" cy="413" r="128" fill="#fff7d5"/>
+  <path fill="#8f8982" d="M0 395Q210 371 491 508T1080 425V625H0Z"/>
+  <path fill="#526e71" d="M0 530Q230 456 496 571T1080 490V625H0Z"/>
+  <path fill="#29595d" d="M0 514Q116 468 395 575T1080 544V625H0Z"/>
+  <path fill="url(#river)" d="M0 614H1080V960H0Z"/>
+  <path stroke="#fff4cd" stroke-width="8" stroke-linecap="round" d="M600 632h225m-175 23h134m-105 27h122m-88 36h-59m68 90h112m-172 24h87"/>
+  <path fill="#173f41" d="M569 736q128 22 272-12l-52 45H620Z M0 731Q145 697 375 859T1080 905V960H0Z"/>
+  <path fill="#224c4f" d="M661 740v-44h6v44h60v-44h6v44Z M632 700l27-22h77l22 22Z"/>
+  <use href="#palm" transform="translate(206 222) rotate(5)"/>
+  <use href="#palm" transform="translate(323 428) scale(.67)"/>
+  <path fill="none" stroke="#355457" stroke-width="6" stroke-linecap="round" d="M533 186q33 0 45 23 10-26 45-30m187 69q24-1 32 12 6-19 34-21"/>
+</svg>

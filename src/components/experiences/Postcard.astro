@@ -1,0 +1,109 @@
+---
+import type { Lang } from "../../lib/i18n";
+import Button from "../ui/Button.astro";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const km = lang === "km";
+const colors = [
+  ["#aa162d", km ? "ក្រហម" : "Red"], ["#163962", km ? "ខៀវ" : "Indigo"],
+  ["#226452", km ? "បៃតង" : "Green"], ["#97520f", km ? "ពណ៌ដី" : "Ochre"],
+];
+const cities = km ? ["កម្ពុជា", "សៀមរាប", "ភ្នំពេញ", "កំពត", "កោះរ៉ុង", "បាត់ដំបង"] : ["Cambodia", "Siem Reap", "Phnom Penh", "Kampot", "Koh Rong", "Battambang"];
+---
+<section class="quest-split" data-postcard>
+  <canvas width="1200" height="940" role="img" aria-label={km ? "កាតប៉ុស្តាល់ក្រមារបស់អ្នក" : "Preview of your krama postcard"}></canvas>
+  <div class="quest-stack">
+    <label>{km ? "ផ្ញើពី" : "Greetings from"}<select>{cities.map(city => <option>{city}</option>)}</select></label>
+    <label>{km ? "ឈ្មោះអ្នកផ្ញើ (មិនបាច់បំពេញក៏បាន)" : "Your name (optional)"}<input type="text" maxlength="34" autocomplete="off" /></label>
+    <fieldset>
+      <legend>{km ? "ពណ៌" : "Thread color"}</legend>
+      <div class="quest-actions">
+        {colors.map(([color,label],i) => <button type="button" style={{background:color}} aria-label={label} aria-pressed={i===0} value={color}></button>)}
+      </div>
+    </fieldset>
+    <label>{km ? "ទំហំក្រឡា" : "Check size"}<input type="range" min="10" max="45" value="22" /></label>
+    <div><Button data-download>{km ? "ទាញយកកាត" : "Download postcard"}</Button></div>
+    <small>{km ? "ក្រឡានេះយកលំនាំតាមក្រមាខ្មែរ។ ឈ្មោះដែលអ្នកបញ្ចូលនឹងបង្ហាញលើរូបភាពដែលអ្នករក្សាទុក ឬចែករំលែក។" : "Inspired by the checks of a Khmer krama. If you add your name, it appears on images you save or share."}</small>
+  </div>
+</section>
+<script>
+  import { earnStamp } from "../../lib/passport";
+  const box = document.querySelector("[data-postcard]");
+  if (box) {
+    const canvas = box.querySelector("canvas")!;
+    const ctx = canvas.getContext("2d")!;
+    const palette = box.querySelectorAll<HTMLButtonElement>("fieldset button");
+    const size = box.querySelector<HTMLInputElement>("[type=range]")!;
+    const name = box.querySelector<HTMLInputElement>("[type=text]")!;
+    const city = box.querySelector("select")!;
+    const km = document.documentElement.lang === "km";
+    let color = palette[0].value;
+    function draw() {
+      const {width:w,height:h} = canvas;
+      ctx.fillStyle = "#fff8eb";
+      ctx.fillRect(0,0,w,h);
+      const step = size.valueAsNumber;
+      ctx.globalAlpha = .68;
+      ctx.fillStyle = color;
+      for (let i=0; i<w; i+=step*2) {
+        ctx.fillRect(i,0,step,h);
+        ctx.fillRect(0,i,w,step);
+        ctx.fillRect(i+step+3,0,2,h);
+        ctx.fillRect(0,i+step+3,w,2);
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#fffcf6";
+      ctx.fillRect(112,116,w-224,h-232);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(130,134,w-260,h-268);
+      ctx.textAlign = "center";
+      ctx.fillStyle = color;
+      ctx.font = '700 122px "Google Sans", "Noto Sans Khmer", sans-serif';
+      ctx.fillText("សួស្ដី",600,358);
+      ctx.fillStyle = "#242321";
+      ctx.font = '700 55px "Google Sans", "Huawei Sans", sans-serif';
+      ctx.fillText((km ? "ពី" : "Greetings from ")+city.value,600,483,840);
+      ctx.font = '400 42px "Google Sans", "Huawei Sans", sans-serif';
+      ctx.fillText(name.value.trim(),600,600,810);
+      ctx.font = '700 30px "Huawei Sans", sans-serif';
+      const a = ctx.measureText("Cambo").width;
+      ctx.font = '400 30px "Huawei Sans", sans-serif';
+      const b = ctx.measureText("Quest").width;
+      ctx.fillStyle = "#c7000b";
+      ctx.font = '700 30px "Huawei Sans", sans-serif';
+      ctx.fillText("Cambo",600-b/2,737);
+      ctx.fillStyle = "#111";
+      ctx.font = '400 30px "Huawei Sans", sans-serif';
+      ctx.fillText("Quest",600+a/2,737);
+      canvas.setAttribute("aria-label", [km?"សួស្ដីពី":"Greetings from",city.value,name.value.trim()].join(" "));
+    }
+    palette.forEach(button => button.addEventListener("click", () => {
+      color = button.value;
+      palette.forEach(b => b.setAttribute("aria-pressed",String(b === button)));
+      draw();
+    }));
+    box.addEventListener("input",draw);
+    const ready = document.fonts.load('700 122px "Google Sans"', "សួស្ដី").then(() => document.fonts.ready);
+    draw();
+    ready.then(draw);
+    box.querySelector("[data-download]")!.addEventListener("click", async () => {
+      await ready;
+      draw();
+      const link = document.createElement("a");
+      link.download = "CamboQuest-krama.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      earnStamp();
+    });
+  }
+</script>
+<style>
+  canvas { width:100%; min-width:0; border-radius:var(--corner); }
+  fieldset button { width:44px; height:44px; border-radius:50%; }
+  fieldset button[aria-pressed=true] { box-shadow:0 0 0 3px white,0 0 0 5px var(--ink); }
+  @media(max-width:740px) {
+    canvas { max-width:min(100%, 44svh); margin:auto; }
+    [data-postcard] .quest-stack { gap:12px; }
+  }
+</style>

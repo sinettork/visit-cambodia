@@ -1,6 +1,7 @@
 export type FestivalEvent = {
   id: string;
   slug: string;
+  storyPhoto: string;
   title_km: string;
   title_en: string;
   month_km: string;
@@ -23,6 +24,7 @@ export const sampleEvents: FestivalEvent[] = [
   {
     id: "1",
     slug: "khmer-new-year",
+    storyPhoto: "angkor-wat",
     title_km: "ពិធីបុណ្យចូលឆ្នាំថ្មី ប្រពៃណីជាតិខ្មែរ",
     title_en: "Khmer New Year (Choul Chnam Thmey)",
     month_km: "មេសា",
@@ -53,6 +55,7 @@ export const sampleEvents: FestivalEvent[] = [
   {
     id: "2",
     slug: "water-festival-bon-om-touk",
+    storyPhoto: "phnom-penh-river",
     title_km: "ព្រះរាជពិធីបុណ្យអុំទូក បណ្តែតប្រទីប និងសំពះព្រះខែ អកអំបុក",
     title_en: "Royal Water & Moon Festival (Bon Om Touk)",
     month_km: "វិច្ឆិកា",
@@ -83,6 +86,7 @@ export const sampleEvents: FestivalEvent[] = [
   {
     id: "3",
     slug: "pchum-ben-festival",
+    storyPhoto: "angkor-dawn",
     title_km: "ពិធីបុណ្យភ្ជុំបិណ្ឌ (បុណ្យកាន់បិណ្ឌ)",
     title_en: "Pchum Ben (Ancestors' Day)",
     month_km: "កញ្ញា / តុលា",
@@ -111,6 +115,7 @@ export const sampleEvents: FestivalEvent[] = [
   {
     id: "4",
     slug: "sea-festival-cambodia",
+    storyPhoto: "island",
     title_km: "ពិធីបុណ្យសមុទ្រ",
     title_en: "Cambodia Sea Festival",
     month_km: "ធ្នូ",
@@ -139,6 +144,7 @@ export const sampleEvents: FestivalEvent[] = [
   {
     id: "5",
     slug: "river-festival-cambodia",
+    storyPhoto: "scenery",
     title_km: "ពិធីបុណ្យទន្លេ",
     title_en: "Cambodia River Festival",
     month_km: "មីនា",

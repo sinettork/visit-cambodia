@@ -1,13 +1,43 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { readAmount } from "../src/lib/currency.ts";
 import { rielBanknotes } from "../src/data/riel-banknotes.ts";
+import { getPhrase, phrasebookCategories } from "../src/data/tools-data.ts";
 import { matchProvince } from "../src/lib/search.ts";
 import { nearbyPlaces } from "../src/lib/nearby.ts";
 import { readTripList, writeTripList } from "../src/lib/tripStorage.ts";
 import { GET } from "../src/pages/api/exchange-rate.ts";
 import { verifiedHours } from "../src/data/visit-notes.ts";
 import { placeHighlight, regionalDishes, traditionalArts } from "../src/data/cambodia-guides.ts";
+
+test("each Khmer phrase has a unique local MP3 with its Khmer text as the title", () => {
+  const used = new Set();
+  for (const { audio, km } of phrasebookCategories.flatMap(category => category.phrases)) {
+    assert.match(audio, /^[a-z0-9-]+$/);
+    assert.ok(!used.has(audio), `Duplicate audio for ${km}`);
+    used.add(audio);
+    const clip = readFileSync(new URL(`../public/audio/khmer/${audio}.mp3`, import.meta.url));
+    assert.equal(clip.subarray(0, 3).toString(), "ID3");
+    assert.ok(clip.includes(Buffer.from(km, "utf16le")), `Mismatched phrase in ${audio}.mp3`);
+  }
+});
+
+test("formal Khmer greetings distinguish លា and keep the full spoken question", () => {
+  const goodbye = getPhrase("goodbye-formal");
+  assert.equal(goodbye.km, "ជម្រាបលា");
+  assert.equal(goodbye.phonetic, "Chum reap lea");
+  assert.equal(getPhrase("hello-formal").km, "ជម្រាបសួរ");
+  assert.equal(getPhrase("how-are-you").phonetic, "Sok sabay chea te?");
+});
+
+test("repeated Khmer words use consistent learner spellings", () => {
+  for (const { km, phonetic } of phrasebookCategories.flatMap(group => group.phrases)) {
+    for (const [word, spelling] of [["ថ្លៃ", "thlai"], ["មួយ", "muoy"], ["ខ្ញុំ", "knyom"], ["បន្ទប់", "bantup"]]) {
+      if (km.includes(word)) assert.ok(phonetic.toLowerCase().includes(spelling), km);
+    }
+  }
+});
 
 test("riel gallery pairs distinct front and back previews with each denomination", () => {
   assert.deepEqual(rielBanknotes.map(note => note.value), [

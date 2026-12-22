@@ -1,5 +1,7 @@
 ---
 import Topic from "../../components/ui/Topic.astro";
+import ShareButton from "../../components/ui/ShareButton.astro";
+import ShareStory from "../../components/ui/ShareStory.astro";
 import GuideHeader from "../../components/GuideHeader.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { sampleEvents } from "../../data/events-data";
@@ -18,12 +20,28 @@ const monthIndex = (month: string) => months.indexOf(month.split(" / ")[0]);
 const events = [...sampleEvents].sort((a, b) => monthIndex(a.month_en) - monthIndex(b.month_en));
 ---
 <SiteLayout lang={lang} variant="events">
-  <GuideHeader slot="banner" title={title} photo="festival" position="50% 39%" />
+  <GuideHeader slot="banner" title={title} photo="festival" position="50% 39%">
+    <div slot="action" class="event-share">
+      <ShareButton lang={lang} kind="guide" story={{
+        kind: "guide", slug: "events", photo: "festival", heading: title,
+        label: km ? "កម្ពុជា" : "Cambodia",
+        message: km ? "តើយើងគួរទៅចូលរួមពិធីបុណ្យមួយណា?" : "Which festival should we visit together?",
+      }} />
+    </div>
+  </GuideHeader>
   <div class="festival-calendar">
     <div class="guide-topics">
       {events.map(event => (
         <Topic id={event.slug} data-reveal meta={km ? event.month_km : event.month_en} label={km ? event.title_km : event.title_en}>
-          <p>{km ? event.typical_dates_km : event.typical_dates_en} · {km ? event.location_km : event.location_en}</p>
+          <div class="guide-heading">
+            <p>{km ? event.typical_dates_km : event.typical_dates_en} · {km ? event.location_km : event.location_en}</p>
+            <ShareButton lang={lang} kind="festival" story={{
+              kind: "festival", slug: event.slug, photo: event.storyPhoto,
+              heading: km ? event.title_km : event.title_en,
+              label: km ? "ជាទូទៅនៅខែ" + event.month_km : "Usually in " + event.month_en,
+              message: km ? event.location_km : event.location_en,
+            }} />
+          </div>
           <p>{km ? event.summary_km : event.summary_en}</p>
           <strong>{km ? "សកម្មភាពសំខាន់ៗ" : "Highlights"} · {types[event.type]}</strong>
           <ul>{(km ? event.highlights_km : event.highlights_en).map(item => <li>{item}</li>)}</ul>
@@ -34,13 +52,14 @@ const events = [...sampleEvents].sort((a, b) => monthIndex(a.month_en) - monthIn
       <p class="guide-note">{km ? "កាលបរិច្ឆេទអាចផ្លាស់ប្តូរ ដូច្នេះសូមបញ្ជាក់ជាមុន។" : "Dates can vary. Confirm locally before travelling."}</p>
     </div>
   </div>
-  <script>
-    // Festival links on the homepage point directly to individual entries.
-    const showFestival = () => {
-      const event = document.getElementById(location.hash.slice(1));
-      if (event instanceof HTMLDetailsElement) event.open = true;
-    };
-    showFestival();
-    window.addEventListener("hashchange", showFestival);
-  </script>
+  <ShareStory lang={lang} collection="guide" />
+  <script src="../../lib/guide-topic.ts"></script>
 </SiteLayout>
+<style>
+  .event-share { margin-top: 12px; }
+  .event-share :global(.share-open) { color: inherit; }
+  .event-share :global(.share-open:hover) { text-decoration: underline; }
+  .event-share :global(.share-open span) { display: inline; }
+  .guide-heading { margin-bottom: 16px; }
+  .guide-heading p { margin: 0; }
+</style>

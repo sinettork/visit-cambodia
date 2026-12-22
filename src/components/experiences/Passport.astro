@@ -1,0 +1,80 @@
+---
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { quests } from "../../data/experiences";
+import type { Lang } from "../../lib/i18n";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const km = lang === "km";
+const require = createRequire(import.meta.url);
+// Only compile icons named in the activity catalog. Keep their Font Awesome Free credit.
+function icon(name: string) {
+  return readFileSync(require.resolve("@fortawesome/fontawesome-free/svgs/solid/"+name+".svg"),"utf8")
+    .replace("<svg ", '<svg aria-hidden="true" width="30" height="30" fill="currentColor" ');
+}
+---
+<p>{km ? "បំពេញសកម្មភាពដើម្បីទទួលត្រា។ ត្រារក្សាទុកតែក្នុងកម្មវិធីរុករកនេះ។" : "Finish an experience to collect its stamp. Your collection stays in this browser."}</p>
+<noscript>{km ? "បើក JavaScript ដើម្បីមើលត្រា។" : "Turn on JavaScript to see your stamps."}</noscript>
+<div class="passport-next">
+  <a class="travel-link" data-next-quest href={"/"+lang+"/experiences/"+quests[0].slug}>
+    <span>{km ? "បន្ទាប់" : "Try next"}</span> · <strong>{quests[0].title[lang]}</strong> <span class="chevron" aria-hidden="true"></span>
+  </a>
+  <strong hidden data-complete>{km ? "អ្នកបានប្រមូលត្រាគ្រប់ទាំង ១៤ ហើយ!" : "You’ve collected all 14 stamps!"}</strong>
+</div>
+<div class="progress-line">
+  <progress max={quests.length} value="0" aria-label={km ? "ត្រាដែលប្រមូលបាន" : "Stamps collected"}></progress>
+  <strong><span data-total>0</span> / {quests.length}</strong>
+</div>
+<div class="passport-grid">
+  {quests.map(q => (
+    <a href={"/"+lang+"/experiences/"+q.slug} data-seal={q.slug}>
+      <span class="seal"><Fragment set:html={icon(q.icon)}/></span>
+      <span>{q.title[lang]}</span>
+      <small hidden>{km ? "បានទទួលត្រា" : "Stamped"}</small>
+    </a>
+  ))}
+</div>
+<script>
+  import { stamps } from "../../lib/passport";
+  function sync() {
+    const saved = stamps();
+    let total = 0;
+    document.querySelectorAll<HTMLElement>("[data-seal]").forEach(item => {
+      const earned = saved.has(item.dataset.seal!);
+      if (earned) total++;
+      item.classList.toggle("earned", earned);
+      item.querySelector("small")!.hidden = !earned;
+    });
+    const link = document.querySelector<HTMLAnchorElement>("[data-next-quest]")!;
+    const next = document.querySelector<HTMLAnchorElement>("[data-seal]:not(.earned)");
+    link.hidden = !next;
+    document.querySelector<HTMLElement>("[data-complete]")!.hidden = !!next;
+    if (next) {
+      link.href = next.href;
+      link.querySelector("strong")!.textContent = next.querySelector("span:nth-child(2)")!.textContent;
+    }
+    const meter = document.querySelector("progress");
+    if (meter) {
+      meter.value = total;
+      document.querySelector("[data-total]")!.textContent = String(total);
+    }
+  }
+  sync();
+  window.addEventListener("pageshow", sync);
+  window.addEventListener("storage", sync);
+</script>
+<style>
+  .passport-next { margin-top:8px; }
+  .passport-next a { gap:6px; }
+  .passport-next a > span:first-child { flex-shrink:0; }
+  .progress-line { display: flex; align-items: center; gap: 20px; margin: 18px 0 26px; }
+  progress { width: min(70%, 480px); height: 10px; accent-color: var(--red); }
+  .progress-line strong { white-space: nowrap; }
+  .passport-grid { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 26px 16px; }
+  @media(max-width:960px) { .passport-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+  @media(max-width:580px) { .passport-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .passport-grid a { display: flex; flex-direction: column; align-items: center; gap: 9px; text-align: center; font-size: 15px; }
+  .seal { display: grid; place-items: center; width: 72px; height: 72px; border: 2px dashed #ddd; color: #aaa; border-radius: 50%; }
+  .earned .seal { background:#fcf3f3; border: 5px double currentColor; transform: rotate(-10deg); }
+  .earned .seal, .passport-grid small, .passport-grid a:hover .seal { color: var(--red); border-color: currentColor; }
+</style>

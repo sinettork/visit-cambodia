@@ -52,13 +52,18 @@ main .ticket-purchase-link:hover { text-decoration: underline; }
 
 /* Saved places, map and phrasebook filters */
 .saved-actions {
-  display: flex; align-items: center; gap: clamp(16px, 3vw, 36px); margin-bottom: 16px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px clamp(16px, 3vw, 36px); margin-bottom: 16px;
   color: var(--muted); font-size: 15px;
 }
 .saved-actions > span { margin-right: auto; }
+.saved-actions .travel-link { min-height: 44px; }
+.saved-actions .share-open { font-size: inherit; }
+#saved-places > p { margin-bottom: 16px; font-size: 15px; }
+#saved-places > [data-incomplete] { color: var(--red); }
 .saved-actions strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 @media (max-width: 480px) {
-  .saved-actions { gap: 16px; margin-bottom: 10px; font-size: 14px; }
+  .saved-actions { gap: 4px clamp(6px, 2.5vw, 12px); margin-bottom: 10px; font-size: 14px; }
+  .saved-actions .quiet-action { font-size: inherit; }
   .saved-actions .travel-link { gap: 6px; }
 }
 .map-filters-row, .map-caption, .tool-heading {
@@ -122,6 +127,8 @@ body.site-tools main { --content-max: 1100px; }
 .rate-form button { margin-left: 8px; }
 .converter .guide-topics { margin-top: 14px; }
 .converter .guide-topics summary { font-size: 16px; }
+#riel-banknotes .guide-heading { margin-bottom: 16px; }
+#riel-banknotes .guide-heading p { margin: 0; }
 .banknote-group + .banknote-group { margin-top: 30px; }
 .banknote-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px var(--gap); }
 .banknote-latest { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -155,12 +162,15 @@ body.site-tools main { --content-max: 1100px; }
 .contact-list { gap: 0 5%; }
 .contact-list > div {
   display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline;
-  gap: 10px 16px; padding: 22px 0; border-top: 1px solid var(--line);
+  gap: 0 12px; padding: 14px 0; border-top: 1px solid var(--line);
 }
-.contact-list > div > div { flex: 1 1 220px; }
+.contact-list > div > div { flex: 1 1 180px; }
 .contact-list h3 { font-size: 18px; }
 .contact-list p { font-size: 15px; margin-top: 6px; }
-.contact-list a { font-size: 18px; white-space: nowrap; }
+.contact-list a {
+  display: inline-flex; gap: 7px; align-items: center; min-height: 44px;
+  font-size: 18px; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
 
 @media (max-width: 980px) {
   .province-index { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -188,4 +198,5 @@ body.site-tools main { --content-max: 1100px; }
 }
 @media (max-width: 440px) {
   .province-index { font-size: 14px; gap: 0 8px; }
+  .contact-list > div > div { flex-basis: 156px; }
 }
