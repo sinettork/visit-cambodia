@@ -101,6 +101,28 @@ const [photo, position] = category && Object.hasOwn(covers, category)
     </div>
   </form>
 
+  <!-- Set up the filters before the results can paint. Without JavaScript
+       the form stays expanded and works through a regular GET request. -->
+  <script is:inline>
+    {
+      const toggle = document.getElementById("options-toggle");
+      const options = document.getElementById("directory-options");
+      const setOpen = (open) => {
+        options.hidden = !open;
+        toggle.setAttribute("aria-expanded", String(open));
+      };
+      toggle.hidden = false;
+      setOpen(false);
+      toggle.addEventListener("click", () => setOpen(options.hidden));
+      options.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+          setOpen(false);
+          toggle.focus();
+        }
+      });
+    }
+  </script>
+
   <section aria-labelledby="results-heading">
     <div class="directory-count">
       <h2 id="results-heading">
@@ -149,22 +171,4 @@ const [photo, position] = category && Object.hasOwn(covers, category)
       </a>
     </p>
   </section>
-
-  <script>
-    const toggle = document.querySelector<HTMLButtonElement>("#options-toggle")!;
-    const options = document.querySelector<HTMLElement>("#directory-options")!;
-    const setOpen = (open: boolean) => {
-      options.hidden = !open;
-      toggle.setAttribute("aria-expanded", String(open));
-    };
-    toggle.hidden = false;
-    setOpen(false);
-    toggle.addEventListener("click", () => setOpen(options.hasAttribute("hidden")));
-    options.addEventListener("keydown", event => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        toggle.focus();
-      }
-    });
-  </script>
 </SiteLayout>
