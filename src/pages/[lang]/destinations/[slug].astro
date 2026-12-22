@@ -1,6 +1,7 @@
 ---
 import { guideCopy } from "../../../lib/guide-copy";
 import { governmentSources, isGovernmentLink } from "../../../lib/content-links";
+import { isCatalogueSlug } from "../../../lib/search";
 import TripGuide from "../../../components/TripGuide.astro";
 import Breadcrumb from "../../../components/ui/Breadcrumb.astro";
 import ActionLink from "../../../components/ui/ActionLink.astro";
@@ -22,9 +23,10 @@ import { pick, T } from "../../../lib/i18n";
 
 if (Astro.params.lang !== "en" && Astro.params.lang !== "km") return Astro.rewrite("/404");
 const lang: Lang = Astro.params.lang;
+if (!isCatalogueSlug(Astro.params.slug ?? "")) return Astro.rewrite("/404");
 const place = Astro.params.slug ? await getPlace(Astro.params.slug) : null;
 
-if (!place) return Astro.redirect("/" + lang + "/explore");
+if (!place) return Astro.rewrite("/404");
 
 const { guide } = place;
 const related = await getNearbyPlaces(place, 12);

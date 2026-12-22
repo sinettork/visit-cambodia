@@ -95,18 +95,23 @@ test("province matches are exact across scripts, accents and catalogue slugs", (
 const bank = { currency_id: "USD", symbol: "USD/KHR", unit: 1, average: 4075, valid_date: "2026-12-21" };
 
 test("the rate uses the Cambodian calendar day and accepts a weekend gap", async t => {
-  t.mock.method(Date, "now", () => Date.parse("2026-12-20T17:01Z"));
+  let now = Date.parse("2026-12-20T17:01Z");
+  t.mock.method(Date, "now", () => now);
   const request = t.mock.method(globalThis, "fetch", async () => Response.json({ data: bank }));
   for (const date of ["2026-12-21", "2026-12-18"]) {
     request.mock.mockImplementation(async () => Response.json({ data: { ...bank, valid_date: date } }));
     const response = await GET();
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { rate: 4075, date });
+    assert.deepEqual(await (await GET()).json(), { rate: 4075, date });
+    now += 300_000;
   }
+  assert.equal(request.mock.callCount(), 2);
 });
 
-test("invalid, stale, future and unavailable rates leave the example in use", async t => {
-  t.mock.method(Date, "now", () => Date.parse("2026-12-21T06:00Z"));
+test("invalid, stale, future and unavailable rates leave manual entry available", async t => {
+  let now = Date.parse("2026-12-21T06:00Z");
+  t.mock.method(Date, "now", () => now);
   const request = t.mock.method(globalThis, "fetch");
   for (const changes of [
     { unit: 100 }, { currency_id: "EUR" }, { symbol: "KHR/USD" }, { average: 0 }, { average: "4075" },
@@ -114,11 +119,14 @@ test("invalid, stale, future and unavailable rates leave the example in use", as
   ]) {
     request.mock.mockImplementation(async () => Response.json({ data: { ...bank, ...changes } }));
     assert.equal((await GET()).status, 503);
+    now += 20_000;
   }
   request.mock.mockImplementation(async () => new Response("", { status: 403 }));
   assert.equal((await GET()).status, 503);
   request.mock.mockImplementation(async () => { throw new Error("offline"); });
+  now += 20_000;
   const offline = await GET();
+  assert.equal(request.mock.callCount(), 10);
   assert.equal(offline.status, 503);
   assert.equal(offline.headers.get("Cache-Control"), "no-store");
 });

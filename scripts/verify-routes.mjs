@@ -156,5 +156,20 @@ for (const route of routes) {
   if (!ok) failed = true;
 }
 
+const searches = [["en", "Angkor Wat"], ["km", "កោះរ៉ុង"]];
+for (const [lang, term] of searches) {
+  const route = `/${lang}/explore`;
+  const response = await fetch(base + route + "?q=" + encodeURIComponent(term), { redirect: "manual" });
+  const head = (await response.text()).split("</head>")[0];
+  const ok = response.status === 200 &&
+    response.headers.get("x-robots-tag")?.includes("noindex") &&
+    response.headers.get("cache-control")?.includes("no-store") &&
+    head.includes('name="robots" content="noindex,follow"') &&
+    head.includes(`rel="canonical" href="${siteOrigin}${route}"`) &&
+    !/adsbygoogle\.js|googletagmanager\.com|\?q=/.test(head);
+  console.log(`${ok ? "PASS" : "FAIL"} ${response.status} ${route} search privacy`);
+  if (!ok) failed = true;
+}
+
 if (failed) process.exit(1);
-console.log(`Verified ${routes.length} Astro routes`);
+console.log(`Verified ${routes.length} Astro routes and ${searches.length} free-text searches`);

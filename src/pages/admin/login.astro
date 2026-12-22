@@ -28,11 +28,11 @@ const error = Astro.url.searchParams.get("error") === "signin";
         <form method="post" action="/api/admin/signin">
           <div class="mb-3">
             <label class="form-label" for="email">Email</label>
-            <input id="email" name="email" type="email" autocomplete="username" required class="form-control" />
+            <input id="email" name="email" type="email" maxlength="320" autocomplete="username" required class="form-control" />
           </div>
           <div class="mb-3">
             <label class="form-label" for="password">Password</label>
-            <input id="password" name="password" type="password" autocomplete="current-password" required class="form-control" />
+            <input id="password" name="password" type="password" maxlength="4096" autocomplete="current-password" required class="form-control" />
           </div>
           <button class="btn btn-primary w-100" type="submit">Sign in</button>
         </form>

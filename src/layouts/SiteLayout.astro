@@ -31,12 +31,19 @@ if (!Astro.isPrerendered && !Astro.url.search && variant !== "error" &&
 const langHref = (locale: Lang) => "/" + locale + path;
 const otherLang = km ? "en" : "km";
 const savedCurrent = path === "/saved" ? "page" : undefined;
+// Free-text results remain usable, but their URLs and queries do not belong
+// in search snippets, social previews, advertising or analytics.
+const privateSearch = path === "/explore" && !!Astro.url.searchParams.get("q");
+if (privateSearch) {
+  Astro.response.headers.set("Cache-Control", "private, no-store");
+  Astro.response.headers.set("X-Robots-Tag", "noindex, follow");
+}
 const adsenseClient = "ca-pub-9477131159871183";
 const publicUrl = (locale: Lang) => {
   const url = new URL(langHref(locale), Astro.site);
-  if (path === "/explore") {
-    for (const key of ["q", "province", "category", "type", "page"]) {
-      const value = Astro.url.searchParams.get(key);
+  if (path === "/explore" && !privateSearch) {
+    for (const key of ["province", "category", "type", "page"]) {
+      const value = Astro.url.searchParams.get(key)?.trim();
       if (value) url.searchParams.set(key, value);
     }
   }
@@ -100,7 +107,7 @@ const footer = [
 <html lang={lang}>
   <head>
     <meta charset="UTF-8" />
-    {import.meta.env.PROD && (
+    {import.meta.env.PROD && !privateSearch && variant !== "error" && (
       <>
         <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-K5FDRP7T"></script>
         <script is:inline>
@@ -115,7 +122,7 @@ const footer = [
     <meta name="application-name" content={siteName} />
     <meta name="google-site-verification" content="nFbXWacGDZLG5s6yHype5xoBhhrhK0oUe1LWv4r9mcw" />
     <meta name="msvalidate.01" content="7EAD795AA734649E52767A3293BDDE8C" />
-    {import.meta.env.PROD && variant !== "error" && (
+    {import.meta.env.PROD && !privateSearch && variant !== "error" && (
       <>
         <meta name="google-adsense-account" content={adsenseClient} />
         <script
@@ -126,7 +133,7 @@ const footer = [
         ></script>
       </>
     )}
-    <meta name="robots" content={variant === "error" ? "noindex" : "index,follow"} />
+    <meta name="robots" content={variant === "error" ? "noindex" : privateSearch ? "noindex,follow" : "index,follow"} />
     <meta name="theme-color" content="#ffffff" />
     <title>{pageTitle}</title>
     {metadata && (

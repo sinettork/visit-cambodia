@@ -1,5 +1,23 @@
-export function normalizeQuery(value: string | null | undefined) {
-  return value?.trim() ?? "";
+export const searchMaxLength = 100;
+
+export function isCatalogueSlug(value: string) {
+  return value.length <= 180 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
+}
+
+export function readExploreFilters(params: URLSearchParams, categories: object) {
+  const names = ["q", "category", "province", "type", "page"];
+  if (names.some(name => params.getAll(name).length > 1 ||
+      (params.get(name)?.length ?? 0) > (name === "q" ? searchMaxLength : 180))) return null;
+  const q = params.get("q")?.normalize("NFC").trim() ?? "";
+  const province = params.get("province")?.trim() ?? "";
+  const category = params.get("category")?.trim() ?? "";
+  const rawType = params.get("type")?.trim() ?? "";
+  const rawPage = params.get("page") || "1";
+  if (q.length > searchMaxLength || (province && !isCatalogueSlug(province)) ||
+      (category && !Object.hasOwn(categories, category)) || !/^[1-9]\d{0,3}$/.test(rawPage)) return null;
+  const type = (["attraction", "accommodation", "restaurant"] as const).find(item => item === rawType);
+  if (rawType && !type) return null;
+  return { q, province, category, type, page: Number(rawPage) };
 }
 
 // DataEF's Cambodia Geographical List uses Kratié, Takéo and កណ្តាល.

@@ -1,5 +1,6 @@
 ---
 import { governmentSources } from "../../../lib/content-links";
+import { isCatalogueSlug } from "../../../lib/search";
 import TripGuide from "../../../components/TripGuide.astro";
 import Breadcrumb from "../../../components/ui/Breadcrumb.astro";
 import ActionLink from "../../../components/ui/ActionLink.astro";
@@ -19,12 +20,13 @@ import { regionCardLimit } from "../../../lib/site";
 
 if (Astro.params.lang !== "en" && Astro.params.lang !== "km") return Astro.rewrite("/404");
 const lang: Lang = Astro.params.lang;
+if (!isCatalogueSlug(Astro.params.slug ?? "")) return Astro.rewrite("/404");
 const slug = Astro.params.slug ?? "";
 const dish = regionalDishes.find(item => item.provinces.includes(slug));
 const guide = await getProvinceGuide(slug);
 const t = T[lang];
 
-if (!guide) return Astro.redirect("/" + lang + "/explore");
+if (!guide) return Astro.rewrite("/404");
 
 const attractions = guide.listings.filter(place => place.listing_type === "attraction");
 const stays = guide.listings.filter(place => place.listing_type === "accommodation");

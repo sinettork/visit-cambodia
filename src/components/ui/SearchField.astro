@@ -1,4 +1,5 @@
 ---
+import { searchMaxLength } from "../../lib/search";
 interface Props {
   label: string;
   id?: string;
@@ -9,7 +10,7 @@ interface Props {
 const { label, id, name, value, submitLabel } = Astro.props;
 ---
 <div class="search-field">
-  <input type="search" id={id} name={name} value={value} aria-label={label} placeholder={label} />
+  <input type="search" maxlength={name === "q" ? searchMaxLength : undefined} id={id} name={name} value={value} aria-label={label} placeholder={label} />
   {submitLabel ? (
     <button type="submit" aria-label={submitLabel}><span class="search-icon" aria-hidden="true"></span></button>
   ) : id && (

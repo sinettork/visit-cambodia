@@ -8,39 +8,39 @@ import SectionTitle from "../../components/ui/SectionTitle.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import GuideHeader from "../../components/GuideHeader.astro";
 import DestinationGrid from "../../components/DestinationGrid.astro";
-import { buildExploreUrl, matchProvince, normalizeQuery } from "../../lib/search";
+import { searchLimit, tooManyRequests } from "../../lib/request-guard";
+import { buildExploreUrl, matchProvince, readExploreFilters } from "../../lib/search";
 import { explorePageSize as pageSize } from "../../lib/site";
-import { getPlaces, getProvinces, type Lang, type Place } from "../../lib/catalog";
+import { getPlaces, getProvinces, type Lang } from "../../lib/catalog";
 import { pick, T } from "../../lib/i18n";
 
-const lang = (Astro.params.lang === "en" ? "en" : "km") as Lang;
-const q = normalizeQuery(Astro.url.searchParams.get("q"));
-const province = normalizeQuery(Astro.url.searchParams.get("province"));
-const category = normalizeQuery(Astro.url.searchParams.get("category"));
-const rawType = normalizeQuery(Astro.url.searchParams.get("type"));
-const type = ["attraction","accommodation","restaurant"].includes(rawType) ? rawType as Place["listing_type"] : undefined;
-const requestedPage = Number(Astro.url.searchParams.get("page"));
-const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-const provinceList = getProvinces();
-const match = q ? matchProvince(await provinceList, q) : undefined;
-const conflict = !!(match && province && match.slug !== province);
-const [result, provinces] = await Promise.all([
-  conflict
-    ? { items: [], total: 0, pageSize }
-    : getPlaces({ q: match ? undefined : q, province: match?.slug ?? province, category, type, page, pageSize }),
-  provinceList,
-]);
-const selectedProvince = province ? provinces.find((item) => item.slug === province) : match;
+if (Astro.params.lang !== "en" && Astro.params.lang !== "km") return Astro.rewrite("/404");
+const lang: Lang = Astro.params.lang;
 const t = T[lang];
+const filters = readExploreFilters(Astro.url.searchParams, t.cats);
+if (!filters) return Astro.rewrite("/404");
+const { q, province, category, type, page } = filters;
+if (q) {
+  const wait = searchLimit(Astro.clientAddress);
+  if (wait) return tooManyRequests(wait, lang);
+}
+const provinces = await getProvinces();
+const match = q ? matchProvince(provinces, q) : undefined;
+const selectedProvince = province ? provinces.find(item => item.slug === province) : match;
+if (province && !selectedProvince) return Astro.rewrite("/404");
+const conflict = !!(match && province && match.slug !== province);
+const result = conflict
+  ? { items: [], total: 0, pageSize }
+  : await getPlaces({ q: match ? undefined : q, province: match?.slug ?? province, category, type, page, pageSize });
 const km = lang === "km";
 const tabs = [["", t.all], ...Object.entries(t.placeFilters)];
 const activeFilters = [
   selectedProvince && pick(selectedProvince, "name", lang),
   category && t.cats[category as keyof typeof t.cats],
 ].filter(Boolean);
-const title = [...activeFilters, type && t.placeTypes[type], match || !q ? t.destinations : q].filter(Boolean).join(" · ");
+const title = [...activeFilters, type && t.placeTypes[type], match || !q ? t.destinations : t.searchAction].filter(Boolean).join(" · ");
 const totalPages = Math.ceil(result.total / result.pageSize);
-if (totalPages > 0 && page > totalPages) {
+if (page > Math.max(1, totalPages)) {
   return Astro.redirect(buildExploreUrl(lang, {
     q, province, category, type, page: totalPages > 1 ? totalPages : undefined,
   }), 302);
