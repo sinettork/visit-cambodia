@@ -95,6 +95,16 @@ const footer = [
 <html lang={lang}>
   <head>
     <meta charset="UTF-8" />
+    {import.meta.env.PROD && (
+      <>
+        <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-K5FDRP7T"></script>
+        <script is:inline>
+          window.dataLayer = window.dataLayer || [];
+          function gtag() { dataLayer.push(arguments); }
+          gtag('js', new Date());
+        </script>
+      </>
+    )}
     <meta name="viewport" content="width=device-width" />
     <meta name="description" content={pageDescription} />
     <meta name="application-name" content={siteName} />
