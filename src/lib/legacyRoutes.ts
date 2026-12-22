@@ -1,7 +1,6 @@
-const legacyRoutes = new Set([
-  "explore", "discover", "events", "food", "itineraries", "khmer-language-culture",
-  "laws", "map", "plan", "saved", "tools",
-]);
+import { publicSections } from "./site.ts";
+
+const legacyRoutes = new Set<string>(publicSections);
 
 // A single segment such as /plan also matches the request-rendered /[lang] homepage.
 export function legacyTarget(url: URL) {

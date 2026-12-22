@@ -9,6 +9,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 import GuideHeader from "../../components/GuideHeader.astro";
 import DestinationGrid from "../../components/DestinationGrid.astro";
 import { buildExploreUrl, matchProvince, normalizeQuery } from "../../lib/search";
+import { explorePageSize as pageSize } from "../../lib/site";
 import { getPlaces, getProvinces, type Lang, type Place } from "../../lib/catalog";
 import { pick, T } from "../../lib/i18n";
 
@@ -23,7 +24,6 @@ const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requeste
 const provinceList = getProvinces();
 const match = q ? matchProvince(await provinceList, q) : undefined;
 const conflict = !!(match && province && match.slug !== province);
-const pageSize = 12;
 const [result, provinces] = await Promise.all([
   conflict
     ? { items: [], total: 0, pageSize }

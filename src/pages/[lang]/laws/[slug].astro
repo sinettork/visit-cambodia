@@ -3,8 +3,11 @@ import ActionLink from "../../../components/ui/ActionLink.astro";
 import GuideHeader from "../../../components/GuideHeader.astro";
 import SiteLayout from "../../../layouts/SiteLayout.astro";
 import type { Lang } from "../../../lib/catalog";
+import { travelLawSlugs } from "../../../lib/site";
 export const prerender=true;
-export function getStaticPaths(){return ["en","km"].flatMap((lang)=>["road-traffic","tourism-law","ministry-instruments"].map((slug)=>({params:{lang,slug}})));}
+export function getStaticPaths() {
+  return ["en", "km"].flatMap(lang => travelLawSlugs.map(slug => ({ params: { lang, slug } })));
+}
 const lang=(Astro.params.lang==="en"?"en":"km") as Lang;
 const slug=Astro.params.slug ?? "";
 const content=lang==="km"?{
