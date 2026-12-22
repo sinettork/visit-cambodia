@@ -1,0 +1,137 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import PartnerCredit from "../../../components/ui/PartnerCredit.astro";
+import { businessContext, conflictMessage } from "../../../lib/admin-business";
+import { campaignFields, campaignKinds, campaignStates, campaignState, recordId } from "../../../lib/partnerships";
+
+const ctx = await businessContext(Astro);
+if (ctx instanceof Response) return ctx;
+const { form, supabase } = ctx;
+const id = recordId(Astro.params.id);
+if (!id && Astro.params.id !== "new") return Astro.redirect("/admin/campaigns", 303);
+const { data: current, error: loadError } = id ? await supabase.from("partner_campaigns")
+  .select("id,partner_id,title,kind,status,starts_on,ends_on,place_id,show_credit,credit_en,credit_km,updated_at")
+  .eq("id", id).maybeSingle() : { data: null, error: null };
+if (id && !current) return new Response(loadError ? "Campaign unavailable" : "Campaign not found", { status: loadError ? 503 : 404 });
+const partnerId = current?.partner_id ?? recordId(Astro.url.searchParams.get("partner") ?? "");
+if (!partnerId) return Astro.redirect("/admin/partners", 303);
+const [partner, destinations] = await Promise.all([
+  supabase.from("partners").select("id,name").eq("id", partnerId).maybeSingle(),
+  supabase.from("places").select("id,name_en,publication_status").order("name_en"),
+]);
+if (partner.error || !partner.data) return new Response("Organization unavailable", { status: partner.error ? 503 : 404 });
+
+const listUrl = "/admin/campaigns?partner=" + partnerId;
+const { values, error: validation } = campaignFields(form ?? new URLSearchParams({ kind: "collaboration", status: "draft" }));
+const campaign = !form && current ? current : values;
+const version = form ? form.get("version") : current?.updated_at;
+let error = form ? validation : "";
+if (form && !destinations.error && !error) {
+  if (current && current.updated_at !== version) error = conflictMessage;
+  else if (values.place_id && !destinations.data.some(item => item.id === values.place_id)) error = "Choose an available destination.";
+  else {
+    const result = current
+      ? await supabase.from("partner_campaigns").update(values).eq("id", current.id).eq("updated_at", current.updated_at).select("id").maybeSingle()
+      : await supabase.from("partner_campaigns").insert({ ...values, partner_id: partnerId }).select("id").single();
+    if (result.data) return Astro.redirect("/admin/campaigns/" + result.data.id + "?saved=1", 303);
+    error = result.error ? "Unable to save this campaign. Please try again." : conflictMessage;
+  }
+}
+---
+<AdminLayout {...ctx.layout}>
+  <section class="container-fluid">
+    <header>
+      <a href={listUrl} class="small">← {partner.data.name} campaigns</a>
+      <h1 class="mt-2">{current ? "Edit campaign" : "Add campaign"}</h1>
+    </header>
+    {destinations.error ? <p class="alert alert-danger" role="alert">Unable to load destinations. Please try again.</p> :
+      <form method="post">
+        {current && <input type="hidden" name="version" value={version} />}
+        {!form && Astro.url.searchParams.get("saved") === "1" && <p class="alert alert-success" role="status">Campaign saved.</p>}
+        {error && <p class="alert alert-danger" role="alert">{error}</p>}
+        <section class="admin-form-panel">
+          <h2>{partner.data.name}{current && " · " + campaignState(current)}</h2>
+          <div class="row g-3">
+            <div class="col-lg-6">
+              <label for="title" class="form-label">Internal campaign title</label>
+              <input id="title" name="title" class="form-control" required maxlength="120" value={campaign.title} />
+            </div>
+            <div class="col-md-6 col-lg-3">
+              <label for="kind" class="form-label">Type</label>
+              <select id="kind" name="kind" class="form-select">
+                {Object.entries(campaignKinds).map(([key, label]) => <option value={key} selected={campaign.kind === key}>{label}</option>)}
+              </select>
+            </div>
+            <div class="col-md-6 col-lg-3">
+              <label for="status" class="form-label">Status</label>
+              <select id="status" name="status" class="form-select">
+                {Object.entries(campaignStates).map(([key, label]) => <option value={key} selected={campaign.status === key}>{label}</option>)}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label for="start" class="form-label">Start date</label>
+              <input id="start" type="date" class="form-control" name="starts_on" value={campaign.starts_on} />
+            </div>
+            <div class="col-md-6">
+              <label for="end" class="form-label">End date</label>
+              <input id="end" type="date" class="form-control" name="ends_on" value={campaign.ends_on} />
+            </div>
+          </div>
+          <p class="small text-body-secondary mt-2 mb-0">Approval requires both dates. The campaign runs through the end of the last day in Cambodia.</p>
+        </section>
+        <section class="admin-form-panel">
+          <h2>Destination credit</h2>
+          <p class="small text-body-secondary">Only the disclosure and public name appear on a published guide. Pausing or archiving a campaign hides the credit.</p>
+          <div class="row g-3">
+            <div class="col-lg-4">
+              <label for="place" class="form-label">Destination</label>
+              <select id="place" name="place_id" class="form-select">
+                <option value="">No destination</option>
+                {destinations.data.map(place => <option value={place.id} selected={place.id === campaign.place_id}>{place.name_en}{place.publication_status !== "published" && " (" + place.publication_status + ")"}</option>)}
+              </select>
+            </div>
+            {(["en", "km"] as const).map(lang => (
+              <div class="col-md-6 col-lg-4">
+                <label for={"credit_" + lang} class="form-label">Public name ({lang === "en" ? "English" : "Khmer"})</label>
+                <input class="form-control" id={"credit_" + lang} name={"credit_" + lang} lang={lang} maxlength="100" value={campaign[lang === "en" ? "credit_en" : "credit_km"]} />
+              </div>
+            ))}
+          </div>
+          <label class="d-flex align-items-start gap-2 mt-3">
+            <input class="mt-1" type="checkbox" name="show_credit" value="yes" checked={campaign.show_credit} />
+            Show this credit during the approved dates
+          </label>
+          <div id="credit-preview" class="border-top mt-3 pt-3" hidden={!campaign.credit_en || !campaign.credit_km}>
+            <h2>Credit preview</h2>
+            <PartnerCredit lang="en" kind={campaign.kind} name={campaign.credit_en ?? ""} />
+            <PartnerCredit lang="km" kind={campaign.kind} name={campaign.credit_km ?? ""} />
+          </div>
+        </section>
+        <div class="d-flex gap-2">
+          <button class="btn btn-primary" type="submit">Save campaign</button>
+          <a class="btn btn-outline-secondary" href={listUrl}>Cancel</a>
+        </div>
+      </form>}
+  </section>
+</AdminLayout>
+
+<script>
+  import { creditLabel } from "../../../lib/partnerships";
+
+  const preview = document.querySelector<HTMLElement>("#credit-preview");
+  const form = preview?.closest("form");
+  if (form && preview) {
+    form.addEventListener("input", () => {
+      const kind = form.querySelector<HTMLSelectElement>("#kind")!.value;
+      let complete = true;
+      for (const lang of ["en", "km"] as const) {
+        const name = form.querySelector<HTMLInputElement>("#credit_" + lang)!.value.trim();
+        const line = preview.querySelector('[lang="' + lang + '"]')!;
+        line.querySelector("span")!.textContent = creditLabel(lang, kind);
+        line.querySelector("strong")!.textContent = name;
+        if (!name) complete = false;
+      }
+      preview.hidden = !complete;
+    });
+  }
+</script>

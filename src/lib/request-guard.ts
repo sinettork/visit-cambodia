@@ -36,13 +36,13 @@ export function tooManyRequests(seconds: number, lang: "en" | "km" = "en") {
   });
 }
 
-// Read only the small URL-encoded form submitted by the admin login page.
+// Only accept small URL-encoded admin forms here, never file uploads.
 // The stream limit applies even when Content-Length is missing or inaccurate.
-export async function readLoginForm(request: Request): Promise<URLSearchParams | Response> {
+export async function readAdminForm(request: Request): Promise<URLSearchParams | Response> {
   const limit = 32 * 1024;
   const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
   if (contentType !== "application/x-www-form-urlencoded") {
-    return new Response("Expected a sign-in form.", { status: 415 });
+    return new Response("Expected a URL-encoded form.", { status: 415 });
   }
   const oversized = () => new Response("Form is too large.", { status: 413 });
   if (Number(request.headers.get("content-length")) > limit) return oversized();

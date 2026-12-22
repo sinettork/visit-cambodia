@@ -1,0 +1,73 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import { businessContext, businessError, conflictMessage } from "../../../lib/admin-business";
+import { partnerFields, recordId } from "../../../lib/partnerships";
+
+const ctx = await businessContext(Astro);
+if (ctx instanceof Response) return ctx;
+const { supabase, form } = ctx;
+const id = recordId(Astro.params.id);
+if (!id && Astro.params.id !== "new") return Astro.redirect("/admin/partners", 303);
+const { data: current, error: loadError } = id
+  ? await supabase.from("partners").select("id,name,contact_name,contact_email,notes,updated_at").eq("id", id).maybeSingle()
+  : { data: null, error: null };
+if (id && !current && !loadError) return Astro.redirect("/admin/partners", 303);
+const { values, error: validation } = partnerFields(form ?? new URLSearchParams());
+const partner = !form && current ? current : values;
+let error = form ? validation : "";
+const version = form ? form.get("version") : current?.updated_at;
+if (form && !loadError && !error) {
+  if (current && version !== current.updated_at) error = conflictMessage;
+  else {
+    const result = current
+      ? await supabase.from("partners").update(values).eq("id", current.id).eq("updated_at", current.updated_at).select("id").maybeSingle()
+      : await supabase.from("partners").insert(values).select("id").single();
+    if (result.data) return Astro.redirect("/admin/partners/" + result.data.id + "?saved=1", 303);
+    error = result.error ? "Unable to save the organization. Please try again." : conflictMessage;
+  }
+}
+---
+<AdminLayout {...ctx.layout}>
+  <section class="container-fluid">
+    <header class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div>
+        <a class="small" href="/admin/partners">← Partners &amp; sponsors</a>
+        <h1 class="mt-2">{current ? current.name : "Add organization"}</h1>
+      </div>
+      {current && <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" href={"/admin/campaigns?partner=" + id}>View campaigns</a>
+        <a class="btn btn-primary" href={"/admin/campaigns/new?partner=" + id}>Add campaign</a>
+      </div>}
+    </header>
+    {loadError ? <p role="alert" class="alert alert-warning">{businessError(loadError)}</p> :
+      <form method="post" class="admin-form-panel">
+        {current && <input type="hidden" name="version" value={version} />}
+        {!form && Astro.url.searchParams.get("saved") === "1" && <p class="alert alert-success" role="status">Organization saved. You can now add a campaign.</p>}
+        {error && <p class="alert alert-danger" role="alert">{error}</p>}
+        <h2>Private details</h2>
+        <p class="small text-body-secondary">Only administrators can see these details. Public names are set separately for each campaign.</p>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label" for="name">Organization name</label>
+            <input class="form-control" id="name" name="name" value={partner.name} required maxlength="120" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="contact">Contact name (optional)</label>
+            <input class="form-control" id="contact" name="contact_name" value={partner.contact_name} maxlength="120" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="email">Contact email (optional)</label>
+            <input class="form-control" id="email" type="email" name="contact_email" value={partner.contact_email} maxlength="254" />
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="notes">Private notes (optional)</label>
+            <textarea class="form-control" id="notes" name="notes" maxlength="2000" rows="4">{partner.notes}</textarea>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          <button class="btn btn-primary" type="submit">Save organization</button>
+          <a class="btn btn-outline-secondary" href="/admin/partners">Cancel</a>
+        </div>
+      </form>}
+  </section>
+</AdminLayout>

@@ -1,5 +1,5 @@
 import { isAdminForm } from "../../../lib/admin-request";
-import { readLoginForm, signInLimit, tooManyRequests } from "../../../lib/request-guard";
+import { readAdminForm, signInLimit, tooManyRequests } from "../../../lib/request-guard";
 import type { APIRoute } from "astro";
 import { createServerSupabase } from "../../../lib/supabase";
 
@@ -7,7 +7,7 @@ export const POST: APIRoute = async ({ request, cookies, redirect, clientAddress
   if (!isAdminForm(request)) return new Response("Forbidden", { status: 403 });
   const wait = signInLimit(clientAddress);
   if (wait) return tooManyRequests(wait);
-  const form = await readLoginForm(request);
+  const form = await readAdminForm(request);
   if (form instanceof Response) return form;
   const email = String(form.get("email") ?? "").trim();
   const password = String(form.get("password") ?? "");

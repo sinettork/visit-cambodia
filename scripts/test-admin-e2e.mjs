@@ -6,6 +6,11 @@ import { chromium } from "playwright-core";
 import sharp from "sharp";
 
 const root = process.cwd();
+const capture = async (page, name) => {
+  if (process.env.ADMIN_E2E_SCREENSHOTS) {
+    await page.screenshot({ path: "output/" + name + ".png", fullPage: true, style: "astro-dev-toolbar { display: none !important; }" });
+  }
+};
 const mockPort = 54329;
 const appPort = 4322;
 const origin = `http://127.0.0.1:${appPort}`;
@@ -21,10 +26,12 @@ const tables = {
   province_guides: [{ province_id: 1, overview_en: "A sample overview", overview_km: "ទិដ្ឋភាពទូទៅ", attractions_en: "A sample attraction", attractions_km: "កន្លែងទាក់ទាញ", stay_guide_en: "Places to stay", stay_guide_km: "កន្លែងស្នាក់នៅ", food_guide_en: "Local food", food_guide_km: "ម្ហូបក្នុងតំបន់", source_urls: ["https://example.com/source"] }],
   places: [{ id: 1, slug: "sample-place", name_en: "Sample Place", name_km: "កន្លែងសាកល្បង", province_id: 1, listing_type: "attraction", category: "history", publication_status: "published", views: 4, summary_en: "Sample visitor summary", summary_km: "សេចក្ដីសង្ខេប", image_url: "/images/angkor-wat-header.jpg", image_alt_en: "Sample site", image_alt_km: "ទីតាំងសាកល្បង", ticket_status: "free", lat: 13.4, lng: 103.8, source_urls: ["https://example.com/source"], updated_at: now }],
   place_guides: [],
+  partners: [],
+  partner_campaigns: [],
   admin_audit_log: [],
 };
 const storageFiles = [];
-let nextIds = { places: 2, provinces: 2, admin_audit_log: 1 };
+let nextIds = { places: 2, provinces: 2, admin_audit_log: 1, partners: 1, partner_campaigns: 1 };
 let uploadedBytes = 0;
 const json = (res, body, status = 200, headers = {}) => { res.writeHead(status, { "content-type": "application/json", ...headers }); res.end(JSON.stringify(body)); };
 const readBody = async (req) => { const parts = []; for await (const part of req) parts.push(part); return Buffer.concat(parts); };
@@ -46,7 +53,7 @@ const matches = (row, url) => {
       })) return false;
       continue;
     }
-    const [op, value] = values.split(".", 2);
+    const op = values.split(".", 1)[0], value = values.slice(op.length + 1);
     if (op === "eq" && String(row[key] ?? "") !== value) return false;
     if (op === "is" && value === "null" && row[key] != null) return false;
     if (op === "ilike" && !String(row[key] ?? "").toLowerCase().includes(value.replaceAll("%", "").toLowerCase())) return false;
@@ -61,6 +68,13 @@ const mock = createServer(async (req, res) => {
   }
   if (url.pathname === "/auth/v1/user") return json(res, { id: userId, aud: "authenticated", role: "authenticated", email: "admin@example.test", app_metadata: { provider: "email" }, user_metadata: {}, created_at: now });
   if (url.pathname === "/auth/v1/logout") { res.writeHead(204); return res.end(); }
+  if (url.pathname === "/rest/v1/rpc/destination_credits") {
+    const { p_slug } = JSON.parse((await readBody(req)).toString());
+    const place = tables.places.find(item => item.slug === p_slug);
+    return json(res, tables.partner_campaigns.filter(item =>
+      item.place_id === place?.id && item.status === "approved" && item.show_credit
+    ).map(({kind, credit_en, credit_km}) => ({kind, credit_en, credit_km})));
+  }
   if (url.pathname === "/rest/v1/rpc/record_admin_media_upload" && req.method === "POST") {
     const { p_filename } = JSON.parse((await readBody(req)).toString());
     if (!storageFiles.some(file => file.name === p_filename)) return json(res, { message: "Unknown upload" }, 403);
@@ -115,6 +129,9 @@ const mock = createServer(async (req, res) => {
       const offset = Number(url.searchParams.get("offset") ?? (range ? range.split("=")[1]?.split("-")[0] : 0));
       const limit = Number(url.searchParams.get("limit") ?? (range ? Number(range.split("-")[1]) - offset + 1 : selected.length));
       selected = selected.slice(offset, offset + limit);
+      if (table === "partner_campaigns" && url.searchParams.get("select")?.includes("partners(name)")) {
+        selected = selected.map(row => ({ ...row, partners: tables.partners.find(p => p.id === row.partner_id), places: tables.places.find(p => p.id === row.place_id) }));
+      }
       const countHeader = req.headers.prefer?.includes("count=exact") ? `items ${offset}-${Math.max(offset, offset + selected.length - 1)}/${matching.length}` : "*/*";
       if (req.method === "HEAD") { res.writeHead(200, { "content-range": countHeader }); return res.end(); }
       if (url.searchParams.get("select")?.includes("province:provinces")) selected = selected.map((row) => ({ ...row, province: tables.provinces.find((p) => p.id === row.province_id) ? { slug: tables.provinces.find((p) => p.id === row.province_id).slug, name_en: tables.provinces.find((p) => p.id === row.province_id).name_en } : null }));
@@ -129,6 +146,7 @@ const mock = createServer(async (req, res) => {
           if (old) { Object.assign(old, row); return old; }
         }
         const added = { ...row };
+        if (table === "partners" || table === "partner_campaigns") added.updated_at = new Date().toISOString();
         if (added.id == null && nextIds[table]) added.id = nextIds[table]++;
         if (table === "admin_audit_log") { added.created_at ??= new Date().toISOString(); }
         rows.push(added); return added;
@@ -138,6 +156,7 @@ const mock = createServer(async (req, res) => {
     }
     if (req.method === "PATCH") {
       const update = JSON.parse((await readBody(req)).toString() || "{}");
+      if (table === "partners" || table === "partner_campaigns") update.updated_at = new Date().toISOString();
       matching.forEach((row) => Object.assign(row, update));
       if (req.headers.prefer?.includes("return=representation")) return json(res, matching);
       res.writeHead(204); return res.end();
@@ -177,12 +196,18 @@ try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await page.goto(`${origin}/admin/login`);
     assert.equal(await page.locator('head meta[name="robots"]').getAttribute("content"), "noindex");
+    const primary = page.locator(".btn-primary");
+    assert.equal(await primary.evaluate(node => getComputedStyle(node).backgroundColor), "rgb(199, 0, 11)");
+    await capture(page, "admin-login");
+    await primary.hover();
+    await page.waitForFunction(() => getComputedStyle(document.querySelector(".btn-primary")).backgroundColor === "rgb(133, 15, 18)");
     await page.getByLabel("Email").fill("admin@example.test");
     await page.getByLabel("Password").fill("test-password");
     await page.getByRole("button", { name: "Sign in" }).click();
     await page.waitForURL(`${origin}/admin`);
     assert.equal(await page.locator('head meta[name="robots"]').getAttribute("content"), "noindex");
     await assertNoHorizontalOverflow(page, "desktop dashboard");
+    assert.equal(await page.locator(".btn-primary").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(199, 0, 11)");
     assert.match(await page.locator("body").innerText(), /Dashboard/);
     await page.close();
   })();
@@ -210,6 +235,84 @@ try {
     await summary.click();
     await page.getByRole("link", { name: "Places", exact: true }).first().click();
     await page.waitForURL(/\/admin\/places/);
+  })();
+
+  await record("partner and campaign workflow, both languages, desktop and mobile", async () => {
+    await page.goto(`${origin}/admin/partners`);
+    await page.getByRole("link", { name: "Add organization" }).click();
+    await page.getByLabel("Organization name").fill("Private organization");
+    await page.getByLabel("Contact email").fill("contact@example.test");
+    await page.getByLabel("Private notes").fill("Private notes");
+    await page.getByRole("button", { name: "Save organization" }).click();
+    await page.waitForURL(/partners\/1\?saved=1/);
+    await page.getByLabel("Contact name").fill("Private contact");
+    await page.getByRole("button", { name: "Save organization" }).click();
+    await page.waitForLoadState("domcontentloaded");
+    assert.equal(tables.partners[0].contact_name, "Private contact");
+    await page.getByRole("link", { name: "Add campaign" }).click();
+    await page.getByRole("heading", { name: "Add campaign" }).waitFor();
+    await capture(page, "admin-campaign");
+    await page.getByLabel("Internal campaign title").fill("Private campaign");
+    await page.getByLabel("Type", { exact: true }).selectOption("sponsorship");
+    assert.equal(await page.getByLabel("Status").inputValue(), "draft");
+    assert.equal(await page.getByRole("checkbox").isChecked(), false);
+    await page.getByRole("button", { name: "Save campaign" }).click();
+    await page.waitForURL(/campaigns\/1\?saved=1/);
+    await page.getByLabel("Status").selectOption("approved");
+    await page.getByLabel("Start date").fill("2026-01-01");
+    await page.getByLabel("End date").fill("2030-12-31");
+    await page.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Save campaign" }).click();
+    assert.match(await page.getByRole("alert").innerText(), /both public names/);
+    assert.equal(tables.partner_campaigns[0].status, "draft");
+    await page.getByLabel("Destination", { exact: true }).selectOption("1");
+    await page.getByLabel("Public name (English)").fill("Public brand");
+    await page.getByLabel("Public name (Khmer)").fill("ម៉ាក");
+    await page.getByRole("heading", { name: "Credit preview" }).waitFor();
+    assert.equal(await page.locator("#credit-preview [lang=en]").innerText(), "Sponsored by Public brand");
+    await page.getByRole("button", { name: "Save campaign" }).click();
+    await page.getByText("Campaign saved.", { exact: true }).waitFor();
+    assert.equal(tables.partner_campaigns[0].status, "approved");
+    await assertNoHorizontalOverflow(page, "campaign editor");
+    for (const [lang, expected] of [["en", "Sponsored by Public brand"], ["km", "ឧបត្ថម្ភដោយ ម៉ាក"]]) {
+      await page.goto(`${origin}/${lang}/destinations/sample-place`);
+      assert.equal(await page.locator(".partner-credit").innerText(), expected);
+      assert.doesNotMatch(await page.content(), /Private organization|Private campaign|Private contact|contact@example.test|Private notes/);
+    }
+    await page.setViewportSize({ width: 375, height: 812 });
+    for (const route of ["partners", "partners/1", "campaigns", "campaigns/1"]) {
+      await page.goto(`${origin}/admin/${route}`);
+      await assertNoHorizontalOverflow(page, route);
+      if (route === "campaigns/1") await capture(page, "admin-campaign-mobile");
+    }
+    await page.getByLabel("Status").selectOption("paused");
+    await page.getByRole("button", { name: "Save campaign" }).click();
+    await page.getByText("Campaign saved.", { exact: true }).waitFor();
+    await page.goto(`${origin}/en/destinations/sample-place`);
+    assert.equal(await page.locator(".partner-credit").count(), 0);
+    await page.goto(`${origin}/admin/partners/1`);
+    tables.partners[0].updated_at = new Date().toISOString();
+    await page.getByLabel("Contact name").fill("Stale update");
+    await page.getByRole("button", { name: "Save organization" }).click();
+    assert.match(await page.getByRole("alert").innerText(), /Another administrator/);
+    assert.equal(tables.partners[0].contact_name, "Private contact");
+    await page.setViewportSize({ width: 1440, height: 900 });
+  })();
+
+  await record("editors cannot access partner screens or make changes", async () => {
+    const owner = tables.admin_users[0];
+    owner.role = "editor";
+    try {
+      await page.goto(`${origin}/admin`);
+      assert.equal(await page.locator('a[href="/admin/partners"]').count(), 0);
+      assert.equal((await page.goto(`${origin}/admin/partners`)).status(), 403);
+      const result = await context.request.post(`${origin}/admin/partners/new`, { headers: { origin }, form: { name: "Forbidden" } });
+      assert.equal(result.status(), 403);
+      assert.ok(!tables.partners.some(item => item.name === "Forbidden"));
+    } finally {
+      owner.role = "super_admin";
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
   })();
 
   await record("places search and status filters", async () => {

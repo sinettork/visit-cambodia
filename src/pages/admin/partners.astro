@@ -1,0 +1,56 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import AdminPager from "../../components/admin/AdminPager.astro";
+import { businessContext, businessError } from "../../lib/admin-business";
+import { recordId } from "../../lib/partnerships";
+
+const ctx = await businessContext(Astro);
+if (ctx instanceof Response) return ctx;
+const page = Math.min(recordId(Astro.url.searchParams.get("page") ?? "") ?? 1, 10000);
+const pageSize = 30;
+const q = (Astro.url.searchParams.get("q") ?? "").trim().slice(0, 100);
+const query = ctx.supabase.from("partners").select("id,name,contact_name,contact_email", { count: "exact" })
+  .order("updated_at", { ascending: false }).order("id", { ascending: false })
+  .range((page - 1) * pageSize, page * pageSize - 1);
+if (q) query.ilike("name", "%" + q.replace(/[\\%_*]/g, "\\$&") + "%");
+const { data: partners, count, error } = await query;
+---
+<AdminLayout {...ctx.layout}>
+  <section class="container-fluid">
+    <header class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div><h1>Partners &amp; sponsors</h1><p>Private contacts for collaborations and sponsorships.</p></div>
+      <div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-outline-secondary" href="/admin/campaigns">Campaigns</a>
+        {!error && <a class="btn btn-primary" href="/admin/partners/new">Add organization</a>}
+      </div>
+    </header>
+    <section class="admin-panel">
+      <form class="d-flex flex-wrap align-items-end gap-2 mb-3" method="get">
+        <div class="flex-grow-1">
+          <label for="q" class="form-label">Organization name</label>
+          <input id="q" type="search" name="q" maxlength="100" class="form-control" value={q} />
+        </div>
+        <button class="btn btn-primary">Search</button>
+        {q && <a class="btn btn-outline-secondary" href="/admin/partners">Clear</a>}
+      </form>
+      {error ? <p class="alert alert-warning" role="alert">{businessError(error)}</p>
+        : partners.length === 0 ? <p class="text-body-secondary mb-0">{q || page > 1 ? "No organizations match this search." : "Add your first organization to start a campaign."}</p>
+        : <div class="table-responsive">
+          <table class="table admin-mobile-table table-hover">
+            <thead><tr><th>Organization</th><th>Contact</th><th>Email</th><th class="text-end">Campaigns</th></tr></thead>
+            <tbody>{partners.map(partner => (
+              <tr>
+                <th scope="row" class="text-break"><a href={"/admin/partners/" + partner.id}>{partner.name}</a></th>
+                <td class="text-break" data-label="Contact">{partner.contact_name ?? "—"}</td>
+                <td class="text-break" data-label="Email">{partner.contact_email ?? "—"}</td>
+                <td class="text-end" data-label="Actions">
+                  <a class="btn btn-sm btn-outline-secondary" href={"/admin/campaigns?partner=" + partner.id}>View campaigns</a>
+                </td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>}
+      {!error && <AdminPager page={page} pageSize={pageSize} total={count ?? 0} />}
+    </section>
+  </section>
+</AdminLayout>

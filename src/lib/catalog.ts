@@ -192,6 +192,17 @@ export async function getAllPlaces(filters: Omit<Parameters<typeof getPlaces>[0]
   return [first.items, ...rest.map((page) => page.items)].flat();
 }
 
+// During a rolling deployment, the public RPC may not be installed yet.
+// Back off per instance rather than retrying on every catalogue visit.
+let retryCreditsAt = 0;
+export async function getDestinationCredits(slug: string) {
+  if (Date.now() < retryCreditsAt) return [];
+  const { data, error } = await getSupabase().rpc("destination_credits", { p_slug: slug })
+    .abortSignal(AbortSignal.timeout(1500));
+  if (error?.code === "PGRST202") retryCreditsAt = Date.now() + 60_000;
+  return data ?? [];
+}
+
 export async function getPlace(slug: string) {
   const supabase = getSupabase();
   const { data, error } = await supabase

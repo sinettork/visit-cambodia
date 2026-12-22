@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { rollingLimit, tooManyRequests, readLoginForm } from "../src/lib/request-guard.ts";
+import { rollingLimit, tooManyRequests, readAdminForm } from "../src/lib/request-guard.ts";
 import { isCatalogueSlug, readExploreFilters } from "../src/lib/search.ts";
 import { sharedLoad } from "../src/lib/shared-load.ts";
 
@@ -25,16 +25,16 @@ test("rate responses give clients a retry time and cannot be shared by the CDN",
   assert.match(await reply.text(), /៣៧|37/);
 });
 
-test("login enforces the body limit for both streamed and declared lengths", async () => {
+test("admin forms enforce the body limit for both streamed and declared lengths", async () => {
   const form = body => new Request("https://example.org", { method: "POST", body });
-  const small = await readLoginForm(form(new URLSearchParams({ email: "test@example.org", label: "ភ្នំពេញ" })));
+  const small = await readAdminForm(form(new URLSearchParams({ email: "test@example.org", label: "ភ្នំពេញ" })));
   assert.equal(small.get("label"), "ភ្នំពេញ");
   const oversized = form(new URLSearchParams({ label: "a".repeat(32768) }));
-  assert.equal((await readLoginForm(oversized)).status, 413);
+  assert.equal((await readAdminForm(oversized)).status, 413);
   const largeHeader = form(new URLSearchParams());
   largeHeader.headers.set("content-length", "40000");
-  assert.equal((await readLoginForm(largeHeader)).status, 413);
-  assert.equal((await readLoginForm(form(new FormData()))).status, 415);
+  assert.equal((await readAdminForm(largeHeader)).status, 413);
+  assert.equal((await readAdminForm(form(new FormData()))).status, 415);
 });
 
 test("valid bilingual filters work, invalid inputs stop before the catalogue query", () => {

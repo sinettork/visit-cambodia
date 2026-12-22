@@ -1,0 +1,16 @@
+---
+import { creditLabel } from "../../lib/partnerships";
+interface Props { lang: "en" | "km"; kind: string; name: string }
+const { lang, kind, name } = Astro.props;
+---
+<div class="partner-credit" data-nosnippet lang={lang}><span>{creditLabel(lang, kind)}</span> <strong>{name}</strong></div>
+
+<style>
+  .partner-credit {
+    color: #555;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .partner-credit strong { color: #242424; }
+</style>

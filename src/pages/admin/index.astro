@@ -1,6 +1,7 @@
 ---
 import AdminLayout from "../../layouts/AdminLayout.astro";
-import { getAdminContext } from "../../lib/admin";
+import { getAdminContext, isAdminRole } from "../../lib/admin";
+import { activityLink } from "../../lib/admin-business";
 
 const context = await getAdminContext(Astro.request, Astro.cookies);
 if (!context.user || !context.admin) return Astro.redirect("/admin/login");
@@ -26,9 +27,12 @@ const countLabel = (result: { count: number | null; error: unknown }) => result.
       <div>
         <h1>Dashboard</h1>
       </div>
-      <a class="btn btn-primary" href="/admin/places/new">
-        <i class="fa-solid fa-plus me-2" aria-hidden="true"></i>Add a place
-      </a>
+      <div class="d-flex gap-2 flex-wrap">
+        {isAdminRole(context.admin.role) && <a class="btn btn-outline-secondary" href="/admin/partners">Partners &amp; sponsors</a>}
+        <a class="btn btn-primary" href="/admin/places/new">
+          <i class="fa-solid fa-plus me-2" aria-hidden="true"></i>Add a place
+        </a>
+      </div>
     </header>
 
     {dashboardHasError && <p class="alert alert-warning" role="status">Some dashboard information is unavailable. Refresh the page; if the problem continues, contact an administrator.</p>}
@@ -82,7 +86,7 @@ const countLabel = (result: { count: number | null; error: unknown }) => result.
           ) : activityResult.data && activityResult.data.length > 0 ? (
             <div class="list-group">
               {activityResult.data.map((item) => (
-                <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-start" href={item.entity_type === "place" ? "/admin/places/" + item.entity_id : item.entity_type === "province" ? "/admin/provinces/" + item.entity_id : "/admin/activity"}>
+                <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-start" href={activityLink(item.entity_type, item.entity_id)}>
                   <span>
                     <strong>{item.action.replaceAll("_", " ")}</strong>
                     <small class="d-block text-body-secondary">{item.entity_type} #{item.entity_id ?? "—"}</small>

@@ -71,6 +71,69 @@ export type Database = {
         }
         Relationships: []
       }
+      partners: {
+        Row: {
+          id: number
+          name: string
+          contact_name: string | null
+          contact_email: string | null
+          notes: string | null
+          updated_at: string
+        }
+        Insert: {
+          name: string
+          contact_name?: string | null
+          contact_email?: string | null
+          notes?: string | null
+        }
+        Update: Partial<Database["public"]["Tables"]["partners"]["Insert"]>
+        Relationships: []
+      }
+      partner_campaigns: {
+        Row: {
+          id: number
+          partner_id: number
+          title: string
+          kind: string
+          status: string
+          place_id: number | null
+          starts_on: string | null
+          ends_on: string | null
+          show_credit: boolean
+          credit_en: string | null
+          credit_km: string | null
+          updated_at: string
+        }
+        Insert: {
+          partner_id: number
+          title: string
+          kind: string
+          status?: string
+          place_id?: number | null
+          starts_on?: string | null
+          ends_on?: string | null
+          show_credit?: boolean
+          credit_en?: string | null
+          credit_km?: string | null
+        }
+        Update: Partial<Omit<Database["public"]["Tables"]["partner_campaigns"]["Insert"], "partner_id">>
+        Relationships: [
+          {
+            foreignKeyName: "partner_campaigns_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_campaigns_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       place_guides: {
         Row: {
           about_en: string | null
@@ -361,6 +424,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      destination_credits: {
+        Args: { p_slug: string }
+        Returns: { kind: string; credit_en: string; credit_km: string }[]
+      }
       record_admin_media_upload: {
         Args: { p_filename: string }
         Returns: undefined

@@ -1,6 +1,7 @@
 ---
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import { getAdminContext } from "../../lib/admin";
+import { activityLink } from "../../lib/admin-business";
 
 const context = await getAdminContext(Astro.request, Astro.cookies);
 if (!context.user || !context.admin) return Astro.redirect("/admin/login");
@@ -59,7 +60,7 @@ const fieldsFor = (value: unknown) => Array.isArray(value) ? value.filter((item)
           <thead class="table-light"><tr><th scope="col">Time</th><th scope="col">Content</th><th scope="col">Action</th><th scope="col">Changed</th></tr></thead>
           <tbody>
             {(activity ?? []).map((item) => {
-              const href = ["place", "place_guide"].includes(item.entity_type) ? "/admin/places/" + item.entity_id : ["province", "province_guide"].includes(item.entity_type) ? "/admin/provinces/" + item.entity_id : item.entity_type === "media" ? "/admin/media" : "/admin/activity";
+              const href = activityLink(item.entity_type, item.entity_id);
               const fields = fieldsFor(item.changed_fields);
               const entityLabel = item.entity_type === "media" ? "Media library" : item.entity_type;
               return <tr>

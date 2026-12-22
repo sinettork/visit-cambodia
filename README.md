@@ -66,6 +66,10 @@ Admin tables:
 
 - admin_users
 - admin_audit_log
+- partners
+- partner_campaigns
+
+See [staff setup and partner campaigns](docs/admin-production-readiness.md#partners-and-sponsors) for the first administrator, private contacts and bilingual guide credits.
 
 RLS is enabled on all exposed application tables.
 

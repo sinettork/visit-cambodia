@@ -15,6 +15,7 @@ interface Props extends Pick<Page, "guide" | "directory" | "image"> {
   q?: string;
   type?: string;
   variant?: string;
+  cachePage?: boolean;
 }
 
 const { lang, title, guide, directory, image, q = "", type = "", variant = "results" } = Astro.props;
@@ -25,7 +26,9 @@ const base = "/" + lang;
 const path = variant === "error" ? "" : Astro.url.pathname.slice(base.length).replace(/\/$/, "");
 // Only anonymous catalogue HTML is shared. Leave searches, saved places and errors uncached.
 const publicCatalogue = /^\/(en|km)(?:\/(explore|map|plan|food|(?:regions|destinations)\/[^/]+))?\/?$/;
-if (!Astro.isPrerendered && !Astro.url.search && variant !== "error" &&
+if (Astro.props.cachePage === false) {
+  Astro.response.headers.set("Cache-Control", "private, no-store");
+} else if (!Astro.isPrerendered && !Astro.url.search && variant !== "error" &&
     Astro.response.status === 200 && publicCatalogue.test(Astro.url.pathname)) {
   Astro.response.headers.set("Vercel-CDN-Cache-Control", "public, s-maxage=60, stale-while-revalidate=120");
 }

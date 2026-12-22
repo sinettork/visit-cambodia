@@ -7,6 +7,7 @@ import Breadcrumb from "../../../components/ui/Breadcrumb.astro";
 import ActionLink from "../../../components/ui/ActionLink.astro";
 import SectionTitle from "../../../components/ui/SectionTitle.astro";
 import Topic from "../../../components/ui/Topic.astro";
+import PartnerCredit from "../../../components/ui/PartnerCredit.astro";
 import SiteLayout from "../../../layouts/SiteLayout.astro";
 import BorderAdvice from "../../../components/BorderAdvice.astro";
 import { restrictedTemples } from "../../../data/travel-essentials";
@@ -16,7 +17,7 @@ import PlaceCard from "../../../components/PlaceCard.astro";
 import PhotoCredit from "../../../components/PhotoCredit.astro";
 import { destinationPhoto } from "../../../lib/destinationPhotos";
 import FavoriteButton from "../../../components/FavoriteButton.astro";
-import { getNearbyPlaces, getPlace, type Lang } from "../../../lib/catalog";
+import { getDestinationCredits, getNearbyPlaces, getPlace, type Lang } from "../../../lib/catalog";
 import { nearbyPlaces } from "../../../lib/nearby";
 import { responsivePhoto } from "../../../lib/responsivePhoto";
 import { pick, T } from "../../../lib/i18n";
@@ -29,7 +30,10 @@ const place = Astro.params.slug ? await getPlace(Astro.params.slug) : null;
 if (!place) return Astro.rewrite("/404");
 
 const { guide } = place;
-const related = await getNearbyPlaces(place, 12);
+const [related, credits] = await Promise.all([
+  getNearbyPlaces(place, 12),
+  getDestinationCredits(place.slug),
+]);
 const nearby = nearbyPlaces(place, related.filter(item => !restrictedTemples.has(item.slug)));
 const t = T[lang];
 const km = lang === "km";
@@ -76,7 +80,7 @@ const links = [
   ...(regionUrl && province ? [{ href: regionUrl, label: province }] : []),
 ];
 ---
-<SiteLayout lang={lang} variant="place" guide={{
+<SiteLayout lang={lang} variant="place" cachePage={!credits.length} guide={{
   kind: "place", listingType: place.listing_type, name, links, province, restricted, introduction: about || summary,
   image: photo?.src, lat: place.lat, lng: place.lng,
 }}>
@@ -97,6 +101,9 @@ const links = [
           <SectionTitle as="h1" align="start">{name}</SectionTitle>
           <FavoriteButton slug={place.slug} name={name} lang={lang} size="large" />
         </div>
+        {credits.map(credit => (
+          <PartnerCredit lang={lang} kind={credit.kind} name={km ? credit.credit_km : credit.credit_en} />
+        ))}
         {summary && <p>{summary}</p>}
         <BorderAdvice lang={lang} place={place.slug} province={place.province?.slug} />
         <dl class="place-facts">

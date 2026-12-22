@@ -1,0 +1,18 @@
+---
+interface Props { page: number; total: number; pageSize: number }
+const { page, total, pageSize } = Astro.props;
+const href = (number: number) => {
+  const url = new URL(Astro.url);
+  url.searchParams.set("page", String(number));
+  return url.pathname + url.search;
+};
+---
+{(page > 1 || total > pageSize) && (
+  <nav class="mt-3 d-flex align-items-center justify-content-between gap-2" aria-label="Page navigation">
+    <span class="small text-body-secondary">{total} records</span>
+    <div class="d-flex gap-2">
+      {page > 1 && <a class="btn btn-outline-secondary btn-sm" href={href(page - 1)}>Previous</a>}
+      {page * pageSize < total && <a class="btn btn-outline-secondary btn-sm" href={href(page + 1)}>Next</a>}
+    </div>
+  </nav>
+)}

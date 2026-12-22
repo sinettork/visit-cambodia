@@ -1,5 +1,6 @@
 @import "./khmer-font.css";
 @import "./english-font.css";
+@import "./brand.css";
 
 @font-face {
   font-family: "Noto Sans Khmer";
@@ -15,8 +16,6 @@
 }
 
 :root {
-  --red: #c7000b;
-  --red-hover: #850f12;
   --subheading: clamp(23px, 2.1vw, 32px);
   --control-height: 46px;
   --control-radius: 10px;
