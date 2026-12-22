@@ -1,17 +1,6 @@
 @import "./khmer-font.css";
+@import "./english-font.css";
 
-@font-face {
-  font-family: "Huawei Sans";
-  src: url("/fonts/HuaweiSans-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Huawei Sans";
-  src: url("/fonts/HuaweiSans-Bold.woff2") format("woff2");
-  font-weight: 700;
-  font-display: swap;
-}
 @font-face {
   font-family: "Noto Sans Khmer";
   src: url("/fonts/noto-sans-khmer-400-khmer.woff2") format("woff2");
@@ -92,11 +81,9 @@ button { border: 0; background: transparent; padding: 0; }
   height: var(--header); width: min(92%, 1640px); margin-inline: auto;
 }
 .wordmark {
-  display: inline-flex; align-items: center; gap: 9px; width: max-content;
-  font-weight: 700; font-size: 18px; line-height: 1; color: #161616;
+  display: inline-flex; align-items: center; width: max-content; min-height: 44px;
+  font-size: clamp(22px, 1.8vw, 26px); line-height: 1;
 }
-.wordmark:hover { color: #161616; }
-.wordmark img { width: 40px; height: 30px; }
 @media (min-width: 1025px) {
   #site-navigation summary .chevron { display: none; }
 }
@@ -179,7 +166,6 @@ button { border: 0; background: transparent; padding: 0; }
 @media (max-width: 1180px) {
   .masthead-row { grid-template-columns: auto 1fr auto; width: 94%; gap: 14px; }
   #site-navigation { justify-self: center; gap: clamp(15px, 1.6vw, 22px); font-size: 14px; }
-  .wordmark { font-size: 17px; }
   .header-actions { gap: 2px; }
 }
 @media (min-width: 1440px) {
@@ -211,8 +197,7 @@ button { border: 0; background: transparent; padding: 0; }
 @media (max-width: 650px) {
   :root { --width: calc(100% - 32px); --header: 60px; }
   .masthead-row { width: var(--width); gap: 8px; }
-  .wordmark { font-size: 15px; gap: 6px; }
-  .wordmark img { width: 38px; height: 30px; }
+  .wordmark { font-size: clamp(19px, 5.6vw, 22px); }
   .header-actions { gap: 0; }
   .site-search { display: grid; grid-template-columns: 1fr auto; padding-block: 18px; }
   .site-search .search-field { grid-column: 1 / -1; }
@@ -225,8 +210,6 @@ button { border: 0; background: transparent; padding: 0; }
   .footer-groups h2 { font-size: 16px; margin-bottom: 8px; }
 }
 @media (max-width: 360px) {
-  .wordmark { font-size: 13px; gap: 4px; }
-  .wordmark img { width: 32px; }
   .header-actions button, .saved-link { width: 40px; }
 }
 @media (prefers-reduced-motion: no-preference) {

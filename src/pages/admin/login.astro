@@ -3,6 +3,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "../../styles/admin.css";
 import { createServerSupabase } from "../../lib/supabase";
 import { siteName } from "../../lib/site";
+import Wordmark from "../../components/ui/Wordmark.astro";
 const supabase = createServerSupabase({ request: Astro.request, cookies: Astro.cookies });
 const { data: { user } } = await supabase.auth.getUser();
 if (user) return Astro.redirect("/admin");
@@ -19,7 +20,7 @@ const error = Astro.url.searchParams.get("error");
   <main class="container min-vh-100 d-flex align-items-center py-5">
     <section class="col-md-6 col-lg-4 mx-auto">
       <div class="card p-4 p-md-5">
-        <a class="navbar-brand d-inline-block mb-3" href="/en">{siteName} <span class="text-body-secondary">Admin</span></a>
+        <a class="navbar-brand d-inline-block mb-3" href="/en"><Wordmark /> <span class="text-body-secondary">Admin</span></a>
         <h1 class="h3 mb-3">Admin sign in</h1>
         {error && <div class="alert alert-danger" role="alert">{error}</div>}
         <form method="post" action="/api/admin/signin">

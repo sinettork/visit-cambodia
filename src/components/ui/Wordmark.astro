@@ -1,0 +1,18 @@
+---
+import { nameParts } from "../../lib/site";
+---
+<span class="brand-name" lang="en"><b>{nameParts[0]}</b>{nameParts[1]}</span>
+
+<style>
+  .brand-name {
+    font-family: "Huawei Sans", Helvetica, Arial, sans-serif;
+    font-weight: 400;
+    letter-spacing: -0.025em;
+    color: #000;
+    white-space: nowrap;
+  }
+  .brand-name b {
+    font-weight: 700;
+    color: var(--red, #c7000b);
+  }
+</style>

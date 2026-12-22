@@ -1,4 +1,5 @@
 @import "./khmer-font.css";
+@import "./english-font.css";
 
 /* Shared admin tokens and Bootstrap mapping. */
 .admin-shell,
@@ -59,11 +60,6 @@
   font-size: 1rem;
   font-weight: 650;
   letter-spacing: -0.02em;
-}
-
-.admin-topbar .navbar-brand i,
-.admin-shell .navbar-brand i {
-  color: var(--admin-accent);
 }
 
 .admin-topbar .btn {

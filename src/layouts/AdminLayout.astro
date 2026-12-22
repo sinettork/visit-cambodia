@@ -4,6 +4,7 @@ import "@fortawesome/fontawesome-free/css/fontawesome.min.css";
 import "@fortawesome/fontawesome-free/css/solid.min.css";
 import "../styles/admin.css";
 import { siteName } from "../lib/site";
+import Wordmark from "../components/ui/Wordmark.astro";
 
 interface Props {
   email: string;
@@ -41,7 +42,7 @@ const dashboardActive = pathname === "/admin";
   <header class="admin-topbar navbar border-bottom">
     <div class="container-fluid gap-2">
       <button class="btn btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminNavigation" aria-controls="adminNavigation" aria-label="Open navigation"><i class="fa-solid fa-bars me-1" aria-hidden="true"></i>Menu</button>
-      <a class="navbar-brand mb-0" href="/admin"><i class="fa-solid fa-gem me-2" aria-hidden="true"></i>{siteName} <span class="text-body-secondary">Admin</span></a>
+      <a class="navbar-brand mb-0" href="/admin"><Wordmark /> <span class="text-body-secondary">Admin</span></a>
       <a class="btn btn-outline-secondary btn-sm ms-auto" href="/en" target="_blank" rel="noreferrer"><i class="fa-solid fa-arrow-up-right-from-square me-1" aria-hidden="true"></i>Public site</a>
     </div>
   </header>

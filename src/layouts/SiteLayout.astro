@@ -1,6 +1,7 @@
 ---
 import Button from "../components/ui/Button.astro";
 import SearchField from "../components/ui/SearchField.astro";
+import Wordmark from "../components/ui/Wordmark.astro";
 import "../styles/public.css";
 import { T, type Lang } from "../lib/i18n";
 import { siteName } from "../lib/site";
@@ -193,7 +194,7 @@ const footer = [
     <a class="skip-link" href="#main-content">{km ? "រំលងទៅមាតិកា" : "Skip to content"}</a>
     <header class="masthead">
       <div class="masthead-row">
-        <a href={base} class="wordmark"><img src="/images/temple.svg" width="48" height="35" alt="" />{siteName}</a>
+        <a href={base} class="wordmark" aria-label={siteName}><Wordmark /></a>
         <nav id="site-navigation" aria-label={km ? "ការរុករកចម្បង" : "Main navigation"}>
           {links.map(link => link.items ? (
             <details class:list={["menu", { current: link.selected }]} name="header-panel">
