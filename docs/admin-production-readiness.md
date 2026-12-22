@@ -13,7 +13,13 @@
 - The bucket is public for visitor-facing image delivery. Only active admin users can list or upload objects through the authenticated API.
 - Super admins can change linked administrators' roles and active status. A database function enforces super-admin access, prevents self-lockout, serializes changes and prevents removing the last active super admin. Changes are recorded in the audit log.
 
-Apply all pending migrations through `20261222010000_align_admin_publishing.sql` before deploying these flows. For projects that already have the October 20 publishing pipeline, check for all three October 19 migrations as well. These create the transactional save functions and audit triggers. Keep public site image URLs pointed to the returned `admin-media` URL. The application does not delete uploaded objects, which avoids breaking images already used by published content. Existing published places and provinces remain available. Completeness is enforced when records are edited or published.
+Apply all pending migrations through `20261222081000_restrict_admin_user_execution.sql` before deploying these flows. For projects that already have the October 20 publishing pipeline, check for all three October 19 migrations as well. These create the transactional save functions and audit triggers. Keep public site image URLs pointed to the returned `admin-media` URL. The application does not delete uploaded objects, which avoids breaking images already used by published content. Existing published places and provinces remain available. Completeness is enforced when records are edited or published.
+
+## Staff access
+
+Keep **Allow new users to sign up** and **Allow anonymous sign-ins** disabled in Supabase Auth. These project settings are separate from the SQL migrations. After a restore, confirm both settings and the existing email confirmation requirement. Provision the first staff identity through Supabase Auth and explicitly link its user ID to an active staff role. Public visitors do not need an account.
+
+The staff-management function must deny anonymous execution. The authenticated grant lets the application call it, and the function separately requires an active super-admin. Check both effective privileges after a restore.
 
 ## Remaining production work
 

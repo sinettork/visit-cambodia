@@ -12,10 +12,19 @@ test("database migration restricts publishing and direct audit writes", async ()
   assert.match(sql, /publication_status = 'draft'/);
   assert.match(sql, /admins can delete places/);
   assert.match(sql, /REVOKE INSERT ON public\.admin_audit_log FROM PUBLIC, anon, authenticated/);
-  assert.match(sql, /active staff can insert draft place guides/);
+  const publishing = await read("supabase/migrations/20261222010000_align_admin_publishing.sql");
+  assert.match(publishing, /drop policy if exists "active staff can insert draft place guides"/i);
+  assert.match(publishing, /revoke all on function public\.record_admin_media_upload\(text\) from public, anon/i);
   assert.match(sql, /admin_save_place/);
   assert.match(sql, /admin_save_province/);
   assert.match(sql, /SECURITY INVOKER/);
+});
+
+test("staff-management migration removes the direct anonymous grant and verifies effective access", async () => {
+  const sql = await read("supabase/migrations/20261222081000_restrict_admin_user_execution.sql");
+  assert.match(sql, /revoke execute on function public\.update_admin_user\(uuid, text, boolean\) from public, anon/i);
+  assert.match(sql, /has_function_privilege\('anon', 'public\.update_admin_user/);
+  assert.match(sql, /not has_function_privilege\('authenticated', 'public\.update_admin_user/);
 });
 
 test("content saves use transactional RPCs and validate unsafe values", async () => {
