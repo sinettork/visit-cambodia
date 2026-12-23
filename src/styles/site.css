@@ -123,11 +123,10 @@ button { border: 0; background: transparent; padding: 0; }
 .header-actions { display: flex; height: 100%; align-items: center; justify-self: end; gap: 6px; margin-right: -10px; }
 .header-actions::before { content: ""; width: 1px; height: 22px; background: var(--line); margin-right: 8px; }
 .header-actions button, .saved-link { display: grid; width: 44px; height: 44px; place-items: center; font-size: 22px; }
-.saved-link { position: relative; }
+.saved-link { position: relative; font-size: 20px; }
 .saved-link[aria-current] { color: var(--red); }
-.saved-link[aria-current] svg { fill: currentColor; }
 .saved-link [data-saved-count] {
-  position: absolute; top: 2px; right: 0; min-width: 16px; padding-inline: 4px;
+  position: absolute; top: -4px; right: -2px; min-width: 16px; padding-inline: 4px;
   border-radius: 12px; background: var(--red); color: white; box-shadow: 0 0 0 1.5px white;
   font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums;
 }

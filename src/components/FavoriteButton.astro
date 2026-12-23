@@ -17,24 +17,5 @@ const label = lang === "km" ? "រក្សាទុកកន្លែងនេ�
   aria-label={name ? (lang === "km" ? "រក្សាទុក " : "Save ") + name : label}
   aria-pressed="false"
 >
+  <span class="heart-icon" aria-hidden="true"></span>
 </button>
-
-<style>
-  /*! Heart icons from Font Awesome Free by Fonticons, Inc. (CC BY 4.0)
-      https://fontawesome.com/license/free */
-  .card-favorite-btn::before {
-    content: "";
-    display: inline-block;
-    width: 1em;
-    height: 1em;
-    vertical-align: -.125em;
-    background: currentColor;
-    mask: url("@fortawesome/fontawesome-free/svgs/regular/heart.svg") center / contain no-repeat;
-  }
-  .card-favorite-btn[aria-pressed="true"]::before {
-    mask-image: url("@fortawesome/fontawesome-free/svgs/solid/heart.svg");
-  }
-  @media (forced-colors: active) {
-    .card-favorite-btn::before { background: ButtonText; forced-color-adjust: none; }
-  }
-</style>
