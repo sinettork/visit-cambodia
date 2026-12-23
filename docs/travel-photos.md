@@ -13,6 +13,10 @@ Local WebP versions of photographs from [Unsplash](https://unsplash.com/license)
 - [phnom-penh](https://unsplash.com/photos/a-city-with-a-large-building-b2ezQTN2UaQ) by Norbert Braun
 - [siem-reap](https://unsplash.com/photos/people-riding-bicycles-down-a-sunny-street-with-shops-BKhNRfr3rfw) by Timothy Cohen
 
+## Province photography
+
+The [Koh Kong banner](../public/images/travel/koh-kong.webp) shows a river in a wildlife sanctuary in Koh Kong. Un Yarat photographed it for the U.S. Embassy in Phnom Penh. The embassy labels the [original photograph](https://www.flickr.com/photos/usembassyphnompenh/39524163300/) with the [Public Domain Mark 1.0](https://creativecommons.org/publicdomain/mark/1.0/). The local WebP preserves the original framing. This is province photography only.
+
 ## Destination photography
 
 ![Preview of the licensed destination photos in catalog order](./destination-photo-preview.jpg)
@@ -62,7 +66,7 @@ The local WebP files and 700 px card versions are resized from these sources. Th
 
 ## Awaiting a verified photo
 
-These sample catalog entries have no matching licensed image on file. The pages show the listing text until a photo is available.
+These entries use the text-only layout until an exact photo is available. To find the current list, open **Admin → Places → No listing photo**. This filter checks both uploads and the bundled photo catalog. The separate editor check still flags missing image fields or alt text required for publishing.
 
 - Cuisine Wat Damnak
 - Rikitikitavi Riverside Bistro
@@ -72,3 +76,5 @@ These sample catalog entries have no matching licensed image on file. The pages 
 - Cardamom Tented Camp
 - Prey Ba Sak Temple
 - Wat Preah Theat Thmor Da Temple
+
+Svay Rieng and Tboung Khmum also need province photography. Add a banner in **Admin → Provinces** or add an exact photo to a published place in the province to populate its gallery.

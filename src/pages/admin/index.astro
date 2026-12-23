@@ -63,7 +63,7 @@ const countLabel = (result: { count: number | null; error: unknown }) => result.
             <p class="alert alert-light mb-0">Content checks are unavailable.</p>
           ) : missingImageResult.count || missingLocationResult.count ? (
             <div class="list-group">
-              {Boolean(missingImageResult.count) && <a class="list-group-item list-group-item-action d-flex justify-content-between" href="/admin/places?attention=missing-image"><span><i class="fa-solid fa-image me-2" aria-hidden="true"></i>Missing images or alt text</span><strong>{missingImageResult.count}</strong></a>}
+              {Boolean(missingImageResult.count) && <a class="list-group-item list-group-item-action d-flex justify-content-between" href="/admin/places?attention=missing-image"><span><i class="fa-solid fa-image me-2" aria-hidden="true"></i>Missing image or alt text in editor</span><strong>{missingImageResult.count}</strong></a>}
               {Boolean(missingLocationResult.count) && <a class="list-group-item list-group-item-action d-flex justify-content-between" href="/admin/places?attention=missing-coordinates"><span><i class="fa-solid fa-location-crosshairs me-2" aria-hidden="true"></i>Missing coordinates</span><strong>{missingLocationResult.count}</strong></a>}
             </div>
           ) : (

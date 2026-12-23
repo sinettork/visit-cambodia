@@ -15,7 +15,7 @@ export const prerender = true;
 export function getStaticPaths(){ return [{params:{lang:"en"}},{params:{lang:"km"}}]; }
 const lang=(Astro.params.lang==="en"?"en":"km") as Lang;
 const km = lang === "km";
-const title = km ? "គម្រោងដំណើរ" : "Travel Itineraries";
+const title = km ? "គម្រោងដំណើរនៅកម្ពុជា" : "Cambodia Itineraries";
 ---
 <SiteLayout lang={lang} variant="itineraries">
   <GuideHeader slot="banner" title={title} photo="island" layout="right" position="50% 9%"
@@ -43,7 +43,11 @@ const title = km ? "គម្រោងដំណើរ" : "Travel Itineraries";
               <section>
                 <h3>{km ? day.title_km : day.title_en}</h3>
                 <p>{km ? day.description_km : day.description_en}</p>
-                <ul>{(km ? day.highlights_km : day.highlights_en).map(item => <li>{item}</li>)}</ul>
+                <ul>
+                  {day.highlights.map(stop => (
+                    <li>{stop.path ? <a href={`/${lang}${stop.path}`}>{stop[lang]}</a> : stop[lang]}</li>
+                  ))}
+                </ul>
               </section>
             ))}
             <h3>{km ? "ការធ្វើដំណើរ" : "Transport"}</h3>

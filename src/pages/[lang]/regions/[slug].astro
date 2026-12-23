@@ -1,6 +1,6 @@
 ---
-import { governmentSources } from "../../../lib/content-links";
 import { isCatalogueSlug } from "../../../lib/search";
+import { provinceTip } from "../../../lib/guide-copy";
 import TripGuide from "../../../components/TripGuide.astro";
 import Breadcrumb from "../../../components/ui/Breadcrumb.astro";
 import ShareStory from "../../../components/ui/ShareStory.astro";
@@ -13,7 +13,7 @@ import SiteLayout from "../../../layouts/SiteLayout.astro";
 import BorderAdvice from "../../../components/BorderAdvice.astro";
 import DestinationGrid from "../../../components/DestinationGrid.astro";
 import PhotoCredit from "../../../components/PhotoCredit.astro";
-import { destinationCover, destinationPhoto } from "../../../lib/destinationPhotos";
+import { destinationCover, destinationPhoto, provinceBanner } from "../../../lib/destinationPhotos";
 import { responsivePhoto } from "../../../lib/responsivePhoto";
 import { getProvinceGuide, type Lang, type PlaceListing } from "../../../lib/catalog";
 import { pick, T } from "../../../lib/i18n";
@@ -35,14 +35,8 @@ const restaurants = guide.listings.filter(place => place.listing_type === "resta
 
 const km = lang === "km";
 const name = pick(guide, "name", lang);
-const overview = pick(guide, "overview", lang);
-const story = pick(guide, "story", lang);
-const regionalPhotos: Record<string, string> = {
-  "siem-reap": "siem-reap", "phnom-penh": "phnom-penh", "preah-sihanouk": "island",
-  kampot: "kampot", mondulkiri: "mondulkiri",
-};
-const banner = guide?.banner_image_url || (regionalPhotos[slug] && "/images/travel/" + regionalPhotos[slug] + ".webp");
-const sourceUrls = governmentSources([guide.source_urls]);
+const story = pick(guide, "story", lang) || pick(guide, "overview", lang);
+const banner = provinceBanner(guide);
 
 const groups: Array<{ id: string; title: string; intro: string; places: PlaceListing[] }> = [
   { id: "region-attraction", title: t.thingsToDo, intro: pick(guide, "attractions", lang), places: attractions },
@@ -50,7 +44,7 @@ const groups: Array<{ id: string; title: string; intro: string; places: PlaceLis
   { id: "region-restaurant", title: t.whereToEat, intro: pick(guide, "food_guide", lang), places: restaurants },
 ];
 const gallery = [
-  { photo: { src: banner, credit: guide.banner_image_credit }, alt: pick(guide, "banner_image_alt", lang) || name, label: name },
+  ...(banner ? [{ photo: banner, alt: banner.attribution?.alt[lang] || pick(guide, "banner_image_alt", lang) || name, label: name }] : []),
   ...[...attractions, ...stays, ...restaurants]
     .flatMap(place => {
       const photo = destinationPhoto(place);
@@ -59,23 +53,21 @@ const gallery = [
     }),
 ].filter((slide, index, items) => slide.photo.src && items.findIndex(item => item.photo.src === slide.photo.src) === index).slice(0, 4);
 
-const sourceLabel = (url: string) => {
-  const host = new URL(url).hostname.replace(/^www\./, "");
-  if (host === "information.gov.kh") return lang === "km" ? "ក្រសួងព័ត៌មាន" : "Ministry of Information";
-  return host;
-};
 const topics = [
   ["province-history", t.historyAndHeritage, pick(guide, "history", lang)],
   ["province-culture", t.cultureLocalLife, pick(guide, "culture", lang)],
 ].filter(([, , text]) => text);
 const travel = pick(guide, "travel", lang);
-const tips = groups.filter(group => group.intro && guide.province_id);
+const tips = groups.map(group => ({ title: group.title, intro: provinceTip(group.intro) })).filter(group => group.intro);
+const hasPlan = travel || tips.length > 0;
 const hasPlaces = groups.some(group => group.places.length);
 const directory = "/" + lang + "/explore?province=" + slug;
 const links = [{ href: `/${lang}/explore`, label: t.destinations }];
 ---
 <SiteLayout lang={lang} variant="region" guide={{
-  kind: "region", name, links, introduction: story, image: gallery[0]?.photo.src,
+  kind: "region", name, alternateName: pick(guide, "name", km ? "en" : "km"),
+  links, introduction: story, image: gallery[0]?.photo.src,
+  attractions: attractions.slice(0, regionCardLimit).map(place => ({ slug: place.slug, name: pick(place, "name", lang) })),
 }}>
   <div class="guide-navigation">
     <Breadcrumb lang={lang} current={name} links={links} />
@@ -114,8 +106,8 @@ const links = [{ href: `/${lang}/explore`, label: t.destinations }];
         <figcaption aria-live="polite">
           {gallery.map((slide, index) => (
             <div data-gallery-caption hidden={index !== 0}>
-              {slide.label !== name && (slide.label + (slide.photo.credit ? " · " : ""))}
-              <PhotoCredit photo={slide.photo} lang={lang} />
+              {slide.label !== name && <span>{slide.label}</span>}
+              <PhotoCredit photo={slide.photo} lang={lang} variant="overlay" />
             </div>
           ))}
         </figcaption>
@@ -123,28 +115,30 @@ const links = [{ href: `/${lang}/explore`, label: t.destinations }];
     )}
     <div class="place-overview">
       <header class="place-heading"><SectionTitle as="h1" align="start" id="province-title">{name}</SectionTitle></header>
-      <p>{story || overview}</p>
+      {story && <p>{story}</p>}
       <BorderAdvice lang={lang} province={slug} />
-      <div class="guide-topics">
+      {(topics.length > 0 || dish || hasPlan) && <div class="guide-topics">
         {topics.map(([id, heading, text]) => (
           <Topic id={id} label={heading}><p>{text}</p></Topic>
         ))}
         {dish && <LocalTopic note={dish} lang={lang} />}
-        {(travel || tips.length > 0) && (
+        {hasPlan && (
           <Topic id="province-plan" label={t.planYourVisit}>
             {travel && <p>{travel}</p>}
             {tips.map(group => <><strong>{group.title}</strong><p>{group.intro}</p></>)}
           </Topic>
         )}
-      </div>
-      {hasPlaces && <ActionLink href={directory}>{km ? "មើលគោលដៅទាំងអស់" : "All destinations in " + name}</ActionLink>}
+      </div>}
+      {hasPlaces
+        ? <ActionLink href={directory}>{km ? "មើលគោលដៅទាំងអស់" : "All destinations in " + name}</ActionLink>
+        : <ActionLink href={`/${lang}/explore#province-list`}>{t.homeRegions}</ActionLink>}
     </div>
   </section>
 
   <TripGuide path={"/regions/" + slug} lang={lang} />
   {groups.map(group => group.places.length > 0 && (
     <section class="guide-block" id={group.id}>
-      <SectionTitle data-reveal>{group.title}</SectionTitle>
+      <SectionTitle data-reveal>{group.id === "region-attraction" ? group.title + (km ? "នៅ" : " in ") + name : group.title}</SectionTitle>
       <DestinationGrid places={group.places.slice(0, regionCardLimit)} lang={lang} />
       {group.places.length > regionCardLimit && (
         <div class="guide-more" data-reveal>
@@ -153,19 +147,6 @@ const links = [{ href: `/${lang}/explore`, label: t.destinations }];
       )}
     </section>
   ))}
-  {!hasPlaces && (
-    <div class="guide-more" data-reveal>
-      <p>{km ? "មិនទាន់មានបញ្ជីកន្លែងដែលបានផ្ទៀងផ្ទាត់។" : "No verified listings are available yet."}</p>
-      <ActionLink href={"/" + lang + "/explore"}>{t.destinations}</ActionLink>
-    </div>
-  )}
-  {sourceUrls.length > 0 && (
-    <div class="guide-topics guide-block" data-reveal>
-      <Topic label={km ? "ប្រភពព័ត៌មាន" : "Sources"}>
-        <ul>{sourceUrls.map(url => <li><a href={url} target="_blank" rel="noopener noreferrer">{sourceLabel(url)}</a></li>)}</ul>
-      </Topic>
-    </div>
-  )}
   <script>
     const slides = document.querySelectorAll<HTMLImageElement>(".province-gallery-slide");
     const dots = document.querySelectorAll<HTMLButtonElement>("[data-gallery-dot]");

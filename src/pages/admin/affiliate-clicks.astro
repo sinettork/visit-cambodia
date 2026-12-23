@@ -1,0 +1,109 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { businessContext, businessError } from "../../lib/admin-business";
+import { getProgram } from "../../lib/partnerships";
+
+const ctx = await businessContext(Astro);
+if (ctx instanceof Response) return ctx;
+Astro.response.headers.set("Cache-Control", "private, no-store");
+
+const periods = [
+  { days: 1, label: "Today" }, { days: 7, label: "7 days" }, { days: 30, label: "30 days" },
+  { days: 90, label: "90 days" }, { days: 0, label: "All time" },
+];
+const params = Astro.url.searchParams;
+const days = periods.find(item => String(item.days) === params.get("days"))?.days ?? 30;
+const program = params.get("program");
+const selected = getProgram(program);
+function reportUrl(range: number, domain?: string | null) {
+  const query = new URLSearchParams({ days: String(range) });
+  if (domain) query.set("program", domain);
+  return "/admin/affiliate-clicks?" + query;
+}
+
+const { data, error } = await ctx.supabase.rpc("affiliate_click_report", {
+  p_days: days, p_program: selected ? program : null,
+});
+const partners = data?.filter(row => row.category === "partner") ?? [];
+const destinations = data?.filter(row => row.category === "destination") ?? [];
+const total = partners.reduce((sum, row) => sum + row.clicks, 0);
+const number = new Intl.NumberFormat("en");
+---
+<AdminLayout {...ctx.layout}>
+  <section class="container-fluid">
+    <header class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div>
+        <h1>Affiliate clicks</h1>
+        <p>Outbound booking links · Cambodia time</p>
+      </div>
+      <a href="/admin/partners" class="btn btn-outline-secondary">Manage partners</a>
+    </header>
+    <section class="admin-panel d-flex flex-wrap align-items-center justify-content-between gap-3">
+      {!error && <div class="d-flex align-items-baseline gap-2">
+        <strong class="fs-3" data-total>{number.format(total)}</strong>
+        <span class="text-body-secondary">total {total === 1 ? "click" : "clicks"}</span>
+      </div>}
+      <nav class="periods" aria-label="Report period">
+        {periods.map(item =>
+          <a aria-current={days === item.days ? "page" : undefined}
+            href={reportUrl(item.days, selected && program)}>{item.label}</a>)}
+      </nav>
+    </section>
+    {error ? <p role="alert" class="alert alert-warning">{businessError(error)}</p>
+      : !total ? <section class="admin-panel">
+        <h2>No clicks in this period</h2>
+        <p class="text-body-secondary mb-0">Clicks appear here when visitors open a booking link on a destination guide.</p>
+        {selected && <a class="d-inline-block mt-2" href={reportUrl(days)}>Clear partner filter</a>}
+      </section>
+      : <div class="row gx-3">
+        {[{ id: "partners", title: "Partners", rows: partners },
+          { id: "destinations", title: "Top destinations", rows: destinations }].map(({ id, title, rows }) => (
+          <div class="col-md-6">
+            <section class="admin-panel rankings" id={id}>
+              <div class="d-flex align-items-baseline flex-wrap justify-content-between gap-2 mb-3">
+                <h2 class="mb-0">{title}</h2>
+                {id === "destinations" && selected && <a href={reportUrl(days) + "#destinations"} class="small">All partners</a>}
+              </div>
+              <p class="text-body-secondary small mb-2">
+                {id === "destinations" ? selected?.name ?? "All partners" : "Select a partner to see its destinations."}
+              </p>
+              {!rows.length && <p class="mb-0">No clicks for this partner in this period.</p>}
+              <ol class="list-unstyled mb-0">
+                {rows.map(row => (
+                  <li class="position-relative">
+                    <div class="d-flex justify-content-between gap-3">
+                      {row.category === "partner" ?
+                        <a class="stretched-link" href={reportUrl(days, row.label) + "#destinations"} aria-current={program === row.label ? "true" : undefined}>
+                          {getProgram(row.label)?.name ?? row.label}
+                        </a> : <span class="text-break">{row.label}</span>}
+                      <strong>{number.format(row.clicks)}</strong>
+                    </div>
+                    <div class="track" aria-hidden="true"><div style={{ width: (100 * row.clicks / rows[0].clicks) + "%" }}></div></div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          </div>
+        ))}
+      </div>}
+  </section>
+</AdminLayout>
+
+<style>
+  .periods { display: flex; flex-wrap: wrap; gap: 2px; }
+  .periods a { display: grid; align-items: center; min-height: 40px; padding: 0 12px; font-size: .875rem;
+    text-decoration: none; border-radius: var(--admin-radius-sm); color: var(--admin-muted); }
+  .periods a:hover { background: var(--admin-page); }
+  .periods a[aria-current] { background: var(--admin-primary); color: white; }
+  .rankings { scroll-margin-top: 5rem; }
+  .rankings li { padding-block: .625rem; font-variant-numeric: tabular-nums; }
+  .rankings li a { text-underline-offset: 3px; color: var(--admin-text); }
+  .rankings li a:hover, .rankings li a[aria-current] { color: var(--admin-primary); }
+  .rankings li a[aria-current] { font-weight: 650; }
+  .track { height: 5px; background: var(--admin-page); border-radius: 3px; margin-top: 8px; }
+  .track div { min-width: 2px; height: 100%; background: var(--admin-primary); border-radius: inherit; }
+  @media (max-width: 575px) {
+    .periods { width: 100%; justify-content: space-between; }
+    .periods a { padding: 0 4px; font-size: .8125rem; }
+  }
+</style>

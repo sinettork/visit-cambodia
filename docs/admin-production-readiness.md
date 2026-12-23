@@ -13,7 +13,7 @@
 - The bucket is public for visitor-facing image delivery. Only active admin users can list or upload objects through the authenticated API.
 - Super admins can change linked administrators' roles and active status. A database function enforces super-admin access, prevents self-lockout, serializes changes and prevents removing the last active super admin. Changes are recorded in the audit log.
 
-Apply all pending migrations through `20261222092936_partner_campaigns.sql` before deploying these flows. For projects that already have the October 20 publishing pipeline, check for all three October 19 migrations as well. These create the transactional save functions and audit triggers. Keep public site image URLs pointed to the returned `admin-media` URL. The application does not delete uploaded objects, which avoids breaking images already used by published content. Existing published places and provinces remain available. Completeness is enforced when records are edited or published.
+Apply all pending migrations through `20261223022441_affiliate_clicks.sql` before deploying these flows. For projects that already have the October 20 publishing pipeline, check for all three October 19 migrations as well. These create the transactional save functions and audit triggers. Keep public site image URLs pointed to the returned `admin-media` URL. The application does not delete uploaded objects, which avoids breaking images already used by published content. Existing published places and provinces remain available. Completeness is enforced when records are edited or published.
 
 ## Staff access
 
@@ -27,10 +27,41 @@ For the first owner, create the intended identity in Supabase Authentication, ve
 
 1. Active admins and super admins can open **Business → Partners & sponsors**. Add an organization once and reuse it across campaigns. Contact details and notes are private. Avoid storing passwords, financial details or documents here.
 2. Select **Add campaign**, choose collaboration or sponsorship and save a draft. Use sponsorship for paid placements. Each campaign can credit one destination. Separate campaigns can have different dates, placements and names.
-3. Enter the agreed English and Khmer display names and review the preview. With permission to publish, select the destination, set the dates, check **Show this credit during the approved dates** and set **Approved**. Approval alone keeps the campaign private.
+3. Enter the agreed English and Khmer display names and review the preview. With permission to publish, select the destination, set the dates, check **Show on the published guide during the approved dates** and set **Approved**. Approval alone keeps the campaign private.
 4. Check both public language versions. The publication window includes the last day in Cambodia. A cached guide without a credit may take up to three minutes to refresh. Credited responses bypass shared caching. Pause a campaign to stop its credit or archive it to retain the record.
 
-The database exposes only the disclosure type and public names for eligible published destinations. A paused province or destination suppresses its credits. Admin activity records changed field names only. Editors cannot view business activity or manage these records. The feature adds no third-party links, scripts, payments or partner logins.
+A paused province or destination suppresses its credits and affiliate links. Admin activity records changed field names only. Editors cannot view business activity or manage these records.
+
+### Affiliate programs
+
+Apply `20261223020154_affiliate_campaigns.sql` before deploying the updated admin screens. It preserves existing partners and credits and creates no applications or campaigns.
+
+1. In **Partners & sponsors**, choose Booking.com, Trip.com, Agoda, Klook or Viator. If the organization is already in your directory, edit that record and choose its program. Only one organization can hold each program.
+2. Apply directly with the provider. Use **Application stage** to record progress and **Private notes** to record agreed terms and review dates. Set **Approved** only after the provider confirms acceptance. Changing the stage does not submit an application.
+3. Select **Add campaign → Affiliate link**. Pick the published destination and a relevant booking option. Save a private draft while waiting for the link. Use one offer per booking option per guide so readers can distinguish them.
+4. Paste the full partner-issued link. Check the destination, tracking parameters and program rules before publication. Only direct HTTPS URLs on the selected domain or its www host are supported. Request a separate review for a network or short domain. Never paste credentials or visitor information into a link.
+5. Review the bilingual preview, set both dates, approve the campaign and explicitly enable guide display. Check the English and Khmer guides for the commission notice and correct link. Restricted guides omit booking links. Visitors see the provider, booking option and tracking URL. Contact details, application stages and internal notes stay private.
+6. Pause a campaign to hide a single link or pause the program to hide all its links. Reapproving a program restores any enabled campaigns still in date. Use the provider dashboard for bookings and commissions.
+
+### Where to stay
+
+Visitors can find accommodation by property name, province or a published landmark. A landmark search shows stays in the same province. The directory uses published guides. Room inventory and prices are confirmed by the provider.
+
+Cards in **Where to Stay** open the guide. A hotel with one approved stay partner links directly to that provider. With multiple providers, **Check availability** opens `/{lang}/booking/{slug}` with one row per provider. An expired or paused comparison returns to the guide. Hotels without active offers have no booking action. Other guides label stay offers as nearby. Booking pages are excluded from search indexing and ads.
+
+The chooser uses partner names by default. Place approved affiliate artwork in `src/assets/partners/` as `booking.com.png`, `agoda.com.png` or `trip.com.png` and rebuild to use it in the corresponding row. Use only files cleared for this placement by the partner.
+
+Use **Check rates on** for a stay campaign. A direct Booking.com Cambodia hotel URL under `/hotel/kh/` ending in `.html` can carry dates, adults and rooms from the planner. For this to work, use only the provider's `aid`, `label`, `lang`, `selected_currency` or `mcid` parameters. Only use links the program permits you to customize. Other URLs, including links with existing date or guest parameters, are left intact.
+
+Dates and occupancy are optional and stay in the current browser tab. They are excluded from CamboQuest search, sharing and click reports. They travel to the booking provider only when the visitor follows a supported link. The partner handles reservations and payment.
+
+### Affiliate clicks
+
+Open **Business → Affiliate clicks** as an active administrator. The default period includes today and the previous 29 calendar days in Cambodia. Select a partner to narrow the top ten destinations. The total and partner ranking always cover all partners for the selected period. Choose **All partners** to clear the filter.
+
+The site records one increment per eligible link activation across English and Khmer guides. Daily counters contain only the date, affiliate domain, place ID and count. Pausing links preserves historical totals. The analytics feature adds no visitor IDs or cookies.
+
+Direct booking links work even when JavaScript or tracking is blocked. The same-origin endpoint limits requests per server instance, and the database checks for an eligible published offer before incrementing. Anonymous submissions can be repeated, and some browsers may drop events. Use the counts to compare interest. They do not measure unique visitors, bookings or commissions.
 
 `npm test` applies the migrations to disposable PostgreSQL and tests the role and date rules. `npm run test:admin:e2e` exercises both language versions against a local mock. Neither test creates production accounts or campaigns.
 

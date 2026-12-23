@@ -7,9 +7,10 @@ interface Props {
   places: PlaceListing[];
   lang: Lang;
   priority?: boolean;
+  stayFinder?: boolean;
 }
 
-const { places, lang, priority = false } = Astro.props;
+const { places, lang, priority = false, stayFinder } = Astro.props;
 const entries = places.map(place => ({ place, photo: destinationPhoto(place) }));
 const illustrated = entries.filter(entry => entry.photo);
 const listings = entries.filter(entry => !entry.photo);
@@ -19,7 +20,7 @@ const listings = entries.filter(entry => !entry.photo);
     <ul class:list={["destination-grid", i === 1 ? "text-list" : "photo-list"]}
       data-count={group.length} data-remainder={group.length % 3}>
       {group.map(({ place, photo }, index) => (
-        <PlaceCard place={place} photo={photo} lang={lang} eager={priority && index === 0} />
+        <PlaceCard place={place} photo={photo} lang={lang} eager={priority && index === 0} stayFinder={stayFinder} />
       ))}
     </ul>
   ))}

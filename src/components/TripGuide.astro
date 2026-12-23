@@ -21,7 +21,7 @@ const guide = tripGuide(path, lang);
     <div class="guide-links">
       {guide.next.map(([href, label]) => <a href={"/" + lang + href}>{label}</a>)}
       <a href={"/" + lang + "/travel-budget"}>{lang === "km" ? "គណនាថវិកាដំណើរ" : "Calculate trip costs"}</a>
-      <a href={guide.reference[0]}>{guide.reference[1]} ↗</a>
+      {path === "/destinations/angkor-wat" && <a href={guide.reference[0]}>{guide.reference[1]} ↗</a>}
     </div>
   </section>
 )}

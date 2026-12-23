@@ -273,9 +273,13 @@
 .destination-grid .card-favorite-btn {
   grid-area: 2 / 2; position: relative; align-self: start; margin: 6px -8px 0 0; justify-self: end;
 }
-.destination-grid.text-list { gap: 0 5%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.destination-grid.text-list { gap: var(--gap); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .destination-grid:not([hidden]) + .text-list { margin-top: 38px; }
-.text-list li { padding-block: 22px; border-top: 1px solid var(--line); }
+.text-list .place-card {
+  padding: clamp(18px, 2vw, 28px);
+  background: var(--paper);
+  border-radius: var(--corner);
+}
 .text-list .tile-caption { padding-top: 0; }
 .text-list .card-favorite-btn { margin-top: -9px; }
 .text-list p {
@@ -308,7 +312,7 @@
 @media (max-width: 650px) {
   .card-favorite-btn { margin-right: -8px; }
   .destination-grid, .destination-grid.text-list { grid-template-columns: minmax(0, 1fr); row-gap: 28px; }
-  .destination-grid.text-list { row-gap: 0; }
+  .destination-grid.text-list { row-gap: var(--gap); }
   .tile-caption { padding-top: 12px; }
   .tile-caption h3 { font-size: 20px; }
   .destination-grid .card-favorite-btn { margin-top: 3px; }

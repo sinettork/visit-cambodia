@@ -46,7 +46,7 @@ main .ticket-purchase-link:hover { text-decoration: underline; }
 .province-gallery-dots button { padding: 20px 5px; }
 .province-gallery-dots button::after { content: ""; display: block; width: 32px; height: 3px; background: #fff8; }
 .province-gallery-dots button.is-active::after { background: white; }
-.site-region figcaption { display: flex; justify-content: space-between; gap: 12px; overflow-wrap: anywhere; }
+[data-gallery-caption] > span { display: block; padding-top: 8px; overflow-wrap: anywhere; }
 .site-region .place-overview > .travel-link { margin-top: 22px; }
 .site-region .place-overview .guide-topics { margin-top: 12px; }
 

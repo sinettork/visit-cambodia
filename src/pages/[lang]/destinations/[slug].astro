@@ -1,7 +1,7 @@
 ---
 import { guideCopy } from "../../../lib/guide-copy";
-import { governmentSources, isGovernmentLink } from "../../../lib/content-links";
-import { isCatalogueSlug } from "../../../lib/search";
+import { isGovernmentLink } from "../../../lib/content-links";
+import { buildExploreUrl, isCatalogueSlug } from "../../../lib/search";
 import TripGuide from "../../../components/TripGuide.astro";
 import Breadcrumb from "../../../components/ui/Breadcrumb.astro";
 import ShareStory from "../../../components/ui/ShareStory.astro";
@@ -9,6 +9,8 @@ import ActionLink from "../../../components/ui/ActionLink.astro";
 import SectionTitle from "../../../components/ui/SectionTitle.astro";
 import Topic from "../../../components/ui/Topic.astro";
 import PartnerCredit from "../../../components/ui/PartnerCredit.astro";
+import AffiliateLinks from "../../../components/ui/AffiliateLinks.astro";
+import { affiliateOffer, stayOffers } from "../../../lib/partnerships";
 import SiteLayout from "../../../layouts/SiteLayout.astro";
 import BorderAdvice from "../../../components/BorderAdvice.astro";
 import { restrictedTemples } from "../../../data/travel-essentials";
@@ -39,6 +41,7 @@ const nearby = nearbyPlaces(place, related.filter(item => !restrictedTemples.has
 const t = T[lang];
 const km = lang === "km";
 const name = pick(place, "name", lang);
+const isStay = place.listing_type === "accommodation";
 const summary = pick(place, "summary", lang);
 const province = place.province && pick(place.province, "name", lang);
 const regionUrl = place.province && `/${lang}/regions/${place.province.slug}`;
@@ -49,24 +52,26 @@ const mapUrl = coordinates ? `/${lang}/map?place=${encodeURIComponent(place.slug
 
 const amount = place.ticket_usd == null ? null : Number(place.ticket_usd);
 const restricted = restrictedTemples.has(place.slug);
+const stays = restricted ? [] : stayOffers(credits);
+const otherOffers = credits.filter(row => row.affiliate_action !== "stay").map(affiliateOffer).filter(offer => offer !== null);
+const stayDirectory = !restricted && !isStay && !stays.length && place.province && related.some(item =>
+  item.listing_type === "accommodation" && item.province?.slug === place.province?.slug)
+  ? buildExploreUrl(lang, { type: "accommodation", province: place.province.slug }) : null;
 const note = visitNotes[place.slug];
-const schedule = note?.schedule?.[lang];
 const hours = place.open_hours?.trim().replace(/(\d)-(\d)/g, "$1–$2");
 const daily = restricted ? undefined : verifiedHours(place.slug, place.open_hours);
-let hoursText = hours || unconfirmedHours(place.slug, lang);
-if (hours === "24/7" && place.listing_type === "accommodation") {
-  hoursText = km ? "សូមបញ្ជាក់ម៉ោងចូលស្នាក់នៅ" : "Confirm check-in with the hotel";
-} else if (hours === "24/7" && place.slug === "koh-rong-sanloem-saracen-bay") {
-  hoursText = km ? "សូមបញ្ជាក់ម៉ោងទូក" : "Confirm ferry times with the operator";
-}
-const access = !restricted && (pick(place, "access", lang) || note?.access[lang]);
+// The imported 24/7 values for hotels and islands aren't check-in or ferry times.
+const hideAllDay = hours === "24/7" && (isStay || place.category === "beach");
+const hoursText = !restricted && (daily ? (km ? "រាល់ថ្ងៃ " : "Daily ") + daily.hours : !hideAllDay && hours);
 const copy = guideCopy(name, province ?? "", summary);
-const plan = !restricted && ((guide && copy(pick(guide, "visit_plan", lang))) || note?.plan?.[lang]);
+const access = !restricted && (copy(pick(place, "access", lang)) || note?.access[lang]);
+const timingTip = !hoursText && (note?.schedule?.[lang] || unconfirmedHours(place.slug, lang));
+const plan = !restricted && ((guide && copy(pick(guide, "visit_plan", lang))) || note?.plan?.[lang] || timingTip);
 const admission = place.ticket_status === "free" ? t.ticketFree
-  : amount != null && Number.isFinite(amount) ? "$" + amount.toLocaleString("en-US", { maximumFractionDigits: 2 })
-  : place.ticket_status === "unknown" ? t.ticketUnknown : t.ticketCheck;
+  : amount != null && Number.isFinite(amount) && (place.listing_type === "attraction" || place.ticket_status)
+    ? "$" + amount.toLocaleString("en-US", { maximumFractionDigits: 2 }) : null;
 const ticketUrl = isGovernmentLink(place.ticket_url) ? place.ticket_url : undefined;
-const showTicket = place.ticket_status || ticketUrl || (place.listing_type === "attraction" && amount != null);
+const showTicket = !restricted && !isStay && (admission || ticketUrl);
 const about = guide && copy(pick(guide, "about", lang));
 const highlight = restricted ? undefined : placeHighlight(place.slug, lang, guide && pick(guide, "highlights", lang));
 const sections = [
@@ -75,14 +80,17 @@ const sections = [
   { id: "place-access", title: t.access, text: about && access },
   { id: "place-tips", title: t.travelerTips, text: guide && pick(guide, "tips", lang) },
 ].filter(section => section.text && copy(section.text));
-const sourceUrls = governmentSources([daily?.source, note?.source, highlight?.source, place.source_urls, guide?.source_urls]);
+const hasTopics = plan || sections.length > 0;
+// Put a standalone address next to the map instead of giving it a separate section.
+const inlineAccess = !about && !hasTopics && access;
 const links = [
-  { href: `/${lang}/explore`, label: t.destinations },
+  { href: `/${lang}/explore` + (isStay ? "?type=accommodation" : ""), label: isStay ? t.whereToStay : t.destinations },
   ...(regionUrl && province ? [{ href: regionUrl, label: province }] : []),
 ];
 ---
 <SiteLayout lang={lang} variant="place" cachePage={!credits.length} guide={{
-  kind: "place", listingType: place.listing_type, name, links, province, restricted, introduction: about || summary,
+  kind: "place", listingType: place.listing_type, name, alternateName: pick(place, "name", km ? "en" : "km"),
+  links, province, restricted, introduction: about || summary,
   image: photo?.src, lat: place.lat, lng: place.lng,
 }}>
   <div class="guide-navigation">
@@ -104,7 +112,7 @@ const links = [
           <div class="place-picture">
             <img {...responsivePhoto(photo.src, "(max-width: 780px) 92vw, (max-width: 1500px) 52vw, 760px")} alt={photo.attribution?.alt[lang] || pick(place, "image_alt", lang) || name} fetchpriority="high" />
           </div>
-          {photo.credit && <figcaption><PhotoCredit photo={photo} lang={lang} /></figcaption>}
+          {photo.credit && <figcaption><PhotoCredit photo={photo} lang={lang} variant="overlay" /></figcaption>}
         </figure>
       )}
       <div class="place-overview">
@@ -112,33 +120,31 @@ const links = [
           <SectionTitle as="h1" align="start">{name}</SectionTitle>
           <FavoriteButton slug={place.slug} name={name} lang={lang} size="large" />
         </div>
-        {credits.map(credit => (
+        {credits.filter(credit => credit.kind !== "affiliate").map(credit => (
           <PartnerCredit lang={lang} kind={credit.kind} name={km ? credit.credit_km : credit.credit_en} />
         ))}
         {summary && <p>{summary}</p>}
         <BorderAdvice lang={lang} place={place.slug} province={place.province?.slug} />
-        <dl class="place-facts">
-          {province && (
-            <div>
+        {(inlineAccess || province || hoursText || showTicket) && <dl class="place-facts">
+          {(inlineAccess || province) && (
+            <div class:list={{ "place-directions": inlineAccess }} id={inlineAccess ? "place-access" : undefined}>
               <dt>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                {t.location}
+                {inlineAccess ? <span class="sr-only">{t.access}</span> : t.location}
               </dt>
-              <dd><a href={regionUrl}>{province}</a></dd>
+              <dd>{inlineAccess || <a href={regionUrl}>{province}</a>}</dd>
             </div>
           )}
-          {!restricted && (
+          {hoursText && (
             <div>
               <dt>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></svg>
-                {schedule || hours === "24/7" ? (km ? "ពេលវេលា" : "Times") : t.hours}
+                {isStay ? (km ? "ចូលស្នាក់នៅ" : "Check-in") : t.hours}
               </dt>
-              <dd>
-                {daily ? <>{km ? "រាល់ថ្ងៃ" : "Daily"} {daily.hours}</> : schedule || hoursText}
-              </dd>
+              <dd>{hoursText}</dd>
             </div>
           )}
-          {!restricted && showTicket && (
+          {showTicket && (
             <div>
               <dt>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4ZM14 5v2m0 4v2m0 4v2"/></svg>
@@ -150,17 +156,20 @@ const links = [
                   <a class="ticket-purchase-link" href={ticketUrl} target="_blank" rel="noopener noreferrer">
                     {km ? "ព័ត៌មានសំបុត្រ ↗" : "Ticket information ↗"}
                   </a>
-                ) : amount != null && place.ticket_status !== "free" && <small>{km ? t.ticketCheck : "Confirm before visiting"}</small>}
+                ) : admission && place.ticket_status === "check" && <small>{t.ticketCheck}</small>}
               </dd>
             </div>
           )}
-        </dl>
+        </dl>}
+        {stayDirectory && <ActionLink href={stayDirectory} class="stay-jump">{t.whereToStay}</ActionLink>}
         {mapUrl && <ActionLink title={coordinates} href={mapUrl}>{t.map}</ActionLink>}
+        {stays.length > 0 && <AffiliateLinks lang={lang} slug={place.slug} offers={stays} mode="guide" nearby={!isStay} />}
+        {!restricted && otherOffers.length > 0 && <AffiliateLinks lang={lang} slug={place.slug} offers={otherOffers} />}
       </div>
     </header>
     {!restricted && <TripGuide path={"/destinations/" + place.slug} lang={lang} />}
 
-    {(about || access || plan || sections.length > 0 || sourceUrls.length > 0) && (
+    {(about || hasTopics) && (
       <section class="place-reading" aria-label={t.aboutPlace} data-reveal>
         {(about || access) && (
           <div id={!about ? "place-access" : undefined}>
@@ -168,15 +177,11 @@ const links = [
             <p>{about || access}</p>
           </div>
         )}
-        {(!restricted || sections.length > 0 || sourceUrls.length > 0) && (
+        {hasTopics && (
           <div class="guide-topics">
-            {!restricted && (
+            {plan && (
               <Topic id="place-plan" label={t.planYourVisit}>
-                {plan && <p>{plan}</p>}
-                <div class="place-plan-links">
-                  {place.province && <ActionLink href={`/${lang}/map?province=${place.province.slug}`}>{km ? "ផែនទី" : "Interactive Map"}</ActionLink>}
-                  <ActionLink href={`/${lang}/plan#checklist`}>{km ? "បញ្ជីដំណើរ" : "Trip checklist"}</ActionLink>
-                </div>
+                <p>{plan}</p>
               </Topic>
             )}
             {sections.map(section => (
@@ -184,13 +189,6 @@ const links = [
                 <p>{section.text}</p>
               </Topic>
             ))}
-            {sourceUrls.length > 0 && (
-              <Topic id="place-sources" label={t.sources}>
-                <ul>
-                  {sourceUrls.map(url => <li><a href={url} target="_blank" rel="noreferrer">{new URL(url).hostname.replace(/^www\./, "")} ↗</a></li>)}
-                </ul>
-              </Topic>
-            )}
           </div>
         )}
       </section>

@@ -26,6 +26,7 @@ const sections = [
   ...(isAdminRole(role) ? [{ id: "business", title: "Business", icon: "fa-briefcase", items: [
     { href: "/admin/partners", label: "Partners & sponsors", icon: "fa-handshake" },
     { href: "/admin/campaigns", label: "Campaigns", icon: "fa-calendar-days" },
+    { href: "/admin/affiliate-clicks", label: "Affiliate clicks", icon: "fa-chart-simple" },
   ]}] : []),
   { id: "system", title: "System", icon: "fa-sliders", items: [
     { href: "/admin/activity", label: "Activity log", icon: "fa-clock-rotate-left" },

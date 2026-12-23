@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { isAdminForm } from "../src/lib/admin-request.ts";
 import { governmentSources, isGovernmentLink } from "../src/lib/content-links.ts";
-import { guideCopy } from "../src/lib/guide-copy.ts";
+import { guideCopy, provinceTip } from "../src/lib/guide-copy.ts";
 import { calculateBudget, initialBudget } from "../src/lib/travel-budget.ts";
 import { tripGuide } from "../src/data/trip-guides.ts";
 
@@ -17,7 +17,7 @@ test("editor citations are limited to secure Cambodian government hosts", () => 
 });
 
 test("all featured trip guides have three localized decisions and an official reference", () => {
-  for (const path of ["/regions/kampot", "/regions/siem-reap", "/destinations/angkor-wat", "/destinations/koh-rong"]) {
+  for (const path of ["/regions/kampot", "/regions/siem-reap", "/regions/phnom-penh", "/destinations/angkor-wat", "/destinations/koh-rong"]) {
     const en = tripGuide(path, "en"), km = tripGuide(path, "km");
     assert.equal(en.stops.length, 3);
     assert.equal(km.stops.length, 3);
@@ -28,10 +28,26 @@ test("all featured trip guides have three localized decisions and an official re
 });
 
 test("only exact imported filler and duplicate summaries are skipped", () => {
+  assert.equal(provinceTip("Choose accommodation around your route and confirm current details before booking."), "");
+  assert.equal(provinceTip("សាកម្ហូបក្នុងតំបន់ និងបញ្ជាក់ព័ត៌មានមុនកុម្ម៉ង់."), "");
+  assert.equal(provinceTip("Try local food at Kep Crab Market."), "Try local food at Kep Crab Market.");
   const copy = guideCopy("Test", "Kep", "Coast");
   assert.equal(copy("Coast"), undefined);
   assert.equal(copy("Coast It adds useful context to a wider trip through Kep."), undefined);
   assert.equal(copy("Coast and islands"), "Coast and islands");
+  assert.equal(copy("  "), undefined);
+  for (const imported of [
+    "Confirm current room availability, location, facilities and booking conditions before committing.",
+    "បញ្ជាក់ទីតាំង បន្ទប់ និងលក្ខខណ្ឌបច្ចុប្បន្នមុនកក់។",
+    "Check current opening arrangements and menu options, and ask clearly about prices before ordering.",
+    "ពិនិត្យម៉ោងបើក និងមុខម្ហូបបច្ចុប្បន្ន ហើយសួរតម្លៃមុនកុម្ម៉ង់។",
+    "Verify current details directly with the operator before travelling.",
+    "បញ្ជាក់ព័ត៌មានបច្ចុប្បន្នពីអ្នកផ្តល់សេវាដោយផ្ទាល់មុនទៅ។",
+  ]) {
+    assert.equal(copy(" " + imported + " "), undefined);
+    const edited = imported + " 10:00–18:00";
+    assert.equal(copy(edited), edited);
+  }
 });
 
 test("weekly estimate counts rooms per night, food per day and transport and tickets once", () => {

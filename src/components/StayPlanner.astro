@@ -1,0 +1,143 @@
+---
+import type { Lang } from "../lib/i18n";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const km = lang === "km";
+---
+<details class="stay-dates" lang={lang} hidden>
+  <summary>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M7 3v4m10-4v4M3 10h18" />
+    </svg>
+    <span data-label>{km ? "បន្ថែមកាលបរិច្ឆេទស្នាក់នៅ" : "Add travel dates"}</span>
+    <span class="chevron" aria-hidden="true"></span>
+  </summary>
+  <div class="stay-fields">
+    <label>
+      <span>{km ? "ថ្ងៃចូលស្នាក់នៅ" : "Check-in"}</span>
+      <input type="date" data-checkin max="9999-12-30" autocomplete="off" />
+    </label>
+    <label>
+      <span>{km ? "ថ្ងៃចាកចេញ" : "Check-out"}</span>
+      <input type="date" data-checkout max="9999-12-31" autocomplete="off" />
+    </label>
+    <label>
+      <span>{km ? "មនុស្សពេញវ័យ" : "Adults"}</span>
+      <select data-adults autocomplete="off">
+        {Array.from({ length: 16 }, (_, i) => <option value={i + 1} selected={i === 1}>{i + 1}</option>)}
+      </select>
+    </label>
+    <label>
+      <span>{km ? "បន្ទប់" : "Rooms"}</span>
+      <select data-rooms autocomplete="off">
+        {Array.from({ length: 8 }, (_, i) => <option value={i + 1}>{i + 1}</option>)}
+      </select>
+    </label>
+  </div>
+  <div class="stay-summary">
+    <span role="status" data-status></span>
+    <button type="button" data-reset hidden>{km ? "លុបកាលបរិច្ឆេទ" : "Clear dates"}</button>
+  </div>
+</details>
+
+<script>
+  import { bookingLink, cambodiaDay, nextDay, stayNights, validPreferences, validStay } from "../lib/stay-plan";
+
+  const root = document.querySelector<HTMLDetailsElement>(".stay-dates");
+  const link = root?.closest(".booking-links")?.querySelector<HTMLAnchorElement>('a[data-affiliate="booking.com"]');
+  if (root && link) {
+    const original = link.getAttribute("href")!;
+    const km = root.lang === "km";
+    const checkin = root.querySelector<HTMLInputElement>("[data-checkin]")!;
+    const checkout = root.querySelector<HTMLInputElement>("[data-checkout]")!;
+    const adults = root.querySelector<HTMLSelectElement>("[data-adults]")!;
+    const rooms = root.querySelector<HTMLSelectElement>("[data-rooms]")!;
+    const label = root.querySelector<HTMLElement>("[data-label]")!;
+    const initial = label.textContent;
+    const status = root.querySelector<HTMLElement>("[data-status]")!;
+    const reset = root.querySelector<HTMLButtonElement>("[data-reset]")!;
+    const key = "camboquest.stay.v1";
+    const date = new Intl.DateTimeFormat(km ? "km-KH" : "en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+    const refresh = () => {
+      checkin.min = cambodiaDay();
+      checkout.min = nextDay(checkin.value || checkin.min);
+      checkin.required = !!checkout.value;
+      checkout.required = !!checkin.value;
+      for (const option of rooms.options) option.disabled = Number(option.value) > Number(adults.value);
+      if (Number(rooms.value) > Number(adults.value)) rooms.value = adults.value;
+      const plan = { checkin: checkin.value, checkout: checkout.value, adults: Number(adults.value), rooms: Number(rooms.value) };
+      const valid = validStay(plan);
+      reset.hidden = !plan.checkin && !plan.checkout;
+      link.setAttribute("href", bookingLink(original, plan));
+      label.textContent = valid ? date.format(Date.parse(plan.checkin)) + " – " + date.format(Date.parse(plan.checkout)) + " · Booking.com"
+        : reset.hidden ? initial : (km ? "បំពេញកាលបរិច្ឆេទ" : "Complete your dates");
+      const count = stayNights(plan);
+      const nights = km ? count + " យប់" : count + (count === 1 ? " night" : " nights");
+      status.textContent = (valid ? nights + " · " : "") + (km ? "សម្រាប់តែ Booking.com" : "For Booking.com only");
+      try {
+        if (valid) sessionStorage.setItem(key, JSON.stringify(plan));
+        else sessionStorage.removeItem(key);
+      } catch { /* Optional dates also work without storage. */ }
+    };
+    const restore = () => {
+      try {
+        const plan: unknown = JSON.parse(sessionStorage.getItem(key) || "null");
+        if (validPreferences(plan)) {
+          checkin.value = plan.checkin;
+          checkout.value = plan.checkout;
+          adults.value = String(plan.adults);
+          rooms.value = String(plan.rooms);
+        } else {
+          checkin.value = checkout.value = "";
+          adults.value = "2";
+          rooms.value = "1";
+        }
+      } catch { /* Keep the current fields. */ }
+      refresh();
+    };
+    restore();
+    root.hidden = false;
+    root.addEventListener("change", event => {
+      if (event.target === checkin && checkout.value && checkout.value <= checkin.value) {
+        checkout.value = nextDay(checkin.value);
+      }
+      refresh();
+    });
+    reset.addEventListener("click", () => {
+      checkin.value = checkout.value = "";
+      refresh();
+      checkin.focus();
+    });
+    // Validate before the affiliate tracker runs. An empty range is optional.
+    const checkDates = (event: MouseEvent) => {
+      refresh();
+      const invalid = [checkin, checkout].find(field => !field.validity.valid);
+      if (!invalid) return;
+      event.preventDefault();
+      root.open = true;
+      invalid.reportValidity();
+    };
+    link.addEventListener("click", checkDates, true);
+    link.addEventListener("auxclick", checkDates, true);
+    window.addEventListener("pageshow", event => { if (event.persisted) restore(); });
+  }
+</script>
+
+<style>
+  summary { display: flex; align-items: center; min-height: 50px; gap: 12px; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.6; }
+  summary .chevron { margin-inline: auto 4px; transform: rotate(45deg); }
+  details[open] .chevron { transform: rotate(225deg); }
+  summary:hover, button { color: var(--red); }
+  .stay-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-top: 8px; }
+  label { display: grid; min-width: 0; gap: 5px; font-size: 15px; }
+  input, select { width: 100%; height: var(--control-height); font-size: 16px; padding-inline: 10px; }
+  .stay-summary { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: center; justify-content: space-between; min-height: 48px; color: var(--muted); font-size: 14px; }
+  button { min-height: 44px; }
+  @media (max-width: 480px) {
+    input[type="date"] { padding-inline: 5px; font-size: 14px; }
+  }
+</style>

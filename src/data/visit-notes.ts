@@ -1,5 +1,5 @@
 // Localized visitor notes for listings without a written access guide.
-// Keep the supporting page alongside the note so travelers can verify changing arrangements.
+// Keep supporting pages with the notes for editorial review.
 import type { Lang } from "../lib/i18n";
 
 interface VisitNote {
@@ -29,8 +29,7 @@ const dailyVisitingHours: Partial<Record<string, { hours: string; source: string
   },
 };
 
-// Keep existing catalogues usable before a seed refresh. Only link a schedule that
-// matches the source, and let a different, editor-provided schedule take precedence.
+// Prefer editor-provided hours over the original imported schedule.
 export function verifiedHours(slug: string, hours?: string | null) {
   const daily = dailyVisitingHours[slug];
   const entered = hours?.trim().replace(/(\d)-(\d)/g, "$1–$2");
@@ -52,8 +51,6 @@ export function unconfirmedHours(slug: string, lang: Lang) {
     case "wat-preah-theat-thmor-da":
     case "wat-phnom-yat":
       return km ? "សូមសួរអ្នកថែរក្សាទីតាំងអំពីម៉ោងចូលទស្សនា" : "Ask the temple caretaker about visiting times";
-    default:
-      return km ? "សូមសួរនៅមូលដ្ឋានមុនទៅ" : "Confirm locally before visiting";
   }
 }
 
@@ -230,7 +227,6 @@ export const visitNotes: Partial<Record<string, VisitNote>> = {
       en: "Compare the walking time and return time for each visit before choosing a half or full day.",
       km: "សូមប្រៀបធៀបរយៈពេលដើរ និងម៉ោងត្រឡប់មកវិញ មុនជ្រើសរើសកម្មវិធីកន្លះថ្ងៃ ឬពេញមួយថ្ងៃ។",
     },
-    schedule: { en: "Confirm hours before visiting", km: "ពិនិត្យម៉ោងទស្សនា" },
   },
   "yeak-laom-lake": {
     source: "https://www.tourismcambodia.com/activities/community-based-tourism-cbt/yeak-laom-community-based-ecotourism-site.htm",
@@ -271,7 +267,6 @@ export const visitNotes: Partial<Record<string, VisitNote>> = {
       en: "Confirm the boat departure with the camp before booking your bus or taxi.",
       km: "សូមបញ្ជាក់ម៉ោងទូកចេញជាមួយជំរំ មុនកក់ឡានក្រុង ឬតាក់ស៊ី។",
     },
-    schedule: { en: "Arrange boat pickup with the camp", km: "ពិនិត្យម៉ោងទូកទៅជំរំ" },
   },
   "wat-nokor-bachey": {
     source: tourism + "kampong-cham/what-to-see/125_nokor-bachey-temple.htm",

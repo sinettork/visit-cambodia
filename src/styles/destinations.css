@@ -15,6 +15,15 @@ body:is(.site-results, .site-place) main {
 }
 .directory-search, #options-toggle { display: flex; align-items: center; }
 .directory-tools .filter-bar > a { min-height: 54px; margin-bottom: -1px; }
+.stay-search {
+  display: flex; align-items: center; gap: 4px 32px; flex-wrap: wrap;
+  padding-block: 18px; border-bottom: 1px solid var(--line);
+}
+.stay-search form { flex: 1 1 330px; max-width: 530px; min-width: 0; }
+.stay-search .search-field { width: 100%; }
+.stay-search nav { display: flex; gap: 0 18px; flex-wrap: wrap; }
+.stay-search nav a { padding-block: 10px; font-size: 15px; color: var(--red); }
+.stay-search nav a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .directory-search { gap: 24px; padding-bottom: 12px; }
 #options-toggle { gap: 10px; min-height: 44px; }
 #options-toggle[aria-expanded="true"] { color: var(--red); }
@@ -46,8 +55,8 @@ body:is(.site-results, .site-place) main {
   display: grid; grid-template-columns: 54fr 46fr; align-items: center; gap: clamp(34px, 5vw, 86px);
 }
 .place-intro figure img { width: 100%; aspect-ratio: 1.45; border-radius: var(--corner); }
-.place-intro figcaption { font-size: 12px; margin-top: 8px; color: var(--muted); }
-.place-intro figcaption a { text-decoration: underline; text-underline-offset: 2px; }
+.place-intro figure { min-width: 0; }
+.place-intro figcaption { position: relative; font-size: 13px; color: var(--muted); }
 .place-intro.without-photo { display: block; }
 .without-photo .place-overview { max-width: 820px; margin-inline: auto; }
 .without-photo .place-heading {
@@ -71,8 +80,24 @@ body:is(.site-results, .site-place) main {
 .place-facts dd { margin: 0; }
 .place-facts dd :is(small, .ticket-purchase-link) { display: block; font-size: 14px; }
 .place-facts small { color: var(--muted); }
-.place-plan-links { display: flex; flex-wrap: wrap; gap: 12px 24px; padding-bottom: 20px; }
+.place-facts .place-directions { grid-template-columns: auto 1fr; align-items: start; }
+.place-directions dt { padding-top: 3px; }
 .place-overview > .travel-link { min-height: 36px; }
+.place-overview .stay-jump { margin-inline-end: 24px; }
+@media (max-width: 760px) {
+  html:has(.hotel-action) {
+    --stay-bar: calc(74px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: var(--stay-bar);
+  }
+  html:has(.hotel-action p) { --stay-bar: calc(104px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.hotel-action) { padding-bottom: var(--stay-bar); }
+  body:has(.hotel-action) .back-to-top.floating { bottom: calc(var(--stay-bar) + 12px); }
+  /* The local Astro toolbar intercepts taps at the center of the booking button. */
+  body:has(.hotel-action) astro-dev-toolbar { display: none; }
+  /* A transformed ancestor would pin the booking action to the guide instead of the viewport. */
+  .site-place .place-intro .place-overview:has(.hotel-action) { animation: none; }
+  body:has(#site-navigation.is-open, #search-panel:not([hidden]), dialog[open]) .hotel-action { visibility: hidden; }
+}
 .place-reading {
   margin-top: var(--section-space); padding: clamp(28px, 4vw, 64px);
   background: var(--paper); border-radius: var(--corner); align-items: start;

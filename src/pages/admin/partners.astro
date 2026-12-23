@@ -2,7 +2,7 @@
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import AdminPager from "../../components/admin/AdminPager.astro";
 import { businessContext, businessError } from "../../lib/admin-business";
-import { recordId } from "../../lib/partnerships";
+import { affiliatePrograms, applicationStages, recordId } from "../../lib/partnerships";
 
 const ctx = await businessContext(Astro);
 if (ctx instanceof Response) return ctx;
@@ -13,17 +13,39 @@ const query = ctx.supabase.from("partners").select("id,name,contact_name,contact
   .order("updated_at", { ascending: false }).order("id", { ascending: false })
   .range((page - 1) * pageSize, page * pageSize - 1);
 if (q) query.ilike("name", "%" + q.replace(/[\\%_*]/g, "\\$&") + "%");
-const { data: partners, count, error } = await query;
+const [{ data: partners, count, error }, programs] = await Promise.all([
+  query,
+  ctx.supabase.from("partners").select("id,affiliate_program,affiliate_status").not("affiliate_program", "is", null),
+]);
 ---
 <AdminLayout {...ctx.layout}>
   <section class="container-fluid">
     <header class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-      <div><h1>Partners &amp; sponsors</h1><p>Private contacts for collaborations and sponsorships.</p></div>
+      <div><h1>Partners &amp; sponsors</h1><p>Manage private contacts, affiliate applications and campaigns.</p></div>
       <div class="d-flex gap-2 flex-wrap">
         <a class="btn btn-outline-secondary" href="/admin/campaigns">Campaigns</a>
         {!error && <a class="btn btn-primary" href="/admin/partners/new">Add organization</a>}
       </div>
     </header>
+    {!error && <section class="admin-panel">
+      <div class="d-flex align-items-baseline justify-content-between flex-wrap gap-2">
+        <h2>Affiliate programs</h2>
+        <a class="small mb-2" href="/admin/affiliate-clicks">View clicks</a>
+      </div>
+      {programs.error ? <p class="alert alert-warning mb-0" role="alert">{businessError(programs.error)}</p> :
+        <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-2">
+          {Object.entries(affiliatePrograms).map(([domain, program]) => {
+            const partner = programs.data.find(row => row.affiliate_program === domain);
+            return <div class="col">
+              <a class="btn btn-outline-secondary text-start w-100 py-2"
+                href={partner ? "/admin/partners/" + partner.id : "/admin/partners/new?program=" + domain}>
+                <span class="d-block fw-semibold">{program.name}</span>
+                <small>{partner ? applicationStages[partner.affiliate_status as keyof typeof applicationStages] : "+ Add program"}</small>
+              </a>
+            </div>;
+          })}
+        </div>}
+    </section>}
     <section class="admin-panel">
       <form class="d-flex flex-wrap align-items-end gap-2 mb-3" method="get">
         <div class="flex-grow-1">

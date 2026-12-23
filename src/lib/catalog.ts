@@ -158,6 +158,19 @@ export async function getPlaces(filters: {
   };
 }
 
+// Find a single landmark without downloading the whole map for a stay search.
+export async function findStayLandmark(query: string) {
+  const term = query.normalize("NFC").replace(/\s+/g, " ").trim();
+  if (term.length > 100 || !/^[\p{L}\p{M}\p{N} '-]+$/u.test(term)) return null;
+  const { data, error } = await getSupabase().from("places")
+    .select(`slug,${provinceJoin}` as const)
+    .eq("publication_status", "published").eq("listing_type", "attraction")
+    .or(`slug.eq.${term.toLowerCase().replaceAll(" ", "-")},name_en.ilike.${term},name_km.ilike.${term}`)
+    .limit(2);
+  if (error || data?.length !== 1) return null;
+  return repairRecord(data[0]);
+}
+
 // Map markers and trip printouts do not use photos, descriptions or ticket information.
 export async function getTripPlaces() {
   const supabase = getSupabase();
@@ -203,11 +216,23 @@ export async function getDestinationCredits(slug: string) {
   return data ?? [];
 }
 
+// The booking step needs the public listing, without the long travel guide.
+export async function getBookingListing(slug: string) {
+  const { data, error } = await getSupabase()
+    .from("places")
+    .select(listingSelect)
+    .eq("slug", slug)
+    .eq("publication_status", "published")
+    .maybeSingle();
+  if (error) throw error;
+  return data ? repairRecord(data) : null;
+}
+
 export async function getPlace(slug: string) {
   const supabase = getSupabase();
   const { data, error } = await supabase
     .from("places")
-    .select(`${listingSelect},lat,lng,access_en,access_km,ticket_status,ticket_usd,ticket_url,open_hours,source_urls,guide:place_guides(about_en,about_km,history_en,history_km,highlights_en,highlights_km,visit_plan_en,visit_plan_km,tips_en,tips_km,source_urls)` as const)
+    .select(`${listingSelect},lat,lng,access_en,access_km,ticket_status,ticket_usd,ticket_url,open_hours,guide:place_guides(about_en,about_km,history_en,history_km,highlights_en,highlights_km,visit_plan_en,visit_plan_km,tips_en,tips_km)` as const)
     .eq("slug", slug)
     .eq("publication_status", "published")
     .maybeSingle();
@@ -219,7 +244,7 @@ export async function getProvinceGuide(slug: string) {
   const { data, error } = await getSupabase()
     .from("provinces")
     .select(`${provinceFields},banner_image_url,banner_image_alt_km,banner_image_alt_en,banner_image_credit,
-      guide:province_guides(province_id,overview_km,overview_en,story_km,story_en,history_km,history_en,culture_km,culture_en,travel_km,travel_en,attractions_en,attractions_km,stay_guide_en,stay_guide_km,food_guide_en,food_guide_km,source_urls),
+      guide:province_guides(overview_km,overview_en,story_km,story_en,history_km,history_en,culture_km,culture_en,travel_km,travel_en,attractions_en,attractions_km,stay_guide_en,stay_guide_km,food_guide_en,food_guide_km),
       places:places!places_province_id_fkey(${listingFields})` as const)
     .eq("slug", slug)
     .eq("places.publication_status", "published")
@@ -231,21 +256,7 @@ export async function getProvinceGuide(slug: string) {
   const { guide, places, ...province } = repairRecord(data);
   const parent = { slug, name_en: province.name_en, name_km: province.name_km };
   const listings = places.map(item => ({ ...repairRecord(item), province: parent })) as PlaceListing[];
-  const content = guide ?? {
-    province_id: null,
-    overview_km: `${province.name_km} — ស្វែងយល់ពីប្រវត្តិសាស្ត្រ វប្បធម៌ និងកន្លែងគួរទៅលេងក្នុងខេត្តនេះ។`,
-    overview_en: `Explore the history, culture and places to visit in ${province.name_en}.`,
-    attractions_km: "ស្វែងរកកន្លែងកម្សាន្តដែលបានរាយនៅខាងក្រោម។",
-    attractions_en: "Browse the attractions listed below.",
-    stay_guide_km: "ជ្រើសរើសកន្លែងស្នាក់នៅតាមផែនការធ្វើដំណើរ។",
-    stay_guide_en: "Choose accommodation around your route.",
-    food_guide_km: "សាកម្ហូបក្នុងតំបន់ និងបញ្ជាក់ព័ត៌មានមុនចេញដំណើរ។",
-    food_guide_en: "Try local food and confirm current details before travelling.",
-    story_km: null, story_en: null, history_km: null, history_en: null,
-    culture_km: null, culture_en: null, travel_km: null, travel_en: null,
-    source_urls: [],
-  };
-  return { ...province, ...content, listings };
+  return { ...province, ...guide, listings };
 }
 
 export async function getNearbyPlaces(place: Pick<Place, "lat" | "lng" | "slug">, limit = 6) {

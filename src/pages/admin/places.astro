@@ -1,6 +1,7 @@
 ---
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import { getAdminContext } from "../../lib/admin";
+import bundledPhotos from "../../data/destination-photos.json";
 
 const context = await getAdminContext(Astro.request, Astro.cookies);
 if (!context.user || !context.admin) return Astro.redirect("/admin/login");
@@ -9,7 +10,7 @@ const url = Astro.url;
 const status = ["draft", "published", "paused"].includes(url.searchParams.get("status") ?? "")
   ? url.searchParams.get("status")!
   : "";
-const attention = ["missing-image", "missing-coordinates"].includes(url.searchParams.get("attention") ?? "")
+const attention = ["no-photo", "missing-image", "missing-coordinates"].includes(url.searchParams.get("attention") ?? "")
   ? url.searchParams.get("attention")!
   : "";
 const q = (url.searchParams.get("q") ?? "")
@@ -36,6 +37,10 @@ const [{ data: provinces, error: provincesError }, placesResult] = await Promise
       .range((page - 1) * pageSize, page * pageSize - 1);
 
     if (status) query = query.eq("publication_status", status);
+    // Filter before pagination so photos supplied by the site count alongside uploads.
+    if (attention === "no-photo") {
+      query = query.or("image_url.is.null,image_url.eq.").not("slug", "in", "(" + Object.keys(bundledPhotos).join(",") + ")");
+    }
     if (attention === "missing-image") query = query.or("image_url.is.null,image_url.eq.,image_alt_en.is.null,image_alt_en.eq.,image_alt_km.is.null,image_alt_km.eq.");
     if (attention === "missing-coordinates") query = query.or("lat.is.null,lng.is.null");
     if (provinceId) query = query.eq("province_id", provinceId);
@@ -96,7 +101,8 @@ const hasFilters = Boolean(status || attention || q || provinceId || type);
 
       <nav class="d-flex flex-wrap align-items-center gap-2 mb-3" aria-label="Quick filters">
         <span class="small text-body-secondary">Quick filters</span>
-        <a class={"btn btn-sm " + (attention === "missing-image" ? "btn-primary" : "btn-outline-secondary")} href="/admin/places?attention=missing-image">Missing images or alt text</a>
+        <a class={"btn btn-sm " + (attention === "no-photo" ? "btn-primary" : "btn-outline-secondary")} href="/admin/places?attention=no-photo">No listing photo</a>
+        <a class={"btn btn-sm " + (attention === "missing-image" ? "btn-primary" : "btn-outline-secondary")} href="/admin/places?attention=missing-image">Missing image or alt text in editor</a>
         <a class={"btn btn-sm " + (attention === "missing-coordinates" ? "btn-primary" : "btn-outline-secondary")} href="/admin/places?attention=missing-coordinates">Missing coordinates</a>
         {attention && <a class="btn btn-sm btn-link" href="/admin/places">Clear quick filter</a>}
       </nav>

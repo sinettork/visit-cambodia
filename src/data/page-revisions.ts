@@ -6,17 +6,18 @@ const guideRevision = "2026-12-22T01:42:39Z"; // Bilingual travel content, 49ae8
 const lawRevision = "2026-10-08T02:35:42Z"; // Law article text, 48884d7
 
 export const pageRevisions: Readonly<Partial<Record<string, string>>> = {
-  "": "2026-12-22T03:10:28Z", // CamboQuest homepage, eda23bf
+  "": "2026-12-23T04:11:26Z", // Featured destinations and trip planning
   "/travel-budget": travelRevision,
   "/regions/kampot": travelRevision,
   "/regions/siem-reap": travelRevision,
+  "/regions/phnom-penh": "2026-12-23T04:12:08Z", // Palace, museum and riverside walk
   "/destinations/angkor-wat": travelRevision,
   "/destinations/koh-rong": travelRevision,
-  "/discover": guideRevision,
+  "/discover": "2026-12-23T04:13:54Z",
   "/experiences": "2026-12-22T12:04:00Z",
   "/events": travelRevision,
   "/food": guideRevision,
-  "/itineraries": travelRevision,
+  "/itineraries": "2026-12-23T04:14:34Z", // Day-by-day stops now link to their guides
   "/khmer-language-culture": phrasebookRevision,
   "/laws": guideRevision,
   "/laws/road-traffic": lawRevision,

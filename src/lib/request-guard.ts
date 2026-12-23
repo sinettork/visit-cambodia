@@ -21,6 +21,7 @@ export function rollingLimit(max: number, windowMs: number, capacity = 4096) {
 
 export const signInLimit = rollingLimit(8, 5 * 60_000);
 export const searchLimit = rollingLimit(60, 60_000);
+export const affiliateClickLimit = rollingLimit(30, 60_000);
 
 export function tooManyRequests(seconds: number, lang: "en" | "km" = "en") {
   return new Response(lang === "km"
@@ -36,10 +37,13 @@ export function tooManyRequests(seconds: number, lang: "en" | "km" = "en") {
   });
 }
 
-// Only accept small URL-encoded admin forms here, never file uploads.
+export function readAdminForm(request: Request) {
+  return readUrlEncodedForm(request, 32 * 1024);
+}
+
+// Only accept small URL-encoded forms here, never file uploads.
 // The stream limit applies even when Content-Length is missing or inaccurate.
-export async function readAdminForm(request: Request): Promise<URLSearchParams | Response> {
-  const limit = 32 * 1024;
+export async function readUrlEncodedForm(request: Request, limit: number): Promise<URLSearchParams | Response> {
   const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
   if (contentType !== "application/x-www-form-urlencoded") {
     return new Response("Expected a URL-encoded form.", { status: 415 });

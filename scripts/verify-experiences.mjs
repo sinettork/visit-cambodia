@@ -85,6 +85,18 @@ async function run({ width, height, lang }) {
     });
     await page.reload();
     assert.equal(await page.locator("[data-topic]:visible").count(), 4);
+    if (mobile) {
+      await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+      await visible(".back-to-top");
+      assert.equal(await page.locator("header .back-to-top").count(), 0);
+      const button = await one(".back-to-top").boundingBox();
+      assert.ok(button.width >= 44 && button.height >= 44 && button.x > width / 2 && button.y > height / 2);
+      await click(".back-to-top");
+      await page.waitForFunction(() => scrollY === 0);
+      await one(".back-to-top").waitFor({ state: "hidden" });
+      assert.equal(page.url(), url + "#practice");
+      assert.equal(await page.locator("[data-topic]:visible").count(), 4);
+    }
     await click("[data-group=all]");
     assert.equal(await page.locator("[data-topic]:visible").count(), 12);
     await go("travel-style");

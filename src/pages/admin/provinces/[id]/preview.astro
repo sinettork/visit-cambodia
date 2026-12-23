@@ -2,6 +2,7 @@
 import AdminLayout from "../../../../layouts/AdminLayout.astro";
 import { governmentSources } from "../../../../lib/content-links";
 import { getAdminContext } from "../../../../lib/admin";
+import { provinceBanner } from "../../../../lib/destinationPhotos";
 import { responsivePhoto } from "../../../../lib/responsivePhoto";
 
 const context = await getAdminContext(Astro.request, Astro.cookies);
@@ -13,6 +14,7 @@ const [{ data: province }, { data: guide }] = await Promise.all([
   context.supabase.from("province_guides").select("*").eq("province_id", id).maybeSingle(),
 ]);
 if (!province) return Astro.redirect("/admin/provinces");
+const banner = provinceBanner(province);
 const sourceUrls = governmentSources([guide?.source_urls]);
 ---
 
@@ -28,7 +30,7 @@ const sourceUrls = governmentSources([guide?.source_urls]);
 
     <article class="container-lg admin-preview">
       <div class="mb-4">
-        <img {...responsivePhoto(province.banner_image_url || "/images/angkor-wat-header.jpg", "(max-width: 1200px) 96vw, 1140px")} alt={province.banner_image_alt_en || province.name_en} />
+        {banner && <img {...responsivePhoto(banner.src, "(max-width: 1200px) 96vw, 1140px")} alt={banner.attribution?.alt.en || province.banner_image_alt_en || province.name_en} />}
         <div>
           <span>Province guide</span>
           <h2>{province.name_en}</h2>
@@ -39,7 +41,7 @@ const sourceUrls = governmentSources([guide?.source_urls]);
       <div class="d-flex flex-wrap gap-3 mb-4">
         <div><strong>English name</strong><span>{province.name_en}</span></div>
         <div><strong>Khmer name</strong><span>{province.name_km}</span></div>
-        <div><strong>Banner</strong><span>{province.banner_image_url ? "Configured" : "Fallback image"}</span></div>
+        <div><strong>Banner</strong><span>{province.banner_image_url ? "Configured" : banner ? "Bundled" : "No banner"}</span></div>
         <div><strong>Status</strong><span>{province.publication_status}</span></div>
         <div><strong>Sources</strong><span>{sourceUrls.length}</span></div>
       </div>

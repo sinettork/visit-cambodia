@@ -121,6 +121,30 @@ test("regional copy preserves Khmer sentences and avoids incomplete location or 
   assert.match(metadata("km", "/regions/other", { guide: { ...guide, introduction: "" } }).pageDescription, /កំពត/);
 });
 
+test("visitor searches lead with the subject and describe the correct destination in both languages", () => {
+  for (const lang of ["en", "km"]) {
+    const home = metadata(lang, "");
+    assert.match(home.pageTitle, lang === "en" ? /^Cambodia Travel Guide/ : /^មគ្គុទ្ទេសក៍ទេសចរណ៍កម្ពុជា/);
+    const [name, alternateName] = lang === "en" ? ["Siem Reap", "សៀមរាប"] : ["សៀមរាប", "Siem Reap"];
+    const temple = lang === "en" ? "Angkor Wat" : "ប្រាសាទអង្គរវត្ត";
+    const guide = { kind: "region", name, alternateName, introduction: "", links: [],
+      attractions: [{ slug: "angkor-wat", name: temple }] };
+    const region = metadata(lang, "/regions/siem-reap", { guide });
+    assert.ok(home.pageDescription.includes(name));
+    assert.ok(region.pageTitle.includes(name));
+    assert.match(region.pageDescription, lang === "en" ? /Angkor Wat/ : /អង្គរវត្ត/);
+    const destination = graph(region)[1].mainEntity;
+    assert.equal(destination.alternateName, alternateName);
+    assert.equal(destination.containedInPlace.name, lang === "en" ? "Cambodia" : "កម្ពុជា");
+    const attraction = graph(metadata(lang, "/destinations/angkor-wat", {
+      guide: { kind: "place", name: temple, introduction: "", links: [], listingType: "attraction" },
+    }))[1].mainEntity;
+    assert.equal(destination.containsPlace[0]["@id"], attraction["@id"]);
+    assert.equal(destination.containsPlace[0].name, attraction.name);
+    assert.equal(attraction.containsPlace, undefined);
+  }
+});
+
 test("an access advisory takes priority over ordinary visitor details", () => {
   const result = metadata("en", "/destinations/angkor-wat", { guide: { ...place, name: "Example", restricted: true } });
   assert.match(result.pageTitle, /Access Restrictions/);

@@ -31,6 +31,8 @@ const tables = {
   admin_audit_log: [],
 };
 const storageFiles = [];
+const affiliateClicks = [];
+let reportFixtures = [];
 let nextIds = { places: 2, provinces: 2, admin_audit_log: 1, partners: 1, partner_campaigns: 1 };
 let uploadedBytes = 0;
 const json = (res, body, status = 200, headers = {}) => { res.writeHead(status, { "content-type": "application/json", ...headers }); res.end(JSON.stringify(body)); };
@@ -54,8 +56,14 @@ const matches = (row, url) => {
       continue;
     }
     const op = values.split(".", 1)[0], value = values.slice(op.length + 1);
+    if (key === "province.slug" && op === "eq") {
+      if (!tables.provinces.some(item => item.id === row.province_id && item.slug === value)) return false;
+      continue;
+    }
     if (op === "eq" && String(row[key] ?? "") !== value) return false;
     if (op === "is" && value === "null" && row[key] != null) return false;
+    if (op === "not" && value === "is.null" && row[key] == null) return false;
+    if (op === "not" && value.startsWith("in.(") && value.slice(4, -1).split(",").includes(row[key])) return false;
     if (op === "ilike" && !String(row[key] ?? "").toLowerCase().includes(value.replaceAll("%", "").toLowerCase())) return false;
   }
   return true;
@@ -68,12 +76,36 @@ const mock = createServer(async (req, res) => {
   }
   if (url.pathname === "/auth/v1/user") return json(res, { id: userId, aud: "authenticated", role: "authenticated", email: "admin@example.test", app_metadata: { provider: "email" }, user_metadata: {}, created_at: now });
   if (url.pathname === "/auth/v1/logout") { res.writeHead(204); return res.end(); }
+  if (url.pathname === "/rest/v1/rpc/record_affiliate_click") {
+    const args = JSON.parse((await readBody(req)).toString());
+    affiliateClicks.push(args);
+    res.writeHead(204);
+    return res.end();
+  }
+  if (url.pathname === "/rest/v1/rpc/affiliate_click_report") {
+    const { p_days, p_program } = JSON.parse((await readBody(req)).toString());
+    const rows = [
+      ...affiliateClicks.map(item => ({ program: item.p_program, name: "Sample Place", clicks: 1, age: 0 })),
+      ...reportFixtures,
+    ].filter(item => !p_days || item.age < p_days);
+    const rank = (category, key, records) => {
+      const grouped = new Map();
+      for (const row of records) grouped.set(row[key], (grouped.get(row[key]) || 0) + row.clicks);
+      return [...grouped].map(([label, clicks]) => ({ category, label, clicks })).sort((a, b) => b.clicks - a.clicks);
+    };
+    return json(res, [
+      ...rank("partner", "program", rows),
+      ...rank("destination", "name", rows.filter(item => !p_program || item.program === p_program)),
+    ]);
+  }
   if (url.pathname === "/rest/v1/rpc/destination_credits") {
     const { p_slug } = JSON.parse((await readBody(req)).toString());
     const place = tables.places.find(item => item.slug === p_slug);
     return json(res, tables.partner_campaigns.filter(item =>
-      item.place_id === place?.id && item.status === "approved" && item.show_credit
-    ).map(({kind, credit_en, credit_km}) => ({kind, credit_en, credit_km})));
+      item.place_id === place?.id && item.status === "approved" && item.show_credit &&
+      (item.kind !== "affiliate" || tables.partners.find(p => p.id === item.partner_id)?.affiliate_status === "approved")
+    ).map(({kind, credit_en, credit_km, affiliate_program, affiliate_action, affiliate_url}) =>
+      ({kind, credit_en, credit_km, affiliate_program, affiliate_action, affiliate_url})));
   }
   if (url.pathname === "/rest/v1/rpc/record_admin_media_upload" && req.method === "POST") {
     const { p_filename } = JSON.parse((await readBody(req)).toString());
@@ -129,7 +161,7 @@ const mock = createServer(async (req, res) => {
       const offset = Number(url.searchParams.get("offset") ?? (range ? range.split("=")[1]?.split("-")[0] : 0));
       const limit = Number(url.searchParams.get("limit") ?? (range ? Number(range.split("-")[1]) - offset + 1 : selected.length));
       selected = selected.slice(offset, offset + limit);
-      if (table === "partner_campaigns" && url.searchParams.get("select")?.includes("partners(name)")) {
+      if (table === "partner_campaigns" && url.searchParams.get("select")?.includes("partners!partner_campaigns_partner_id_fkey")) {
         selected = selected.map(row => ({ ...row, partners: tables.partners.find(p => p.id === row.partner_id), places: tables.places.find(p => p.id === row.place_id) }));
       }
       const countHeader = req.headers.prefer?.includes("count=exact") ? `items ${offset}-${Math.max(offset, offset + selected.length - 1)}/${matching.length}` : "*/*";
@@ -223,6 +255,28 @@ try {
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL(`${origin}/admin`);
 
+  await record("listing photo filter and previews distinguish bundled photos, uploads and missing photos", async () => {
+    const initial = tables.places.length;
+    tables.places.push(
+      { ...tables.places[0], id: 91, slug: "angkor-wat", name_en: "Bundled photo", image_url: null },
+      { ...tables.places[0], id: 92, slug: "no-photo", name_en: "Needs a photo", image_url: null },
+    );
+    try {
+      await page.goto(`${origin}/admin/places`);
+      await page.getByRole("link", { name: "No listing photo" }).click();
+      await page.waitForURL(`${origin}/admin/places?attention=no-photo`);
+      assert.equal(await page.locator("tbody tr").count(), 1);
+      assert.match(await page.locator("tbody").innerText(), /Needs a photo/);
+      await page.goto(`${origin}/admin/places/91/preview`);
+      assert.equal(await page.locator(".admin-preview img").getAttribute("data-photo"), "/images/travel/angkor-wat.webp");
+      await page.goto(`${origin}/admin/places/92/preview`);
+      assert.match(await page.locator(".admin-preview").innerText(), /Needs a photo/);
+      assert.equal(await page.locator(".admin-preview img").count(), 0);
+    } finally {
+      tables.places.length = initial;
+    }
+  })();
+
   await record("sidebar navigation and dropdown", async () => {
     await page.goto(`${origin}/admin`);
     const contentGroup = page.locator(".admin-nav-group").first();
@@ -299,12 +353,275 @@ try {
     await page.setViewportSize({ width: 1440, height: 900 });
   })();
 
+  await record("affiliate application, private draft, bilingual booking links and program pause", async () => {
+    await page.goto(origin + "/admin/partners");
+    await capture(page, "affiliate-programs");
+    await page.getByRole("link", { name: /Klook/ }).click();
+    assert.equal(await page.getByLabel("Organization name").inputValue(), "Klook");
+    const stage = page.getByLabel("Application stage");
+    const savePartner = page.getByRole("button", { name: "Save organization" });
+    const saveCampaign = page.getByRole("button", { name: "Save campaign" });
+    await stage.selectOption("applied");
+    await page.getByLabel("Private notes").fill("Internal network ID");
+    await savePartner.click();
+    await page.waitForURL(/partners\/2\?saved=1/);
+    await page.getByRole("link", { name: "Add campaign" }).click();
+    assert.equal(await page.locator("#kind").inputValue(), "affiliate");
+    await page.locator("#kind").selectOption("sponsorship");
+    assert.equal(await page.locator("#booking-url").isDisabled(), true);
+    assert.equal(await page.locator("#credit_en").isVisible(), true);
+    await page.locator("#kind").selectOption("affiliate");
+    assert.equal(await page.locator("#credit_en").isDisabled(), true);
+    await page.getByLabel("Internal campaign title").fill("Internal tour offer");
+    await page.getByLabel("Destination", { exact: true }).selectOption("1");
+    await page.getByLabel("Booking option").selectOption("tour");
+    await saveCampaign.click();
+    await page.waitForURL(/campaigns\/2\?saved=1/);
+    await page.getByLabel("Status").selectOption("approved");
+    await page.getByLabel("Start date").fill("2026-01-01");
+    await page.getByLabel("End date").fill("2030-12-31");
+    await page.getByRole("checkbox").check();
+    const url = "https://www.klook.com/activity/123?aid=456&sub=a%2Bb";
+    await page.getByLabel("Klook affiliate link").fill(url);
+    await saveCampaign.click();
+    assert.match(await page.getByRole("alert").innerText(), /application is approved/);
+    assert.equal(tables.partner_campaigns[1].status, "draft");
+    await page.goto(origin + "/admin/partners/2");
+    await stage.selectOption("approved");
+    await savePartner.click();
+    await page.waitForURL(/partners\/2\?saved=1/);
+    await page.goto(origin + "/admin/campaigns/2");
+    await page.getByLabel("Status").selectOption("approved");
+    await page.getByLabel("Start date").fill("2026-01-01");
+    await page.getByLabel("End date").fill("2030-12-31");
+    await page.getByRole("checkbox").check();
+    await page.getByLabel("Klook affiliate link").fill(url);
+    await saveCampaign.click();
+    await page.waitForURL(/campaigns\/2\?saved=1/);
+    await capture(page, "affiliate-campaign");
+    for (const [lang, label, disclosure] of [["en", "Explore tours on Klook", "commission"], ["km", "ស្វែងរកដំណើរកម្សាន្តតាម Klook", "កម្រៃជើងសារ"]]) {
+      if (lang === "km") await page.setViewportSize({ width: 360, height: 800 });
+      const response = await page.goto(origin + "/" + lang + "/destinations/sample-place");
+      assert.match(response.headers()["cache-control"], /no-store/);
+      const link = page.locator('a[data-affiliate="klook.com"]');
+      assert.equal(await link.getAttribute("href"), url);
+      assert.equal(await link.getAttribute("rel"), "sponsored nofollow noopener noreferrer");
+      assert.equal(await link.locator("span:first-child").innerText(), label);
+      assert.ok((await page.locator(".booking-links").innerText()).includes(disclosure));
+      assert.equal(await page.locator(".partner-credit").count(), 0);
+      assert.doesNotMatch(await page.content(), /Internal network ID|Internal tour offer/);
+      await assertNoHorizontalOverflow(page, "affiliate " + lang);
+      await capture(page, "affiliate-guide-" + lang);
+    }
+    await page.goto(origin + "/admin/campaigns/2");
+    await assertNoHorizontalOverflow(page, "affiliate form");
+  })();
+
+  await record("trusted affiliate clicks, direct navigation and private report filters", async () => {
+    const api = origin + "/api/affiliate-click";
+    const form = { place: "sample-place", program: "klook.com" };
+    const submit = (fields, source = origin) => context.request.post(api, { headers: { origin: source }, form: fields });
+    assert.equal((await submit(form, "https://unrelated.test")).status(), 403);
+    assert.equal((await submit({ ...form, program: "unknown.test" })).status(), 400);
+    assert.equal((await submit({ ...form, place: "ta-moan-thom" })).status(), 400);
+    assert.equal((await submit({ ...form, clicks: "999" })).status(), 400);
+    assert.equal((await submit({ ...form, place: "a".repeat(600) })).status(), 413);
+    await page.goto(origin + "/admin/affiliate-clicks");
+    await page.getByText("No clicks in this period").waitFor();
+    assert.equal(affiliateClicks.length, 0);
+
+    // Local interception keeps test traffic off partner websites.
+    await context.route("https://www.klook.com/**", route => route.fulfill({ contentType: "text/html", body: "<p>Local partner</p>" }));
+    const guide = origin + "/km/destinations/sample-place";
+    await page.goto(guide);
+    const link = page.locator("a[data-affiliate]");
+    const target = await link.getAttribute("href");
+    await link.hover();
+    await link.dispatchEvent("auxclick", { button: 1 });
+    const request = page.waitForRequest(api);
+    await link.click();
+    await page.waitForURL(target);
+    const tracked = await request;
+    assert.equal(tracked.headers().cookie, undefined);
+    assert.deepEqual(Object.fromEntries(new URLSearchParams(tracked.postData())), form);
+    for (let i = 0; i < 40 && !affiliateClicks.length; i++) await delay(50);
+    assert.deepEqual(affiliateClicks, [{ p_slug: "sample-place", p_program: "klook.com" }]);
+
+    // Blocking analytics must never prevent the visitor from following the original URL.
+    await page.route(api, route => route.abort(), { times: 1 });
+    await page.goto(origin + "/en/destinations/sample-place");
+    await link.press("Enter");
+    await page.waitForURL(target);
+    assert.equal(affiliateClicks.length, 1);
+    await context.unroute("https://www.klook.com/**");
+    await page.goto(origin + "/admin/partners");
+    await page.getByRole("link", { name: "View clicks" }).click();
+    assert.equal(await page.locator("[data-total]").innerText(), "1");
+    assert.ok((await page.locator("#destinations").innerText()).includes("Sample Place"));
+    reportFixtures = [
+      { program: "agoda.com", name: "Siem Reap", clicks: 47, age: 4 },
+      { program: "klook.com", name: "Angkor Wat", clicks: 39, age: 10 },
+      { program: "booking.com", name: "Koh Rong", clicks: 28, age: 15 },
+      { program: "klook.com", name: "Kampot", clicks: 17, age: 9 },
+      { program: "trip.com", name: "Phnom Penh", clicks: 11, age: 8 },
+      { program: "viator.com", name: "Siem Reap", clicks: 6, age: 5 },
+    ];
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.reload();
+    assert.equal(await page.locator("[data-total]").innerText(), "149");
+    assert.equal(await page.locator("#partners li a").first().innerText(), "Klook");
+    assert.equal(await page.locator("#destinations li span").first().innerText(), "Siem Reap");
+    await capture(page, "affiliate-clicks-desktop");
+    await page.setViewportSize({ width: 360, height: 800 });
+    await assertNoHorizontalOverflow(page, "affiliate clicks");
+    await capture(page, "affiliate-clicks-mobile");
+    await page.locator("#partners").getByText("Klook").click();
+    await page.locator("#destinations").getByText("All partners").waitFor();
+    assert.equal(await page.locator("#destinations li span").first().innerText(), "Angkor Wat");
+    await page.getByRole("link", { name: "7 days", exact: true }).click();
+    assert.equal(await page.locator("[data-total]").innerText(), "54");
+    assert.equal(await page.locator("#destinations li span").innerText(), "Sample Place");
+    await page.getByRole("link", { name: "All partners", exact: true }).click();
+    assert.equal(await page.locator("#destinations li span").first().innerText(), "Siem Reap");
+    await page.getByRole("link", { name: "Today", exact: true }).click();
+    assert.equal(await page.locator("[data-total]").innerText(), "1");
+    reportFixtures = [];
+  })();
+
+  await record("program pause hides booking links and preserves click reports", async () => {
+    const stage = page.getByLabel("Application stage");
+    const savePartner = page.getByRole("button", { name: "Save organization" });
+    await page.goto(origin + "/admin/partners");
+    await assertNoHorizontalOverflow(page, "program list");
+    await page.getByRole("link", { name: /Klook Approved/ }).click();
+    await stage.selectOption("paused");
+    await savePartner.click();
+    await page.waitForURL(/partners\/2\?saved=1/);
+    await page.goto(origin + "/admin/campaigns?partner=2");
+    await page.getByText("Program on hold", { exact: true }).waitFor();
+    await page.goto(origin + "/en/destinations/sample-place");
+    assert.equal(await page.locator(".booking-links").count(), 0);
+    await page.goto(origin + "/admin/affiliate-clicks?days=1");
+    assert.equal(await page.locator("[data-total]").innerText(), "1");
+    await page.setViewportSize({ width: 1440, height: 900 });
+  })();
+
+  await record("stay guides, optional dates, partner choices and private booking handoff", async () => {
+    const sample = tables.places[0];
+    const original = sample.listing_type;
+    const initialPartners = tables.partners.length;
+    const initialCampaigns = tables.partner_campaigns.length;
+    const url = "https://www.booking.com/hotel/kh/example.html?aid=123&label=test%2Bcase#rooms";
+    const other = "https://www.agoda.com/example?cid=112&tag=abc%2Bdef";
+    const entry = { id: 42, affiliate_status: "approved" };
+    const offer = { partner_id: entry.id, kind: "affiliate", show_credit: true, status: "approved",
+      place_id: sample.id, affiliate_program: "booking.com", affiliate_action: "stay", affiliate_url: url };
+    const guide = origin + "/en/destinations/sample-place";
+    const chooser = origin + "/en/booking/sample-place";
+    const link = page.locator('a[data-affiliate="booking.com"]');
+    const fields = page.locator(".stay-dates");
+    const checkin = fields.locator("[data-checkin]");
+    const checkout = fields.locator("[data-checkout]");
+    sample.listing_type = "accommodation";
+    await context.route("https://www.booking.com/**", route => route.fulfill({ body: "Local booking test" }));
+    try {
+      await page.goto(origin + "/en/explore?type=accommodation");
+      const search = page.locator(".stay-search");
+      assert.equal(await checkin.count(), 0);
+      await search.locator('[name="q"]').fill("Sample Province");
+      await search.getByRole("button", { name: "Find stays" }).click();
+      await page.waitForURL(/q=Sample\+Province/);
+      await page.locator(".destination-tile .tile-photo").first().click();
+      await page.waitForURL(guide);
+      assert.equal(await page.locator(".hotel-action, .copy-enquiry, .stay-dates").count(), 0);
+      await page.goto(chooser);
+      assert.equal(page.url(), guide);
+
+      tables.partners.push(entry);
+      tables.partner_campaigns.push(offer, { ...offer, affiliate_url: url + "-duplicate" });
+      await page.goto(chooser);
+      assert.equal(page.url(), guide);
+      assert.equal(await link.count(), 1);
+      assert.equal(await link.getAttribute("href"), url);
+      assert.equal(await link.getAttribute("rel"), "sponsored nofollow noopener noreferrer");
+      assert.equal(await checkin.isVisible(), false);
+      await fields.locator("summary").click();
+      await checkin.fill("2031-02-10");
+      await checkout.fill("2031-02-13");
+      await fields.locator("[data-adults]").selectOption("4");
+      await fields.locator("[data-rooms]").selectOption("2");
+      assert.match(await fields.locator("[data-status]").innerText(), /3 nights/);
+      const expected = url.replace("#rooms", "&checkin=2031-02-10&checkout=2031-02-13&group_adults=4&no_rooms=2#rooms");
+      assert.equal(await link.getAttribute("href"), expected);
+      assert.doesNotMatch(page.url(), /2031|adults|rooms/);
+
+      tables.partners.push({ id: 43, affiliate_status: "approved" });
+      tables.partner_campaigns.push({ ...offer, partner_id: 43, affiliate_program: "agoda.com", affiliate_url: other });
+      const before = affiliateClicks.length;
+      await page.goto(guide);
+      assert.equal(await link.count(), 0);
+      await page.getByRole("link", { name: "Check availability" }).click();
+      await page.waitForURL(chooser);
+      assert.equal(await page.locator('meta[name="robots"]').getAttribute("content"), "noindex,follow");
+      assert.equal(await page.locator("main h1").innerText(), "Booking options");
+      assert.equal(await page.locator(".partner-list li").count(), 2);
+      assert.equal(await page.locator('a[data-affiliate="agoda.com"]').getAttribute("href"), other);
+      assert.equal(await link.getAttribute("href"), expected);
+      assert.equal(await checkin.isVisible(), false);
+      await capture(page, "booking-handoff");
+
+      await page.setViewportSize({width: 360, height: 820});
+      await page.goto(origin + "/km/destinations/sample-place");
+      await assertNoHorizontalOverflow(page, "Khmer guide");
+      await page.locator(".hotel-action a").click();
+      await page.waitForURL(origin + "/km/booking/sample-place");
+      await assertNoHorizontalOverflow(page, "Khmer booking options");
+      assert.equal(await link.getAttribute("href"), expected);
+      await fields.locator("summary").click();
+      await fields.locator("[data-adults]").selectOption("1");
+      assert.equal(await fields.locator("[data-rooms]").inputValue(), "1");
+      await fields.locator("[data-reset]").click();
+      assert.equal(await link.getAttribute("href"), url);
+      await checkin.fill("2031-02-10");
+      await fields.locator("summary").click();
+      await link.click();
+      assert.equal(page.url(), origin + "/km/booking/sample-place");
+      assert.equal(await checkout.evaluate(input => input.validity.valueMissing), true);
+      assert.equal(affiliateClicks.length, before);
+
+      entry.affiliate_status = "paused";
+      await page.goto(chooser);
+      assert.equal(page.url(), guide);
+      assert.equal(await fields.count(), 0);
+      assert.equal(await page.locator('a[data-affiliate="agoda.com"]').getAttribute("href"), other);
+      entry.affiliate_status = "approved";
+      tables.partners.at(-1).affiliate_status = "paused";
+      await page.goto(guide);
+      await fields.locator("summary").click();
+      await checkin.fill("2031-02-10");
+      await checkout.fill("2031-02-13");
+      const tracked = page.waitForRequest(origin + "/api/affiliate-click");
+      await link.click();
+      await page.waitForURL(/booking\.com\/hotel\/kh\/example/);
+      assert.deepEqual(Object.fromEntries(new URLSearchParams((await tracked).postData())),
+        { program: "booking.com", place: "sample-place" });
+    } finally {
+      await context.unroute("https://www.booking.com/**");
+      tables.partner_campaigns.length = initialCampaigns;
+      tables.partners.length = initialPartners;
+      sample.listing_type = original;
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
+  })();
+
   await record("editors cannot access partner screens or make changes", async () => {
     const owner = tables.admin_users[0];
     owner.role = "editor";
     try {
       await page.goto(`${origin}/admin`);
       assert.equal(await page.locator('a[href="/admin/partners"]').count(), 0);
+      assert.equal(await page.locator('a[href="/admin/affiliate-clicks"]').count(), 0);
+      assert.equal((await page.goto(origin + "/admin/affiliate-clicks")).status(), 403);
       assert.equal((await page.goto(`${origin}/admin/partners`)).status(), 403);
       const result = await context.request.post(`${origin}/admin/partners/new`, { headers: { origin }, form: { name: "Forbidden" } });
       assert.equal(result.status(), 403);

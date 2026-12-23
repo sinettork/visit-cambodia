@@ -42,6 +42,22 @@ export function tripGuide(path: string, lang: Lang): Guide | undefined {
         next: [["/destinations/angkor-wat", km ? "ថ្ងៃរះនៅអង្គរវត្ត" : "Angkor Wat sunrise"], ["/destinations/ta-prohm", km ? "ប្រាសាទតាព្រហ្ម" : "Ta Prohm"]],
         reference: ["https://ctb.gov.kh/travel-tips/13", km ? "គម្រោងដំណើរ ៧ ថ្ងៃ (អង់គ្លេស)" : "Tourism Board’s week in Cambodia"],
       };
+    case "/regions/phnom-penh":
+      return {
+        title: km ? "ដើរលេងមួយថ្ងៃនៅភ្នំពេញ" : "One day in Phnom Penh",
+        stops: km ? [
+          ["ពេលព្រឹក · ព្រះបរមរាជវាំង", "ចាប់ផ្ដើមនៅព្រះបរមរាជវាំង ហើយចូលទស្សនាវត្តព្រះកែវមរកត។ បើព្រះបរមរាជវាំងបិទសម្រាប់ព្រះរាជពិធី សូមទៅសារមន្ទីរជាតិដែលនៅក្បែរនោះមុន។"],
+          ["ពេលរសៀល · សារមន្ទីរជាតិ", "ពីព្រះបរមរាជវាំង ដើរទៅខាងជើងដល់កែងផ្លូវលេខ ១៣ និងផ្លូវលេខ ១៧៨។ រកមើលបដិមាព្រះវិស្ណុព្រះហស្តប្រាំបីពីភ្នំដា រួចសម្រាកនៅសួនច្បារកណ្ដាលសារមន្ទីរ។"],
+          ["ពេលល្ងាច · មាត់ទន្លេ", "ដើរតាមផ្លូវលេខ ១៧៨ ឆ្ពោះទៅតីរវិថីព្រះស៊ីសុវត្ថិ ដើម្បីគយគន់ទន្លេសាប។ បើមានពេលតែកន្លះថ្ងៃ ជ្រើសរើសទស្សនាព្រះបរមរាជវាំង ឬសារមន្ទីរជាតិ មុនទៅដើរលេងមាត់ទន្លេ។"],
+        ] : [
+          ["Morning · Royal Palace", "Start at the Royal Palace and visit the Silver Pagoda on the same grounds. If a ceremony limits access, reverse the route and visit the National Museum first."],
+          ["Afternoon · National Museum", "Walk north to the entrance at Streets 13 and 178. Look for the eight-armed Vishnu from Phnom Da, then take a break in the museum’s courtyard garden."],
+          ["Evening · Sisowath Quay", "Follow Street 178 towards the Tonlé Sap riverfront for an evening walk. With only half a day, choose either the palace or the museum and keep the riverside stroll."],
+        ],
+        next: [["/destinations/royal-palace", km ? "ព្រះបរមរាជវាំង និងវត្តព្រះកែវមរកត" : "Royal Palace and Silver Pagoda"],
+          ["/destinations/national-museum-cambodia", km ? "សារមន្ទីរជាតិកម្ពុជា" : "National Museum of Cambodia"]],
+        reference: ["https://ctb.gov.kh/travel-tips/25", km ? "សារមន្ទីរជាតិកម្ពុជា" : "National Museum and riverside"],
+      };
     case "/destinations/koh-rong":
       return {
         title: km ? "ជ្រើសឆ្នេរ និងកក់ទូកទៅកោះរ៉ុង" : "Choosing a Koh Rong beach and ferry",

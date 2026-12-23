@@ -41,8 +41,12 @@ test("business privacy, audit and destination credits after the full migration c
   `);
   // Use a real published record from the catalogue seed, as in production.
   await exec(await readFile(new URL("../supabase/seed.sql", import.meta.url), "utf8"));
-  const [place] = await rows("select id,slug from public.places where publication_status='published' limit 1");
+  const [place, other] = await rows("select id,slug,name_en from public.places where publication_status='published' order by id limit 2");
   const credits = () => rows(`select * from public.destination_credits('${place.slug}')`);
+  const click = (slug = place.slug, program = "agoda.com") =>
+    db.query("select public.record_affiliate_click($1, $2)", [slug, program]);
+  const report = async (days = 30, program = null) =>
+    (await db.query("select * from public.affiliate_click_report($1, $2)", [days, program])).rows;
   await signIn(1);
   await exec("insert into partners(name, contact_email, notes) values ('Private', 'test@example.test', 'Confidential')");
   await signIn(2);
@@ -63,7 +67,8 @@ test("business privacy, audit and destination credits after the full migration c
   await asGuest();
   await denied("select * from partners");
   await denied("select * from partner_campaigns");
-  assert.deepEqual(await credits(), [{ kind: "sponsorship", credit_en: "Brand", credit_km: "ម៉ាក" }]);
+  assert.deepEqual(await credits(), [{ kind: "sponsorship", credit_en: "Brand", credit_km: "ម៉ាក",
+    affiliate_program: null, affiliate_action: null, affiliate_url: null }]);
   assert.deepEqual(await rows("select * from public.destination_credits('other-slug')"), []);
   for (const user of [3,4,5]) {
     await signIn(user);
@@ -84,6 +89,90 @@ test("business privacy, audit and destination credits after the full migration c
   }
   await exec(`update partner_campaigns set starts_on=${today}, ends_on=${today}, kind='collaboration'`);
   assert.equal((await credits())[0].kind, "collaboration");
+  const [{ id: partnerId }] = await rows("insert into partners(name, affiliate_program, affiliate_status, notes) values ('Private brand','agoda.com','applied','Secret') returning id");
+  await assert.rejects(exec("insert into partners(name, affiliate_program) values ('Copy','agoda.com')"), { code: "23505" });
+  await exec(`insert into partner_campaigns(partner_id, title, kind, starts_on, ends_on, place_id, credit_en, credit_km,
+    affiliate_program, affiliate_action, affiliate_url, status, show_credit)
+    values (${partnerId},'Internal','affiliate',${today},${today},${place.id},'Agoda','Agoda',
+    'agoda.com','stay','https://www.agoda.com/hotel?cid=123&lang=km','approved',true)`);
+  for (const change of ["affiliate_url='https://www.agoda.com.evil.test/'", "affiliate_url='https://agoda.com@evil.test/'",
+    "affiliate_url=null", "affiliate_action='flight'", "affiliate_program=null", "place_id=null"]) {
+    await assert.rejects(exec(`update partner_campaigns set ${change} where partner_id=${partnerId}`), { code: "23514" });
+  }
+  await assert.rejects(exec(`update partners set affiliate_program='trip.com' where id=${partnerId}`), { code: "23503" });
+  const offers = async () => (await credits()).filter(row => row.kind === "affiliate");
+  assert.deepEqual(await offers(), []);
+  await exec(`update partners set affiliate_status='approved' where id=${partnerId}`);
+  await asGuest();
+  assert.deepEqual(await offers(), [{ kind: "affiliate", credit_en: "Agoda", credit_km: "Agoda",
+    affiliate_program: "agoda.com", affiliate_action: "stay", affiliate_url: "https://www.agoda.com/hotel?cid=123&lang=km" }]);
+  await denied("select * from private.destination_credits('test')");
+  await denied("select * from private.affiliate_clicks");
+  await denied("select * from public.affiliate_click_report(30)");
+  await click(other.slug);
+  await click(place.slug, "trip.com");
+  await click("unknown");
+  await click();
+  await click();
+  for (const user of [3, 4, 5]) {
+    await signIn(user);
+    assert.deepEqual(await report(), []);
+    assert.deepEqual(await rows("select * from private.affiliate_clicks"), []);
+    await denied("update private.affiliate_clicks set clicks=1000");
+  }
+  await signIn(1);
+  await denied("select public.record_affiliate_click('other', 'agoda.com')");
+  await denied("delete from private.affiliate_clicks");
+  assert.deepEqual(await report(1), [
+    { category: "destination", label: place.name_en, clicks: 2 },
+    { category: "partner", label: "agoda.com", clicks: 2 },
+  ]);
+  assert.deepEqual(await rows("select count(*)::int as n from private.affiliate_clicks"), [{ n: 1 }]);
+  await signIn(3);
+  assert.deepEqual(await rows(`update partners set affiliate_status='paused' where id=${partnerId} returning id`), []);
+  await signIn(2);
+  await exec(`update partners set affiliate_status='paused' where id=${partnerId}`);
+  assert.deepEqual(await offers(), []);
+  await asGuest();
+  await click();
+  await signIn(2);
+  assert.equal((await report())[0].clicks, 2);
+  await exec(`update partners set affiliate_status='approved' where id=${partnerId}`);
+  for (const change of ["show_credit=false", "status='draft'", "status='paused'",
+    `starts_on=${today} - 1, ends_on=${today} - 1`, `starts_on=${today} + 1, ends_on=${today} + 1`]) {
+    await exec(`update partner_campaigns set ${change} where partner_id=${partnerId}`);
+    assert.deepEqual(await offers(), []);
+    await asGuest();
+    await click();
+    await signIn(2);
+    await exec(`update partner_campaigns set status='approved', show_credit=true, starts_on=${today}, ends_on=${today} where partner_id=${partnerId}`);
+  }
+  assert.equal((await offers()).length, 1);
   await exec(`update places set publication_status='paused' where id=${place.id}`);
   assert.deepEqual(await credits(), []);
+  await asGuest();
+  await click();
+  await signIn(2);
+  assert.equal((await report())[0].clicks, 2);
+
+  // Fixtures for overlapping partner/destination rankings and inclusive Cambodia dates.
+  await exec(`reset role;
+    insert into private.affiliate_clicks(click_day, program, place_id, clicks) values
+      (${today}-6, 'klook.com', ${other.id}, 12),
+      (${today}-7, 'klook.com', ${place.id}, 4),
+      (${today}-29, 'agoda.com', ${other.id}, 3),
+      (${today}-30, 'viator.com', ${place.id}, 60),
+      (${today}-90, 'agoda.com', ${place.id}, 100)`);
+  await signIn(2);
+  assert.deepEqual((await report(7)).map(r => r.clicks), [12, 2, 12, 2]);
+  assert.deepEqual(await report(), [
+    { category: "destination", label: other.name_en, clicks: 15 },
+    { category: "destination", label: place.name_en, clicks: 6 },
+    { category: "partner", label: "klook.com", clicks: 16 },
+    { category: "partner", label: "agoda.com", clicks: 5 },
+  ]);
+  assert.deepEqual((await report(30, "agoda.com")).map(r => r.clicks), [3, 2, 16, 5]);
+  assert.deepEqual((await report(90)).map(r => r.clicks), [66, 15, 60, 16, 5]);
+  assert.deepEqual((await report(0)).map(r => r.clicks), [166, 15, 105, 60, 16]);
+  assert.deepEqual(await report(-1), []);
 });

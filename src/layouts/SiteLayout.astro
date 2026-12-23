@@ -9,7 +9,7 @@ import { T, type Lang } from "../lib/i18n";
 import { siteName } from "../lib/site";
 import { searchMetadata, type Page } from "../lib/seo";
 
-interface Props extends Pick<Page, "guide" | "directory" | "image"> {
+interface Props extends Pick<Page, "guide" | "directory" | "image" | "booking"> {
   lang: Lang;
   title?: string;
   q?: string;
@@ -35,10 +35,10 @@ if (Astro.props.cachePage === false) {
 const langHref = (locale: Lang) => "/" + locale + path;
 const otherLang = km ? "en" : "km";
 const savedCurrent = path === "/saved" ? "page" : undefined;
-// Free-text results remain usable, but their URLs and queries do not belong
-// in search snippets, social previews, advertising or analytics.
+// Keep booking forms and free-text results out of indexes, advertising and analytics.
 const privateSearch = path === "/explore" && !!Astro.url.searchParams.get("q");
-if (privateSearch) {
+const privatePage = privateSearch || !!Astro.props.booking;
+if (privatePage) {
   Astro.response.headers.set("Cache-Control", "private, no-store");
   Astro.response.headers.set("X-Robots-Tag", "noindex, follow");
 }
@@ -54,7 +54,7 @@ const publicUrl = (locale: Lang) => {
   return url.href;
 };
 const canonical = publicUrl(lang);
-const metadata = variant === "error" ? null : searchMetadata({ lang, path, canonical, guide, directory, image });
+const metadata = variant === "error" ? null : searchMetadata({ lang, path, canonical, guide, directory, image, booking: Astro.props.booking });
 const pageTitle = metadata?.pageTitle ?? title + " | " + siteName;
 const pageDescription = metadata?.pageDescription ?? title;
 
@@ -101,7 +101,7 @@ const links = [
   { label: experienceLabel, url: "/experiences", selected: path === "/experiences" || path.startsWith("/experiences/") },
   { label: food, url: "/food", selected: path === "/food" },
   { label: t.events, url: "/events", selected: path === "/events" },
-  { label: plan, items: planLinks, selected: planLinks.some(([, url]) => path === url || path.startsWith(url + "/")) },
+  { label: plan, items: planLinks, selected: variant === "booking" || planLinks.some(([, url]) => path === url || path.startsWith(url + "/")) },
 ];
 const footer = [
   { label: t.explore, items: explore },
@@ -114,7 +114,7 @@ const footer = [
   <head>
     <meta charset="UTF-8" />
     <SiteIcons />
-    {import.meta.env.PROD && !privateSearch && variant !== "error" && (
+    {import.meta.env.PROD && !privatePage && variant !== "error" && (
       <>
         <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-K5FDRP7T"></script>
         <script is:inline>
@@ -129,7 +129,7 @@ const footer = [
     <meta name="application-name" content={siteName} />
     <meta name="google-site-verification" content="nFbXWacGDZLG5s6yHype5xoBhhrhK0oUe1LWv4r9mcw" />
     <meta name="msvalidate.01" content="7EAD795AA734649E52767A3293BDDE8C" />
-    {import.meta.env.PROD && !privateSearch && variant !== "error" && (
+    {import.meta.env.PROD && !privatePage && variant !== "error" && (
       <>
         <meta name="google-adsense-account" content={adsenseClient} />
         <script
@@ -140,7 +140,7 @@ const footer = [
         ></script>
       </>
     )}
-    <meta name="robots" content={variant === "error" ? "noindex" : privateSearch ? "noindex,follow" : "index,follow"} />
+    <meta name="robots" content={variant === "error" ? "noindex" : privatePage ? "noindex,follow" : "index,follow"} />
     <meta name="theme-color" content="#ffffff" />
     <title>{pageTitle}</title>
     {metadata && (
@@ -286,7 +286,6 @@ const footer = [
         </div>
         <div class="footer-bottom">
           <span data-reveal="row">© {new Date().getFullYear()} {siteName}</span>
-          <span data-reveal="row">{km ? "សូមបញ្ជាក់ព័ត៌មានជាមួយប្រភពមូលដ្ឋានមុនចេញដំណើរ។" : "Confirm local details before travelling."}</span>
           <BackToTop lang={lang} />
         </div>
       </div>

@@ -23,7 +23,7 @@ export async function businessContext({ request, cookies, redirect }: Pick<APICo
 export const conflictMessage = "Another administrator changed this record. Reload the page before saving again.";
 
 export function businessError(error: { code: string }) {
-  return ["PGRST205", "PGRST200", "42P01"].includes(error.code)
+  return ["PGRST205", "PGRST204", "PGRST202", "PGRST200", "42P01", "42703"].includes(error.code)
     ? "Business tools are waiting for the partner database migration. Contact the site owner to finish setup."
     : "Unable to load business records. Please try again.";
 }

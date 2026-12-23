@@ -1,0 +1,124 @@
+---
+import ActionLink from "./ActionLink.astro";
+import StayPlanner from "../StayPlanner.astro";
+import { commissionNotice, type AffiliateOffer } from "../../lib/partnerships";
+import { supportsStayDates } from "../../lib/stay-plan";
+
+interface Props {
+  lang: "en" | "km";
+  slug: string;
+  offers: AffiliateOffer[];
+  mode?: "links" | "guide" | "options";
+  nearby?: boolean;
+}
+const { lang, slug, offers, mode = "links", nearby = false } = Astro.props;
+const km = lang === "km";
+const direct = mode === "guide" && offers.length === 1 ? offers[0] : null;
+const dated = (mode === "options" || direct) && offers.some(offer => supportsStayDates(offer.url));
+const rates = km ? "ពិនិត្យតម្លៃ" : "Check rates";
+const availability = nearby ? (km ? "កន្លែងស្នាក់នៅក្បែរ" : "Stays nearby") : (km ? "ពិនិត្យបន្ទប់ទំនេរ" : "Check availability");
+const disclosure = km ? "CamboQuest អាចទទួលបានកម្រៃជើងសារ។" : "CamboQuest may earn a commission.";
+const external = (offer: AffiliateOffer) => ({
+  href: offer.url, "data-affiliate": offer.domain, "data-place": slug, rel: "sponsored nofollow noopener noreferrer",
+});
+// Only use artwork supplied for affiliate placements. Names work without a logo.
+const logos = import.meta.glob<string>("/src/assets/partners/*.png", { eager: true, query: "?url", import: "default" });
+---
+{offers.length > 0 && (
+  <aside class:list={["booking-links", mode]} data-nosnippet aria-label={km ? "ជម្រើសកក់" : "Booking options"}>
+    {dated && <StayPlanner lang={lang} />}
+    {mode === "guide" ? (
+      <div class:list={["stay-action", { "hotel-action": !nearby }]}>
+        {direct ? (
+          <>
+            <ActionLink {...external(direct)} variant="primary">
+              <span>{nearby ? availability + " · " + direct.name : direct.label[lang] + " " + direct.name}</span>
+              <span aria-hidden="true">↗</span>
+            </ActionLink>
+            <p>{disclosure}</p>
+          </>
+        ) : (
+          <ActionLink href={`/${lang}/booking/${slug}`} variant="primary">{availability}</ActionLink>
+        )}
+      </div>
+    ) : mode === "options" ? (
+      <>
+        <ul class="partner-list">
+          {offers.map(offer => {
+            const logo = logos["/src/assets/partners/" + offer.domain + ".png"];
+            return (
+              <li>
+                <a {...external(offer)} aria-label={offer.label[lang] + " " + offer.name}>
+                  {logo ? <img src={logo} alt={offer.name} /> : <strong>{offer.name}</strong>}
+                  <span>{rates} <span aria-hidden="true">↗</span></span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+        <p>{km ? "អ្នកនឹងបញ្ចប់ការកក់លើគេហទំព័ររបស់ដៃគូ។" : "You’ll finish booking on the partner’s website."} {disclosure}</p>
+      </>
+    ) : (
+      <>
+        <p>{commissionNotice[lang]}</p>
+        <div class="other-links">
+          {offers.map(offer => (
+            <ActionLink arrow="none" {...external(offer)}>
+              <span>{offer.label[lang] + " " + offer.name}</span><span aria-hidden="true">↗</span>
+            </ActionLink>
+          ))}
+        </div>
+      </>
+    )}
+  </aside>
+)}
+
+<script>
+  for (const link of document.querySelectorAll<HTMLAnchorElement>("a[data-affiliate][data-place]")) {
+    const { affiliate: program, place } = link.dataset;
+    if (!program || !place) continue;
+    const body = new URLSearchParams({ program, place });
+    let lastClick = -Infinity;
+    const track = (event: MouseEvent) => {
+      if (!event.isTrusted || event.defaultPrevented) return;
+      if (event.button !== (event.type === "auxclick" ? 1 : 0)) return;
+      const now = performance.now();
+      if (now - lastClick < 1000) return;
+      lastClick = now;
+      // Leave navigation entirely to the browser, even when the request fails.
+      void fetch("/api/affiliate-click", {
+        method: "POST", body, keepalive: true, credentials: "omit", referrerPolicy: "origin",
+      }).catch(() => {});
+    };
+    link.addEventListener("click", track);
+    link.addEventListener("auxclick", track);
+  }
+</script>
+
+<style>
+  .booking-links { margin-top: 18px; }
+  .links { padding-top: 16px; border-top: 1px solid var(--line); }
+  .other-links { display: flex; flex-wrap: wrap; gap: 0 24px; margin-top: 4px; }
+  .other-links :global(.travel-link) { min-height: 44px; gap: 6px; }
+  .booking-links p { color: var(--muted); font-size: 14px; }
+  .stay-action :global(.primary-action) { gap: 8px; }
+  .stay-action p { margin-top: 6px; }
+  .guide :global(.stay-dates:not([hidden])) { margin-bottom: 12px; border-block: 1px solid var(--line); }
+  .partner-list { margin: 4px 0 18px; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+  li { border-bottom: 1px solid var(--line); }
+  li a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 72px; }
+  li strong { font-size: 19px; }
+  li img { width: auto; max-width: min(125px, 46%); height: auto; max-height: 34px; object-fit: contain; }
+  li a > span { display: inline-flex; gap: 8px; color: var(--red); align-items: center; }
+  li a:hover > span { text-decoration: underline; text-underline-offset: 4px; }
+  @media (max-width: 760px) {
+    li a { min-height: 62px; }
+    li strong { font-size: 17px; }
+    .hotel-action {
+      position: fixed; inset: auto 0 0; z-index: 45; padding: 10px 5% calc(10px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--line); background: white; text-align: center;
+    }
+    .hotel-action :global(.primary-action) { width: 100%; }
+    .hotel-action p { margin-top: 3px; font-size: 12px; }
+  }
+</style>

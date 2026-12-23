@@ -8,28 +8,28 @@ const km = lang === "km";
 const highlights = [
   {
     title: km ? "សៀមរាប" : "Siem Reap",
-    description: km ? "ប្រាសាទអង្គរវត្ត" : "The temples of Angkor",
+    description: km ? "អង្គរវត្ត និងប្រាសាទបាយ័ន" : "Angkor Wat and Bayon",
     image: "angkor-wat", url: "regions/siem-reap", feature: "temple",
   },
   {
     title: km ? "កោះរ៉ុង" : "Koh Rong",
-    description: km ? "ឆ្នេរខ្សាច់ស" : "White sand beaches",
+    description: km ? "ឆ្នេរកោះតូច និងសុខសាន្ត" : "Koh Touch and Sok San beaches",
     image: "island", url: "destinations/koh-rong", feature: "island",
   },
   {
     title: km ? "ភ្នំពេញ" : "Phnom Penh",
-    description: km ? "រាជធានីមាត់ទន្លេ" : "The riverside capital",
+    description: km ? "ព្រះបរមរាជវាំង និងមាត់ទន្លេ" : "Royal Palace and riverside",
     image: "phnom-penh-river", url: "regions/phnom-penh", feature: "city",
   },
   {
     title: km ? "កំពត" : "Kampot",
-    description: km ? "តាមដងព្រែកកំពត" : "Along the Kampot River",
+    description: km ? "ចម្ការម្រេច និងភ្នំបូកគោ" : "Pepper farms and Bokor Mountain",
     image: "kampot", url: "regions/kampot", feature: "river",
   },
 ];
 ---
 <section class="showcase wrap" aria-labelledby="showcase-title">
-  <SectionTitle id="showcase-title" data-reveal>{km ? "គោលដៅពេញនិយម" : "Featured Destinations"}</SectionTitle>
+  <SectionTitle id="showcase-title" data-reveal>{km ? "កន្លែងដើរលេងនៅកម្ពុជា" : "Places to Visit in Cambodia"}</SectionTitle>
   <div class="showcase-grid">
     {highlights.map(item => (
       <a href={`/${lang}/${item.url}`} data-feature={item.feature} data-reveal>

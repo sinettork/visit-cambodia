@@ -2,6 +2,7 @@
 import AdminLayout from "../../../../layouts/AdminLayout.astro";
 import { governmentSources } from "../../../../lib/content-links";
 import { getAdminContext } from "../../../../lib/admin";
+import { destinationPhoto } from "../../../../lib/destinationPhotos";
 import { responsivePhoto } from "../../../../lib/responsivePhoto";
 
 const context = await getAdminContext(Astro.request, Astro.cookies);
@@ -14,6 +15,7 @@ const [{ data: place }, { data: guide }] = await Promise.all([
 if (!place) return Astro.redirect("/admin/places");
 const province = place.province?.name_en ?? "";
 const title = place.name_en;
+const photo = destinationPhoto(place);
 const sourceUrls = governmentSources([place.source_urls]);
 ---
 
@@ -29,7 +31,7 @@ const sourceUrls = governmentSources([place.source_urls]);
 
     <article class="container-lg admin-preview">
       <div class="mb-4">
-        <img {...responsivePhoto(place.image_url || "/images/angkor-wat-header.jpg", "(max-width: 1200px) 96vw, 1140px")} alt="" />
+        {photo && <img {...responsivePhoto(photo.src, "(max-width: 1200px) 96vw, 1140px")} alt={photo.attribution?.alt.en || place.image_alt_en || title} />}
         <div>
           <span>{province}</span>
           <h2>{title}</h2>

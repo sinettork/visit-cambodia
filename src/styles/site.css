@@ -86,8 +86,6 @@ button { border: 0; background: transparent; padding: 0; }
 @media (min-width: 1025px) {
   #site-navigation summary .chevron { display: none; }
   #site-navigation > a, #site-navigation summary { white-space: nowrap; }
-  /* The mobile back-to-top link moves to the footer on the next media event. */
-  .masthead .header-actions .back-to-top { display: none; }
 }
 #site-navigation { height: 100%; display: flex; align-items: stretch; gap: clamp(24px, 2.4vw, 45px); font-size: 15px; }
 #site-navigation > a:not(.mobile-only), #site-navigation summary { display: flex; align-items: center; gap: 9px; }
@@ -174,13 +172,14 @@ button { border: 0; background: transparent; padding: 0; }
 @media (min-width: 1025px) and (max-width: 1120px) {
   .back-to-top.floating { width: 44px; height: 44px; }
 }
-.header-actions .back-to-top.floating {
-  display: grid; place-items: center; position: static;
-  width: 44px; height: 44px; box-shadow: none; background: transparent;
+@media (max-width: 1024px) {
+  .back-to-top.floating {
+    width: 46px; height: 46px;
+    inset-inline-end: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+  body:has(dialog[open]) .back-to-top.floating { visibility: hidden; pointer-events: none; }
 }
-.header-actions .back-to-top svg { width: 32px; height: 32px; }
-.header-actions .back-to-top .top-progress { stroke-width: 2.25; }
-.footer-bottom:not(:has(.back-to-top)) { padding-inline-end: 0; }
 .back-to-top.floating:not([data-visible="true"]),
 body:has(#site-navigation.is-open, #search-panel:not([hidden]),
   :is(input:not([type="checkbox"], [type="radio"]), textarea, select):focus) .back-to-top.floating {
@@ -262,7 +261,7 @@ body:has(#site-navigation.is-open, #search-panel:not([hidden]),
   .footer-groups h2 { font-size: 16px; margin-bottom: 8px; }
 }
 @media (max-width: 360px) {
-  .header-actions button, .header-actions .back-to-top.floating, .saved-link { width: 40px; }
+  .header-actions button, .saved-link { width: 40px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }

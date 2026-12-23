@@ -1,0 +1,103 @@
+---
+import SiteLayout from "../../../layouts/SiteLayout.astro";
+import SectionTitle from "../../../components/ui/SectionTitle.astro";
+import PhotoCredit from "../../../components/PhotoCredit.astro";
+import Breadcrumb from "../../../components/ui/Breadcrumb.astro";
+import ActionLink from "../../../components/ui/ActionLink.astro";
+import AffiliateLinks from "../../../components/ui/AffiliateLinks.astro";
+import { restrictedTemples } from "../../../data/travel-essentials";
+import { getBookingListing, getDestinationCredits } from "../../../lib/catalog";
+import { destinationPhoto } from "../../../lib/destinationPhotos";
+import { pick, T } from "../../../lib/i18n";
+import { stayOffers } from "../../../lib/partnerships";
+import { responsivePhoto } from "../../../lib/responsivePhoto";
+import { buildExploreUrl, isCatalogueSlug } from "../../../lib/search";
+
+const { lang, slug } = Astro.params;
+if ((lang !== "en" && lang !== "km") || !slug || !isCatalogueSlug(slug) || restrictedTemples.has(slug)) {
+  return Astro.rewrite("/404");
+}
+const [place, credits] = await Promise.all([getBookingListing(slug), getDestinationCredits(slug)]);
+if (!place) return Astro.rewrite("/404");
+const nearby = place.listing_type !== "accommodation";
+const offers = stayOffers(credits);
+const detailUrl = `/${lang}/destinations/${slug}`;
+// Bookmarks and expired comparisons always return to a first-party page.
+if (offers.length < 2) {
+  Astro.response.headers.set("Cache-Control", "private, no-store");
+  return Astro.redirect(detailUrl, 302);
+}
+
+const km = lang === "km";
+const name = pick(place, "name", lang);
+const province = place.province && pick(place.province, "name", lang);
+const photo = destinationPhoto(place);
+const heading = nearby ? (km ? "កន្លែងស្នាក់នៅក្បែរ" : "Stays nearby") : (km ? "ជម្រើសកក់បន្ទប់" : "Booking options");
+const title = heading + " · " + name;
+const links = [{ href: buildExploreUrl(lang, { type: "accommodation" }), label: T[lang].whereToStay }];
+---
+<SiteLayout lang={lang} variant="booking" image={photo?.src} booking={{
+  title, description: km ? "ជ្រើសរើសដៃគូដើម្បីពិនិត្យតម្លៃ និងកក់បន្ទប់លើគេហទំព័ររបស់ដៃគូ។"
+    : "Choose a partner to check rates and book on their website.",
+}}>
+  <div class="booking-path">
+    <Breadcrumb lang={lang} current={km ? "ការកក់" : "Booking"} links={links} />
+  </div>
+  <div class="booking-layout">
+    <section aria-label={nearby ? T[lang].destinations : T[lang].whereToStay}
+      class:list={["booking-place", { "text-only": !photo }]}>
+      {photo && (
+        <a class="place-picture" href={detailUrl} aria-label={name}>
+          <img {...responsivePhoto(photo.src, "(max-width: 760px) 26vw, (max-width: 1320px) 44vw, 560px")}
+            alt={photo.attribution?.alt[lang] || pick(place, "image_alt", lang) || name} fetchpriority="high" />
+        </a>
+      )}
+      <div class="booking-caption">
+        <strong>{name}</strong>
+        {province && <p>{province}</p>}
+        <ActionLink href={detailUrl}>{km ? "មើលព័ត៌មានលម្អិត" : "View details"}</ActionLink>
+      </div>
+      {photo?.credit && <div class="booking-credit"><PhotoCredit photo={photo} lang={lang} /></div>}
+    </section>
+    <section class="booking-options" aria-labelledby="booking-heading">
+      <SectionTitle as="h1" id="booking-heading" align="start">{heading}</SectionTitle>
+      <AffiliateLinks lang={lang} slug={slug} offers={offers} mode="options" nearby={nearby} />
+    </section>
+  </div>
+</SiteLayout>
+
+<style>
+  .booking-path, .booking-layout { max-width: 1160px; margin-inline: auto; }
+  .booking-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(355px, 1fr);
+    align-items: start;
+    gap: clamp(32px, 6vw, 88px);
+    padding-block: clamp(12px, 2vw, 28px) 24px;
+  }
+  .booking-place { display: grid; min-width: 0; }
+  .booking-place.text-only {
+    padding: clamp(24px, 4vw, 48px);
+    background: var(--paper);
+    border-radius: var(--corner);
+  }
+  .place-picture { border-radius: var(--corner); }
+  .place-picture img { width: 100%; aspect-ratio: 1.5; border-radius: inherit; }
+  .place-picture + .booking-caption { margin-top: 18px; }
+  .booking-caption strong { display: block; font-size: clamp(21px, 2vw, 27px); line-height: 1.4; overflow-wrap: anywhere; }
+  .booking-caption p { margin-top: 4px; }
+  .booking-caption :global(.travel-link) { min-height: 40px; }
+  .booking-credit { margin-top: 8px; font-size: 12px; color: var(--muted); }
+  @media (max-width: 760px) {
+    .booking-path, .booking-layout { max-width: 550px; }
+    .booking-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 8px; }
+    .booking-place { grid-template-columns: 26% minmax(0, 1fr); column-gap: 16px; align-items: center; }
+    .booking-place.text-only { display: block; padding: 18px 20px; }
+    .place-picture img { aspect-ratio: .94; border-radius: var(--control-radius); }
+    .place-picture + .booking-caption, .booking-caption p { margin-top: 0; }
+    .booking-caption strong { font-size: 18px; }
+    .booking-caption { font-size: 15px; }
+    .booking-caption :global(.travel-link) { min-height: 36px; }
+    .booking-credit { grid-column: 1 / -1; }
+  }
+</style>

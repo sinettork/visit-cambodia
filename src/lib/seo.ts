@@ -8,6 +8,8 @@ export interface Guide {
   kind: "region" | "place";
   listingType?: string;
   name: string;
+  alternateName?: string;
+  attractions?: { slug: string; name: string }[];
   introduction: string;
   restricted?: boolean;
   links: Crumb[];
@@ -22,6 +24,7 @@ export interface Page {
   path: string;
   canonical: string;
   guide?: Guide;
+  booking?: { title: string; description: string };
   directory?: { page: number; filter?: string; examples: string[] };
   image?: string;
 }
@@ -40,7 +43,7 @@ function guideMetadata(guide: Guide, lang: Lang, path: string) {
   const region = kind === "region";
   const location = province && !name.toLowerCase().includes(province.toLowerCase()) ? province : "";
   const title = region
-    ? (km ? "មគ្គុទ្ទេសក៍ទេសចរណ៍" + name : name + " Travel Guide")
+    ? (km ? "មគ្គុទ្ទេសក៍ទេសចរណ៍" + name : name + ", Cambodia – Travel Guide")
     : [name, location].filter(Boolean).join(km ? " នៅ" : ", ");
   if (guide.restricted) {
     return {
@@ -52,15 +55,47 @@ function guideMetadata(guide: Guide, lang: Lang, path: string) {
   }
   if (path === "/regions/siem-reap") {
     return {
-      title: km ? "គម្រោងដំណើរ ៣ ថ្ងៃនៅសៀមរាប និងអង្គរ" : "Siem Reap in 3 Days – Angkor, Crafts & Tonlé Sap",
+      title: km ? "កន្លែងដើរលេងនៅសៀមរាប និងគម្រោងដំណើរ ៣ ថ្ងៃ" : "Siem Reap, Cambodia – Things to Do in 3 Days",
       description: km
-        ? "រៀបចំដំណើរ ៣ ថ្ងៃនៅសៀមរាប ចាប់ពីថ្ងៃរះនៅអង្គរវត្ត រហូតដល់សិប្បកម្មខ្មែរ និងកំពង់ភ្លុក។ ជ្រើសរើសផ្លូវតាមសំបុត្រអង្គររបស់អ្នក។"
-        : "Plan three days in Siem Reap with a one-day or multi-day Angkor pass. Pair Bayon and Ta Prohm with local crafts and a visit to Kampong Phluk.",
+        ? "រៀបចំដំណើរទៅអង្គរវត្ត ប្រាសាទបាយ័ន និងតាព្រហ្ម។ បន្តទៅផ្សារចាស់ ឬកំពង់ភ្លុក ហើយរកកន្លែងស្នាក់នៅ និងកន្លែងញ៉ាំអាហារនៅសៀមរាប។"
+        : "Build a 3-day Siem Reap itinerary around Angkor Wat, Bayon and Ta Prohm. Visit the Old Market or Kampong Phluk on Tonlé Sap and find places to stay.",
+    };
+  }
+  if (path === "/regions/phnom-penh") {
+    return {
+      title: km ? "កន្លែងដើរលេងនៅភ្នំពេញក្នុងមួយថ្ងៃ" : "Things to Do in Phnom Penh – A One-Day Itinerary",
+      description: km
+        ? "រៀបចំដំណើរមួយថ្ងៃនៅភ្នំពេញ ពីព្រះបរមរាជវាំង និងវត្តព្រះកែវមរកត ទៅសារមន្ទីរជាតិ រួចដើរលេងមាត់ទន្លេពេលល្ងាច។"
+        : "Spend a day in Cambodia’s capital. Walk from the Royal Palace and Silver Pagoda to the National Museum, then follow the Phnom Penh riverside at dusk.",
+    };
+  }
+  if (path === "/regions/battambang") {
+    return {
+      title: km ? "កន្លែងដើរលេងនៅបាត់ដំបង ភ្នំសំពៅ និងណូរី" : "Battambang, Cambodia – Bamboo Train & Bat Caves",
+      description: km
+        ? "រៀបចំដំណើរលេងក្រុងបាត់ដំបង ជិះណូរី និងទៅមើលសត្វប្រចៀវនៅភ្នំសំពៅពេលល្ងាច។ រកមើលទីតាំងទាំងនេះលើផែនទី។"
+        : "Pair a walk through Battambang’s riverside old town with a bamboo train ride. Find Phnom Sampeau on the map and plan when to reach the bat caves.",
+    };
+  }
+  if (path === "/regions/kep") {
+    return {
+      title: km ? "កន្លែងដើរលេងនៅកែប ផ្សារក្ដាម និងឧទ្យានជាតិកែប" : "Kep, Cambodia – Crab Market, Beach & National Park",
+      description: km
+        ? "ទៅលេងឆ្នេរកែប ញ៉ាំគ្រឿងសមុទ្រនៅផ្សារក្ដាម និងដើរលេងក្នុងឧទ្យានជាតិកែប។ មើលរបៀបបញ្ចូលកំពតក្នុងដំណើររបស់អ្នក។"
+        : "Plan a trip to Kep Beach, the waterfront Crab Market and Kep National Park. Decide how long to stay and how to combine Kep with Kampot.",
+    };
+  }
+  if (path === "/regions/preah-sihanouk") {
+    return {
+      title: km ? "ឆ្នេរសមុទ្រ និងកោះនៅខេត្តព្រះសីហនុ" : "Sihanoukville Beaches, Koh Rong & Koh Rong Sanloem",
+      description: km
+        ? "ស្វែងរកឆ្នេរនៅក្រុងព្រះសីហនុ និងរៀបចំដំណើរតាមទូកទៅកោះរ៉ុង ឬឆកសារ៉ាសិនលើកោះរ៉ុងសន្លឹម។"
+        : "Explore beaches in Sihanoukville and plan a ferry trip to Koh Rong or Saracen Bay on Koh Rong Sanloem. Find the island guides and map.",
     };
   }
   if (path === "/regions/kampot") {
     return {
-      title: km ? "ដំណើរ ២ ថ្ងៃនៅកំពត មាត់ព្រែក និងចម្ការម្រេច" : "Kampot in 2 Days – Pepper Farms, River & Mangroves",
+      title: km ? "ដំណើរ ២ ថ្ងៃនៅកំពត មាត់ព្រែក និងចម្ការម្រេច" : "Kampot, Cambodia – A 2-Day Riverside Itinerary",
       description: km
         ? "ដើរលេងមាត់ព្រែកកំពត ភ្លក្សនំបញ្ចុកទឹកម្ហិច និងជ្រើសទៅចម្ការម្រេច ឬព្រៃកោងកាងត្រពាំងសង្កែ។ ស្វែងរកកន្លែងស្នាក់នៅ និងម្ហូបក្នុងតំបន់។"
         : "Spend two days in Kampot exploring the riverside and a pepper farm or Trapeang Sangke mangroves. See when to add Kep or Bokor Mountain.",
@@ -71,7 +106,23 @@ function guideMetadata(guide: Guide, lang: Lang, path: string) {
       title: name + (km ? " ម៉ោងបើក និងសំបុត្រចូលទស្សនា" : " Sunrise, Opening Hours & Pass Prices"),
       description: km
         ? "ពិនិត្យម៉ោងបើក និងតម្លៃសំបុត្រចូលទស្សនាប្រាសាទអង្គរវត្ត។ រៀបចំដំណើរទៅអង្គរធំ និងប្រាសាទនៅក្បែរគ្នាក្នុងខេត្តសៀមរាប។"
-        : "Plan sunrise at Angkor Wat, compare one-day and multi-day pass prices, and check the separate opening hours for the Bakan sanctuary.",
+        : "Plan a sunrise visit to Angkor Wat in Siem Reap, Cambodia. Compare Angkor pass prices and check opening hours for the temple and the Bakan sanctuary.",
+    };
+  }
+  if (path === "/destinations/bayon-temple") {
+    return {
+      title: km ? "ប្រាសាទបាយ័ននៅអង្គរធំ ម៉ោងបើក និងសំបុត្រ" : "Bayon Temple, Angkor Thom – Hours & Admission",
+      description: km
+        ? "មើលទីតាំងប្រាសាទបាយ័នក្នុងក្រុងអង្គរធំ ម៉ោងចូលទស្សនា និងតម្លៃសំបុត្រ។ រៀបចំដំណើរបន្តទៅអង្គរវត្ត និងប្រាសាទតាព្រហ្ម។"
+        : "Find Bayon Temple in Angkor Thom near Siem Reap. Check visiting hours and admission, then plan a Small Circuit route with Angkor Wat and Ta Prohm.",
+    };
+  }
+  if (path === "/destinations/ta-prohm") {
+    return {
+      title: km ? "ប្រាសាទតាព្រហ្មនៅសៀមរាប ម៉ោងបើក និងផែនទី" : "Ta Prohm Temple, Siem Reap – Opening Hours & Map",
+      description: km
+        ? "រកទីតាំងប្រាសាទតាព្រហ្មនៅលើផ្លូវវង់តូចក្នុងតំបន់អង្គរ។ ពិនិត្យម៉ោងបើក និងតម្លៃសំបុត្រមុនចេញដំណើរពីក្រុងសៀមរាប។"
+        : "Locate Ta Prohm on the Angkor Small Circuit in Siem Reap, check admission and opening hours, and find nearby Bayon Temple and Angkor Wat.",
     };
   }
   if (path === "/destinations/koh-rong") {
@@ -94,7 +145,8 @@ function guideMetadata(guide: Guide, lang: Lang, path: string) {
   };
 }
 
-function pageCopy({ lang, path, guide, directory }: Page) {
+function pageCopy({ lang, path, guide, directory, booking }: Page) {
+  if (booking) return booking;
   if (guide) return guideMetadata(guide, lang, path);
   const section = sectionMetadata(path, lang);
   if (!section) throw new Error("Missing search metadata for " + path);
@@ -128,13 +180,22 @@ function absoluteImage(src?: string) {
   if (url.protocol === "https:") return url.href;
 }
 
-function guideEntity(guide: Guide, url: string, description: string, image?: string) {
+function guideEntity(guide: Guide, url: string, lang: Lang, description: string, image?: string) {
   const { name, province, lat, lng } = guide;
   const geo = typeof lat === "number" && Math.abs(lat) <= 90 && typeof lng === "number" && Math.abs(lng) <= 180
     ? { "@type": "GeoCoordinates", latitude: lat, longitude: lng }
     : undefined;
+  const attractions = guide.kind === "region" && guide.attractions?.length
+    ? guide.attractions.map(place => {
+        const href = siteOrigin + "/" + lang + "/destinations/" + encodeURIComponent(place.slug);
+        return { "@type": "TouristAttraction", "@id": href + "#place", name: place.name, url: href };
+      })
+    : undefined;
   return {
     "@type": entityType(guide), "@id": url + "#place", name, url, description, image, geo,
+    alternateName: guide.alternateName && guide.alternateName !== name ? guide.alternateName : undefined,
+    containsPlace: attractions,
+    containedInPlace: guide.kind === "region" ? { "@type": "Country", name: lang === "km" ? "កម្ពុជា" : "Cambodia" } : undefined,
     address: province ? { "@type": "PostalAddress", addressRegion: province, addressCountry: "KH" } : undefined,
   };
 }
@@ -142,7 +203,7 @@ function guideEntity(guide: Guide, url: string, description: string, image?: str
 export function searchMetadata(page: Page) {
   const { lang, path, canonical, guide } = page;
   const { title, description } = pageCopy(page);
-  const pageTitle = path ? title + " | " + siteName : siteName + " | " + title;
+  const pageTitle = title + " | " + siteName;
   const image = absoluteImage(guide?.image || page.image);
   const publisher = !path ? {
     "@type": "Organization", "@id": siteOrigin + "/#organization",
@@ -164,7 +225,7 @@ export function searchMetadata(page: Page) {
     "@type": page.directory?.filter ? "SearchResultsPage" : collection ? "CollectionPage" : "WebPage",
     "@id": canonical + "#page", url: canonical, name: pageTitle, description, inLanguage: lang,
     isPartOf: { "@id": site["@id"] }, image, breadcrumb,
-    mainEntity: guide && guideEntity(guide, canonical, description, image),
+    mainEntity: guide && guideEntity(guide, canonical, lang, description, image),
   };
   // Inline JSON-LD includes editor-provided text. A literal </script> must never close the element.
   const graph = publisher ? [site, webPage, publisher] : [site, webPage];

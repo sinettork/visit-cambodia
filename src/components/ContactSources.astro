@@ -1,13 +1,10 @@
 ---
 import type { Lang } from "../lib/i18n";
-import { reviewLabel, reviewed, sources } from "../data/travel-essentials";
+import { reviewLabel, reviewed } from "../data/travel-essentials";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const km = lang === "km";
 ---
 <p class="guide-note">
-  <a href={sources.police}>{km ? "នគរបាលទេសចរណ៍កម្ពុជា" : "Tourist Police of Cambodia"}</a>{" · "}
-  <a href={sources.tourism}>{km ? "ក្រុមប្រឹក្សាភិបាលទេសចរណ៍កម្ពុជា" : "Cambodia Tourism Board"}</a>
-  <br />
-  {km ? "ពិនិត្យប្រភពព័ត៌មាននៅថ្ងៃទី " : "Sources checked "}<time datetime={reviewed}>{reviewLabel(lang)}</time>
+  {km ? "ពិនិត្យលេខទំនាក់ទំនងនៅថ្ងៃទី " : "Numbers checked "}<time datetime={reviewed}>{reviewLabel(lang)}</time>
 </p>

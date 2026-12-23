@@ -11,8 +11,9 @@ interface Props {
   photo?: DestinationPhoto | null;
   eager?: boolean;
   distanceKm?: number;
+  stayFinder?: boolean;
 }
-const { place, lang, photo = destinationPhoto(place), eager, distanceKm } = Astro.props;
+const { place, lang, photo = destinationPhoto(place), eager, distanceKm, stayFinder } = Astro.props;
 const t = T[lang];
 const name = pick(place, "name", lang);
 const summary = pick(place, "summary", lang);
@@ -21,8 +22,8 @@ const category = place.listing_type === "attraction"
   : t.placeFilters[place.listing_type];
 const distance = distanceKm == null ? "" : (distanceKm < 0.1 ? "< 0.1" : distanceKm.toLocaleString(lang, { maximumFractionDigits: 1 }))
   + (lang === "km" ? "\u00a0គម" : "\u00a0km");
-const meta = [place.province && pick(place.province, "name", lang), category, distance].filter(Boolean).join(" · ");
-const description = !photo && !distance && summary;
+const meta = [place.province && pick(place.province, "name", lang), !stayFinder && category, distance].filter(Boolean).join(" · ");
+const description = (stayFinder || !photo) && !distance && summary;
 ---
 <li class="place-card" data-reveal>
   <a href={`/${lang}/destinations/${place.slug}`} class="destination-tile">
@@ -38,7 +39,11 @@ const description = !photo && !distance && summary;
       <h3>{name}</h3>
       {meta && <span>{meta}</span>}
       {description && <p>{description}</p>}
+      {stayFinder && <div class="travel-link mt-stay">{lang === "km" ? "មើលព័ត៌មានលម្អិត" : "View details"}<span class="chevron" aria-hidden="true"></span></div>}
     </div>
   </a>
   <FavoriteButton slug={place.slug} lang={lang} name={name} />
 </li>
+<style>
+  .mt-stay { margin-top: 10px; font-size: 15px; }
+</style>

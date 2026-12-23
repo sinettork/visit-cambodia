@@ -25,18 +25,18 @@ const pages = {
   },
   "": {
     en: {
-      title: "Cambodia Travel Guide, Destinations & Itineraries",
-      description: "Plan a trip to Cambodia in English or Khmer. Explore Angkor’s temples, Kampot’s riverside and the islands of the south, then build your itinerary.",
+      title: "Cambodia Travel Guide & Itineraries",
+      description: "Plan your Cambodia trip from Angkor Wat in Siem Reap to Phnom Penh, Kampot and Koh Rong. Find places to visit, day-by-day itineraries and a travel budget calculator.",
     },
     km: {
       title: "មគ្គុទ្ទេសក៍ទេសចរណ៍កម្ពុជា និងគម្រោងដំណើរ",
-      description: "រៀបចំដំណើរកម្សាន្តនៅកម្ពុជា ចាប់ពីប្រាសាទអង្គរ និងមាត់ព្រែកកំពត រហូតដល់កោះរ៉ុង។ ស្វែងរកកន្លែងលេង ម្ហូបប្រចាំតំបន់ និងផ្លូវធ្វើដំណើរ។",
+      description: "ស្វែងរកកន្លែងដើរលេងនៅកម្ពុជា ពីប្រាសាទអង្គរវត្តនៅសៀមរាប ទៅភ្នំពេញ កំពត និងកោះរ៉ុង។ ជ្រើសរើសផ្លូវធ្វើដំណើរ និងគណនាថវិកាសម្រាប់ដំណើរកម្សាន្ត។",
     },
   },
   "/explore": {
     en: {
       title: "Places to Visit in Cambodia by Province",
-      description: "Browse Cambodia’s provinces and capital. Filter listings by destination, type or interest to find places to visit, eat and stay.",
+      description: "Find temples in Siem Reap, waterfalls in Mondulkiri and beaches on Koh Rong. Browse Cambodia by province for attractions, restaurants and places to stay.",
     },
     km: {
       title: "កន្លែងដើរលេងនៅកម្ពុជាតាមរាជធានី និងខេត្ត",

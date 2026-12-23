@@ -2,7 +2,8 @@
 import AdminLayout from "../../../layouts/AdminLayout.astro";
 import PartnerCredit from "../../../components/ui/PartnerCredit.astro";
 import { businessContext, conflictMessage } from "../../../lib/admin-business";
-import { campaignFields, campaignKinds, campaignStates, campaignState, recordId } from "../../../lib/partnerships";
+import { bookingActions, campaignFields, campaignKinds, campaignStates, campaignStage, commissionNotice, getProgram, recordId } from "../../../lib/partnerships";
+import { restrictedTemples } from "../../../data/travel-essentials";
 
 const ctx = await businessContext(Astro);
 if (ctx instanceof Response) return ctx;
@@ -10,25 +11,32 @@ const { form, supabase } = ctx;
 const id = recordId(Astro.params.id);
 if (!id && Astro.params.id !== "new") return Astro.redirect("/admin/campaigns", 303);
 const { data: current, error: loadError } = id ? await supabase.from("partner_campaigns")
-  .select("id,partner_id,title,kind,status,starts_on,ends_on,place_id,show_credit,credit_en,credit_km,updated_at")
+  .select("id,partner_id,title,kind,status,starts_on,ends_on,place_id,show_credit,credit_en,credit_km,affiliate_program,affiliate_action,affiliate_url,updated_at")
   .eq("id", id).maybeSingle() : { data: null, error: null };
 if (id && !current) return new Response(loadError ? "Campaign unavailable" : "Campaign not found", { status: loadError ? 503 : 404 });
 const partnerId = current?.partner_id ?? recordId(Astro.url.searchParams.get("partner") ?? "");
 if (!partnerId) return Astro.redirect("/admin/partners", 303);
 const [partner, destinations] = await Promise.all([
-  supabase.from("partners").select("id,name").eq("id", partnerId).maybeSingle(),
-  supabase.from("places").select("id,name_en,publication_status").order("name_en"),
+  supabase.from("partners").select("id,name,affiliate_program,affiliate_status").eq("id", partnerId).maybeSingle(),
+  supabase.from("places").select("id,slug,name_en,publication_status").order("name_en"),
 ]);
 if (partner.error || !partner.data) return new Response("Organization unavailable", { status: partner.error ? 503 : 404 });
 
 const listUrl = "/admin/campaigns?partner=" + partnerId;
-const { values, error: validation } = campaignFields(form ?? new URLSearchParams({ kind: "collaboration", status: "draft" }));
+const program = getProgram(partner.data.affiliate_program);
+const defaults = new URLSearchParams({ kind: program ? "affiliate" : "collaboration", status: "draft" });
+if (program) defaults.set("affiliate_action", program.actions[0]);
+const { values, error: validation } = campaignFields(form ?? defaults, partner.data);
 const campaign = !form && current ? current : values;
+const affiliate = campaign.kind === "affiliate";
 const version = form ? form.get("version") : current?.updated_at;
 let error = form ? validation : "";
 if (form && !destinations.error && !error) {
   if (current && current.updated_at !== version) error = conflictMessage;
   else if (values.place_id && !destinations.data.some(item => item.id === values.place_id)) error = "Choose an available destination.";
+  else if (affiliate && values.status === "approved" && destinations.data.some(item => item.id === values.place_id && restrictedTemples.has(item.slug))) {
+    error = "Booking links are unavailable on restricted destination guides.";
+  }
   else {
     const result = current
       ? await supabase.from("partner_campaigns").update(values).eq("id", current.id).eq("updated_at", current.updated_at).select("id").maybeSingle()
@@ -50,7 +58,7 @@ if (form && !destinations.error && !error) {
         {!form && Astro.url.searchParams.get("saved") === "1" && <p class="alert alert-success" role="status">Campaign saved.</p>}
         {error && <p class="alert alert-danger" role="alert">{error}</p>}
         <section class="admin-form-panel">
-          <h2>{partner.data.name}{current && " · " + campaignState(current)}</h2>
+          <h2>{partner.data.name}{current && " · " + campaignStage(current, partner.data.affiliate_status)}</h2>
           <div class="row g-3">
             <div class="col-lg-6">
               <label for="title" class="form-label">Internal campaign title</label>
@@ -59,7 +67,8 @@ if (form && !destinations.error && !error) {
             <div class="col-md-6 col-lg-3">
               <label for="kind" class="form-label">Type</label>
               <select id="kind" name="kind" class="form-select">
-                {Object.entries(campaignKinds).map(([key, label]) => <option value={key} selected={campaign.kind === key}>{label}</option>)}
+                {Object.entries(campaignKinds).map(([key, label]) => (program || key !== "affiliate") &&
+                  <option value={key} selected={campaign.kind === key}>{label}</option>)}
               </select>
             </div>
             <div class="col-md-6 col-lg-3">
@@ -80,28 +89,63 @@ if (form && !destinations.error && !error) {
           <p class="small text-body-secondary mt-2 mb-0">Approval requires both dates. The campaign runs through the end of the last day in Cambodia.</p>
         </section>
         <section class="admin-form-panel">
-          <h2>Destination credit</h2>
-          <p class="small text-body-secondary">Only the disclosure and public name appear on a published guide. Pausing or archiving a campaign hides the credit.</p>
+          <h2>Destination guide</h2>
+          <p data-credit class="small text-body-secondary" hidden={affiliate}>Only the disclosure and public name appear on a published guide.</p>
+          {program && partner.data.affiliate_status !== "approved" &&
+            <p data-affiliate class="alert alert-warning" hidden={!affiliate}>
+              Save a draft while you wait for <a href={"/admin/partners/" + partnerId}>{program.name} approval</a>.
+            </p>}
           <div class="row g-3">
-            <div class="col-lg-4">
+            <div class={affiliate ? "col-lg-6" : "col-lg-4"} id="destination-field">
               <label for="place" class="form-label">Destination</label>
               <select id="place" name="place_id" class="form-select">
                 <option value="">No destination</option>
-                {destinations.data.map(place => <option value={place.id} selected={place.id === campaign.place_id}>{place.name_en}{place.publication_status !== "published" && " (" + place.publication_status + ")"}</option>)}
+                {destinations.data.map(place => <option value={place.id} selected={place.id === campaign.place_id}>
+                  {place.name_en}{place.publication_status !== "published" && " (" + place.publication_status + ")"}
+                  {restrictedTemples.has(place.slug) && " (no booking links)"}
+                </option>)}
               </select>
             </div>
             {(["en", "km"] as const).map(lang => (
-              <div class="col-md-6 col-lg-4">
+              <div class="col-md-6 col-lg-4" data-credit hidden={affiliate}>
                 <label for={"credit_" + lang} class="form-label">Public name ({lang === "en" ? "English" : "Khmer"})</label>
-                <input class="form-control" id={"credit_" + lang} name={"credit_" + lang} lang={lang} maxlength="100" value={campaign[lang === "en" ? "credit_en" : "credit_km"]} />
+                <input class="form-control" id={"credit_" + lang} name={"credit_" + lang} lang={lang} maxlength="100" disabled={affiliate} value={affiliate ? "" : campaign[lang === "en" ? "credit_en" : "credit_km"]} />
               </div>
             ))}
+            {program && <>
+              <div class="col-lg-6" data-affiliate hidden={!affiliate}>
+                <label class="form-label" for="booking-action">Booking option</label>
+                <select id="booking-action" name="affiliate_action" class="form-select" disabled={!affiliate}>
+                  {program.actions.map(action => <option value={action} selected={action === campaign.affiliate_action}>
+                    {bookingActions[action].en} {program.name}
+                  </option>)}
+                </select>
+              </div>
+              <div class="col-12" data-affiliate hidden={!affiliate}>
+                <label class="form-label" for="booking-url">{program.name} affiliate link</label>
+                <input id="booking-url" name="affiliate_url" class="form-control" type="url" maxlength="2048"
+                  autocomplete="off" spellcheck="false" value={campaign.affiliate_url} disabled={!affiliate} aria-describedby="url-hint" />
+                <p class="form-text mb-0" id="url-hint">
+                  {partner.data.affiliate_program === "booking.com"
+                    ? "Paste a direct Booking.com property link with your affiliate ID. Leave dates and guests out so visitors can supply their own."
+                    : "Paste the full HTTPS tracking link from " + partner.data.affiliate_program + " or www." + partner.data.affiliate_program + ". Leave blank for a draft."}
+                </p>
+              </div>
+            </>}
           </div>
           <label class="d-flex align-items-start gap-2 mt-3">
             <input class="mt-1" type="checkbox" name="show_credit" value="yes" checked={campaign.show_credit} />
-            Show this credit during the approved dates
+            Show on the published guide during the approved dates
           </label>
-          <div id="credit-preview" class="border-top mt-3 pt-3" hidden={!campaign.credit_en || !campaign.credit_km}>
+          {program && <div data-affiliate id="booking-preview" class="border-top mt-3 pt-3" hidden={!affiliate}>
+            <h2>Booking preview</h2>
+            {(["en", "km"] as const).map(lang =>
+              <div lang={lang} class="mt-2">
+                <small class="d-block text-body-secondary">{commissionNotice[lang]}</small>
+                <strong class="text-danger"><span></span> {program.name} ↗</strong>
+              </div>)}
+          </div>}
+          <div id="credit-preview" class="border-top mt-3 pt-3" hidden={affiliate || !campaign.credit_en || !campaign.credit_km}>
             <h2>Credit preview</h2>
             <PartnerCredit lang="en" kind={campaign.kind} name={campaign.credit_en ?? ""} />
             <PartnerCredit lang="km" kind={campaign.kind} name={campaign.credit_km ?? ""} />
@@ -116,13 +160,29 @@ if (form && !destinations.error && !error) {
 </AdminLayout>
 
 <script>
-  import { creditLabel } from "../../../lib/partnerships";
+  import { bookingActions, creditLabel } from "../../../lib/partnerships";
 
   const preview = document.querySelector<HTMLElement>("#credit-preview");
   const form = preview?.closest("form");
   if (form && preview) {
-    form.addEventListener("input", () => {
-      const kind = form.querySelector<HTMLSelectElement>("#kind")!.value;
+    const type = form.querySelector<HTMLSelectElement>("#kind")!;
+    const option = form.querySelector<HTMLSelectElement>("#booking-action");
+    const update = () => {
+      const kind = type.value;
+      const affiliate = kind === "affiliate";
+      form.querySelector("#destination-field")!.className = affiliate ? "col-lg-6" : "col-lg-4";
+      for (const group of form.querySelectorAll<HTMLElement>("[data-credit], [data-affiliate]")) {
+        group.hidden = group.hasAttribute("data-credit") === affiliate;
+        for (const field of group.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input,select")) field.disabled = group.hidden;
+      }
+      if (affiliate && option) {
+        preview.hidden = true;
+        const label = bookingActions[option.value as keyof typeof bookingActions];
+        for (const lang of ["en", "km"] as const) {
+          form.querySelector('#booking-preview [lang="' + lang + '"] span')!.textContent = label[lang];
+        }
+        return;
+      }
       let complete = true;
       for (const lang of ["en", "km"] as const) {
         const name = form.querySelector<HTMLInputElement>("#credit_" + lang)!.value.trim();
@@ -132,6 +192,8 @@ if (form && !destinations.error && !error) {
         if (!name) complete = false;
       }
       preview.hidden = !complete;
-    });
+    };
+    update();
+    for (const field of form.querySelectorAll("#kind, #credit_en, #credit_km, #booking-action")) field.addEventListener("input", update);
   }
 </script>

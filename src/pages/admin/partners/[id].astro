@@ -1,7 +1,7 @@
 ---
 import AdminLayout from "../../../layouts/AdminLayout.astro";
 import { businessContext, businessError, conflictMessage } from "../../../lib/admin-business";
-import { partnerFields, recordId } from "../../../lib/partnerships";
+import { affiliatePrograms, applicationStages, getProgram, partnerFields, recordId } from "../../../lib/partnerships";
 
 const ctx = await businessContext(Astro);
 if (ctx instanceof Response) return ctx;
@@ -9,10 +9,14 @@ const { supabase, form } = ctx;
 const id = recordId(Astro.params.id);
 if (!id && Astro.params.id !== "new") return Astro.redirect("/admin/partners", 303);
 const { data: current, error: loadError } = id
-  ? await supabase.from("partners").select("id,name,contact_name,contact_email,notes,updated_at").eq("id", id).maybeSingle()
+  ? await supabase.from("partners").select("id,name,contact_name,contact_email,notes,affiliate_program,affiliate_status,updated_at").eq("id", id).maybeSingle()
   : { data: null, error: null };
 if (id && !current && !loadError) return Astro.redirect("/admin/partners", 303);
-const { values, error: validation } = partnerFields(form ?? new URLSearchParams());
+const domain = Astro.url.searchParams.get("program");
+const preset = getProgram(domain);
+const { values, error: validation } = partnerFields(form ?? new URLSearchParams(
+  preset && domain ? { name: preset.name, affiliate_program: domain } : {},
+));
 const partner = !form && current ? current : values;
 let error = form ? validation : "";
 const version = form ? form.get("version") : current?.updated_at;
@@ -23,7 +27,9 @@ if (form && !loadError && !error) {
       ? await supabase.from("partners").update(values).eq("id", current.id).eq("updated_at", current.updated_at).select("id").maybeSingle()
       : await supabase.from("partners").insert(values).select("id").single();
     if (result.data) return Astro.redirect("/admin/partners/" + result.data.id + "?saved=1", 303);
-    error = result.error ? "Unable to save the organization. Please try again." : conflictMessage;
+    if (result.error?.code === "23505") error = "This program is already listed. Open it from Partners & sponsors.";
+    else if (result.error?.code === "23503") error = "This program has linked campaigns. Pause the program or remove its links before switching.";
+    else error = result.error ? businessError(result.error) : conflictMessage;
   }
 }
 ---
@@ -32,7 +38,7 @@ if (form && !loadError && !error) {
     <header class="d-flex flex-wrap align-items-center justify-content-between gap-3">
       <div>
         <a class="small" href="/admin/partners">← Partners &amp; sponsors</a>
-        <h1 class="mt-2">{current ? current.name : "Add organization"}</h1>
+        <h1 class="mt-2">{current ? current.name : preset ? "Add " + preset.name : "Add organization"}</h1>
       </div>
       {current && <div class="d-flex flex-wrap gap-2">
         <a class="btn btn-outline-secondary" href={"/admin/campaigns?partner=" + id}>View campaigns</a>
@@ -45,11 +51,27 @@ if (form && !loadError && !error) {
         {!form && Astro.url.searchParams.get("saved") === "1" && <p class="alert alert-success" role="status">Organization saved. You can now add a campaign.</p>}
         {error && <p class="alert alert-danger" role="alert">{error}</p>}
         <h2>Private details</h2>
-        <p class="small text-body-secondary">Only administrators can see these details. Public names are set separately for each campaign.</p>
+        <p class="small text-body-secondary">Only administrators can see these details.</p>
         <div class="row g-3">
           <div class="col-12">
             <label class="form-label" for="name">Organization name</label>
             <input class="form-control" id="name" name="name" value={partner.name} required maxlength="120" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="program">Affiliate program</label>
+            <select id="program" class="form-select" name="affiliate_program">
+              <option value="">None</option>
+              {Object.entries(affiliatePrograms).map(([key, item]) =>
+                <option value={key} selected={partner.affiliate_program === key}>{item.name}</option>)}
+            </select>
+          </div>
+          <div class="col-md-6" id="application" hidden={!partner.affiliate_program}>
+            <label class="form-label" for="stage">Application stage</label>
+            <select id="stage" class="form-select" name="affiliate_status" disabled={!partner.affiliate_program}>
+              {Object.entries(applicationStages).map(([key, label]) =>
+                <option value={key} selected={partner.affiliate_status === key}>{label}</option>)}
+            </select>
+            <p class="form-text mb-0">Select Approved only after partner confirmation. Pausing hides all links for this program.</p>
           </div>
           <div class="col-md-6">
             <label class="form-label" for="contact">Contact name (optional)</label>
@@ -71,3 +93,17 @@ if (form && !loadError && !error) {
       </form>}
   </section>
 </AdminLayout>
+
+<script>
+  const program = document.querySelector<HTMLSelectElement>("#program");
+  const stage = document.querySelector<HTMLSelectElement>("#stage");
+  const application = document.querySelector<HTMLElement>("#application");
+  if (program && stage && application) {
+    program.addEventListener("change", () => {
+      application.hidden = stage.disabled = !program.value;
+      stage.value = "prospect";
+      const name = document.querySelector<HTMLInputElement>("#name");
+      if (name && !name.value.trim() && program.value) name.value = program.selectedOptions[0].text;
+    });
+  }
+</script>

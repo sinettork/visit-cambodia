@@ -84,8 +84,8 @@ test("region dates ignore cards beyond the visible limit for a listing type", ()
 });
 
 test("authored destination advice and budget updates count toward lastmod", () => {
-  const xml = buildSitemap([record("kampot"), record("siem-reap")], [place("angkor-wat"), place("koh-rong")]);
-  for (const path of ["/regions/kampot", "/regions/siem-reap", "/destinations/angkor-wat", "/destinations/koh-rong", "/travel-budget"]) {
+  const xml = buildSitemap([record("kampot"), record("siem-reap"), record("phnom-penh")], [place("angkor-wat"), place("koh-rong")]);
+  for (const path of ["/regions/kampot", "/regions/siem-reap", "/regions/phnom-penh", "/destinations/angkor-wat", "/destinations/koh-rong", "/travel-budget", "/itineraries"]) {
     assert.equal(lastmod(xml, "/km" + path), new Date(pageRevisions[path]).toISOString());
   }
 });

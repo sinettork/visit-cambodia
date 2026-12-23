@@ -4,8 +4,7 @@ export type ItineraryDay = {
   title_en: string;
   description_km: string;
   description_en: string;
-  highlights_km: string[];
-  highlights_en: string[];
+  highlights: { en: string; km: string; path?: string }[];
 };
 
 export type Itinerary = {
@@ -59,8 +58,12 @@ export const sampleItineraries: Itinerary[] = [
         title_en: "Day 1: Angkor Wat Sunrise & Angkor Thom",
         description_km: "ក្រោកពីព្រលឹមដើម្បីទស្សនាថ្ងៃរះដ៏អស្ចារ្យនៅមុខស្រះស្រង់អង្គរវត្ត។ បន្ទាប់មកទស្សនាប្រាសាទបាយ័ន ខ្លោងទ្វារទន្លេអុំ និងប្រាសាទតាព្រហ្ម។",
         description_en: "Wake up early for the iconic sunrise behind Angkor Wat. Continue to Angkor Thom's Bayon Temple and the iconic jungle-clad Ta Prohm.",
-        highlights_km: ["ទស្សនាថ្ងៃរះអង្គរវត្ត", "ប្រាសាទបាយ័នមុខបួន", "ប្រាសាទតាព្រហ្មឫសឈើ", "ញ៉ាំអាហារពេលល្ងាចនៅ Pub Street"],
-        highlights_en: ["Angkor Wat reflecting pool sunrise", "Bayon smiling faces", "Ta Prohm tree roots", "Dinner along Pub Street / Old Market"],
+        highlights: [
+          { en: "Sunrise at the Angkor Wat reflecting pool", km: "ទស្សនាថ្ងៃរះអង្គរវត្ត", path: "/destinations/angkor-wat" },
+          { en: "The stone faces of Bayon Temple", km: "ប្រាសាទបាយ័នមុខបួន", path: "/destinations/bayon-temple" },
+          { en: "Tree roots at Ta Prohm", km: "ប្រាសាទតាព្រហ្មឫសឈើ", path: "/destinations/ta-prohm" },
+          { en: "Dinner along Pub Street / Old Market", km: "ញ៉ាំអាហារពេលល្ងាចនៅ Pub Street" },
+        ],
       },
       {
         day: 2,
@@ -68,8 +71,12 @@ export const sampleItineraries: Itinerary[] = [
         title_en: "Day 2: Banteay Srei & Sunset at Phnom Bakheng",
         description_km: "ធ្វើដំណើរទៅទស្សនាប្រាសាទបន្ទាយស្រីដែលល្បីល្បាញខាងក្បូរក្បាច់ចម្លាក់ថ្មភក់ពណ៌ផ្កាឈូកយ៉ាងល្អិតល្អន់។ ពេលល្ងាចឡើងភ្នំបាខែងមើលថ្ងៃលិច។",
         description_en: "Travel out to Banteay Srei, the jewel of Khmer art with intricate pink sandstone carvings, followed by a panoramic sunset atop Phnom Bakheng.",
-        highlights_km: ["ប្រាសាទបន្ទាយស្រី", "សារមន្ទីរមីន", "មើលថ្ងៃលិចលើភ្នំបាខែង", "ទស្សនាសៀកហ្វារ (Phare Circus)"],
-        highlights_en: ["Intricate carvings of Banteay Srei", "Cambodia Landmine Museum", "Phnom Bakheng hill sunset", "Phare Circus live performance"],
+        highlights: [
+          { en: "Intricate carvings of Banteay Srei", km: "ប្រាសាទបន្ទាយស្រី" },
+          { en: "Cambodia Landmine Museum", km: "សារមន្ទីរមីន" },
+          { en: "Phnom Bakheng hill sunset", km: "មើលថ្ងៃលិចលើភ្នំបាខែង" },
+          { en: "Phare Circus live performance", km: "ទស្សនាសៀកហ្វារ (Phare Circus)" },
+        ],
       },
       {
         day: 3,
@@ -77,8 +84,12 @@ export const sampleItineraries: Itinerary[] = [
         title_en: "Day 3: Tonle Sap Floating Village & Artisans",
         description_km: "ជិះទូកទស្សនាភូមិបណ្តែតទឹកកំពង់ភ្លុកលើបឹងទន្លេសាប និងព្រៃលិចទឹក។ រសៀលចូលទស្សនាសិប្បកម្មអង្គរ (Artisans Angkor) និងផ្សារចាស់។",
         description_en: "Take a scenic boat excursion through the stilted and floating villages of Kampong Phluk on Tonle Sap Lake, then explore local crafts at Artisans Angkor.",
-        highlights_km: ["ភូមិបណ្តែតទឹកកំពង់ភ្លុក", "ទូកកម្សាន្តព្រៃលិចទឹក", "សិប្បកម្មអង្គរ", "ទិញវត្ថុអនុស្សាវរីយ៍នៅផ្សារចាស់"],
-        highlights_en: ["Kampong Phluk stilt village", "Mangrove canoe ride", "Artisans Angkor silk & stone workshops", "Old Market souvenir shopping"],
+        highlights: [
+          { en: "Kampong Phluk stilt village", km: "ភូមិបណ្តែតទឹកកំពង់ភ្លុក", path: "/regions/siem-reap" },
+          { en: "Mangrove canoe ride", km: "ទូកកម្សាន្តព្រៃលិចទឹក" },
+          { en: "Artisans Angkor silk & stone workshops", km: "សិប្បកម្មអង្គរ" },
+          { en: "Old Market souvenir shopping", km: "ទិញវត្ថុអនុស្សាវរីយ៍នៅផ្សារចាស់" },
+        ],
       },
     ],
   },
@@ -109,8 +120,11 @@ export const sampleItineraries: Itinerary[] = [
         title_en: "Day 1: Kep Seafood & Colonial Villas",
         description_km: "ធ្វើដំណើរដល់ក្រុងកែប ញ៉ាំក្តាមសមុទ្រស្រស់ឆាម្រេចខ្ចីនៅផ្សារក្តាម ដើរលេងឆ្នេរកែប និងទស្សនាវីឡាបារាំងបុរាណ។",
         description_en: "Arrive in Kep, indulge in world-famous stir-fried crab with green pepper at the Crab Market, and explore abandoned mid-century villas.",
-        highlights_km: ["ញ៉ាំក្តាមស្រស់នៅផ្សារក្តាមកែប", "រូបសំណាកស្រីស្អាត និងក្តាមសមុទ្រ", "ដើរព្រៃឧទ្យានជាតិកែប"],
-        highlights_en: ["Kep Crab Market lunch", "Sailing Club sunset drinks", "Kep National Park sunset ridge trail"],
+        highlights: [
+          { en: "Kep Crab Market lunch", km: "ញ៉ាំក្តាមស្រស់នៅផ្សារក្តាមកែប", path: "/destinations/kep-crab-market" },
+          { en: "Sailing Club sunset drinks", km: "រូបសំណាកស្រីស្អាត និងក្តាមសមុទ្រ" },
+          { en: "Kep National Park sunset ridge trail", km: "ដើរព្រៃឧទ្យានជាតិកែប", path: "/destinations/kep-national-park" },
+        ],
       },
       {
         day: 2,
@@ -118,8 +132,11 @@ export const sampleItineraries: Itinerary[] = [
         title_en: "Day 2: Bokor Hill Station & Kampot Riverside",
         description_km: "ឡើងលើកំពូលភ្នំបូកគោដើម្បីទទួលអារម្មណ៍ត្រជាក់ ទស្សនាសំណង់អគារបារាំងបុរាណ វត្តសំពៅប្រាំ និងទឹកធ្លាក់ពពកវិល។ ពេលល្ងាចជិះទូកមើលអំពិលអំពែកតាមស្ទឹងកំពត។",
         description_en: "Ascend Bokor Mountain to explore the historic French hill station, Sampov Pram pagoda, and cool highland vistas. In the evening, enjoy a firefly cruise on Kampot River.",
-        highlights_km: ["ភ្នំបូកគោ និងអាកាសធាតុត្រជាក់", "ចម្ការម្រេចឡាផ្លានតាសិន", "ជិះទូកមើលថ្ងៃលិច និងអំពិលអំពែកស្ទឹងកំពត"],
-        highlights_en: ["Bokor Palace & misty lookout", "La Plantation pepper tour", "Kampot riverside sunset and firefly boat"],
+        highlights: [
+          { en: "Bokor Palace & misty lookout", km: "ភ្នំបូកគោ និងអាកាសធាតុត្រជាក់", path: "/destinations/bokor-national-park" },
+          { en: "La Plantation pepper tour", km: "ចម្ការម្រេចឡាផ្លានតាសិន", path: "/destinations/la-plantation-pepper-farm" },
+          { en: "Kampot riverside sunset and firefly boat", km: "ជិះទូកមើលថ្ងៃលិច និងអំពិលអំពែកស្ទឹងកំពត", path: "/regions/kampot" },
+        ],
       },
       {
         day: 3,
@@ -127,8 +144,11 @@ export const sampleItineraries: Itinerary[] = [
         title_en: "Day 3: Island Escape to Koh Rong",
         description_km: "ជិះរថយន្តទៅកាន់ខេត្តព្រះសីហនុ និងបន្តជិះកប៉ាល់ល្បឿនលឿនទៅកាន់កោះរ៉ុង។ សម្រាកលើឆ្នេរខ្សាច់ស និងមុជទឹកមើលផ្កាថ្ម។",
         description_en: "Transfer to Sihanoukville and catch the fast ferry to Koh Rong. Check into a beachside bungalow and spend the day swimming and snorkeling in clear waters.",
-        highlights_km: ["ជិះកប៉ាល់ល្បឿនលឿន", "ឆ្នេរខ្សាច់សកោះរ៉ុង", "មុជទឹកមើលផ្កាថ្ម (Snorkeling)"],
-        highlights_en: ["Speedboat crossing", "Powder white sands of Sok San / Koh Touch", "Snorkeling and coral reef boat trip"],
+        highlights: [
+          { en: "Speedboat crossing", km: "ជិះកប៉ាល់ល្បឿនលឿន" },
+          { en: "Koh Rong beaches at Sok San or Koh Touch", km: "ឆ្នេរខ្សាច់សកោះរ៉ុង", path: "/destinations/koh-rong" },
+          { en: "Snorkeling and coral reef boat trip", km: "មុជទឹកមើលផ្កាថ្ម (Snorkeling)" },
+        ],
       },
       {
         day: 4,
@@ -136,8 +156,11 @@ export const sampleItineraries: Itinerary[] = [
         title_en: "Day 4: Morning Swim & Return",
         description_km: "ស្រូបខ្យល់អាកាសបរិសុទ្ធពេលព្រឹកលើកោះ ហែលទឹក និងធ្វើដំណើរត្រឡប់មកកាន់រាជធានីភ្នំពេញតាមផ្លូវល្បឿនលឿន។",
         description_en: "Enjoy a final sunrise swim and beachside breakfast before boarding the return ferry and taking the expressway back to Phnom Penh.",
-        highlights_km: ["ហែលទឹកពេលព្រឹកព្រលឹម", "កាហ្វេមាត់ឆ្នេរ", "ធ្វើដំណើរតាមផ្លូវល្បឿនលឿនភ្នំពេញ-ព្រះសីហនុ"],
-        highlights_en: ["Peaceful morning beach dip", "Expressway journey back to Phnom Penh"],
+        highlights: [
+          { en: "Peaceful morning beach dip", km: "ហែលទឹកពេលព្រឹកព្រលឹម" },
+          { en: "Coffee by the beach", km: "កាហ្វេមាត់ឆ្នេរ" },
+          { en: "Expressway journey back to Phnom Penh", km: "ធ្វើដំណើរតាមផ្លូវល្បឿនលឿនភ្នំពេញ-ព្រះសីហនុ" },
+        ],
       },
     ],
   },
@@ -168,8 +191,11 @@ export const sampleItineraries: Itinerary[] = [
         title_en: "Day 1: Royal Grandeur & Sunset River Cruise",
         description_km: "ទស្សនាព្រះបរមរាជវាំង ព្រះវិហារព្រះកែវមរកត និងសារមន្ទីរជាតិកម្ពុជា។ ពេលល្ងាចជិះទូកកម្សាន្តមើលថ្ងៃលិចលើទន្លេមេគង្គ និងទន្លេសាប។",
         description_en: "Explore the glittering Throne Hall and Silver Pagoda inside the Royal Palace, discover Khmer art at the National Museum, and take an evening Mekong sunset boat ride.",
-        highlights_km: ["ព្រះបរមរាជវាំង និងព្រះវិហារប្រាក់", "សារមន្ទីរជាតិកម្ពុជា", "ទូកកម្សាន្តមើលថ្ងៃលិចទន្លេចតុមុខ"],
-        highlights_en: ["Royal Palace & Silver Pagoda", "National Museum masterpieces", "Mekong & Tonle Sap sunset boat cruise"],
+        highlights: [
+          { en: "Royal Palace & Silver Pagoda", km: "ព្រះបរមរាជវាំង និងវត្តព្រះកែវមរកត", path: "/destinations/royal-palace" },
+          { en: "National Museum masterpieces", km: "សារមន្ទីរជាតិកម្ពុជា", path: "/destinations/national-museum-cambodia" },
+          { en: "Mekong & Tonle Sap sunset boat cruise", km: "ទូកកម្សាន្តមើលថ្ងៃលិចទន្លេចតុមុខ" },
+        ],
       },
       {
         day: 2,
@@ -177,8 +203,12 @@ export const sampleItineraries: Itinerary[] = [
         title_en: "Day 2: Historical Insights & Central Market",
         description_km: "ទស្សនាសារមន្ទីរប្រល័យពូជសាសន៍ទួលស្លែង វត្តភ្នំជាប្រវត្តិសាស្ត្រ និងទិញវត្ថុអនុស្សាវរីយ៍នៅផ្សារធំថ្មី (Central Market)។",
         description_en: "Visit the Tuol Sleng Genocide Museum for profound historical reflection, pay homage at historic Wat Phnom, and admire Art Deco architecture at Central Market.",
-        highlights_km: ["វត្តភ្នំ", "សារមន្ទីរទួលស្លែង", "ផ្សារធំថ្មី (Art Deco)", "ភ្លក់នំបញ្ចុក និងកាហ្វេខ្មែរ"],
-        highlights_en: ["Wat Phnom hilltop shrine", "Tuol Sleng Genocide Museum", "Central Market shopping", "Local street food tasting"],
+        highlights: [
+          { en: "Wat Phnom hilltop shrine", km: "វត្តភ្នំ" },
+          { en: "Tuol Sleng Genocide Museum", km: "សារមន្ទីរទួលស្លែង" },
+          { en: "Central Market shopping", km: "ផ្សារធំថ្មី (Art Deco)" },
+          { en: "Local street food tasting", km: "ភ្លក់នំបញ្ចុក និងកាហ្វេខ្មែរ" },
+        ],
       },
     ],
   },
@@ -209,8 +239,11 @@ export const sampleItineraries: Itinerary[] = [
         title_en: "Day 1: Journey to Sen Monorom & Sea Forest Lookout",
         description_km: "ធ្វើដំណើរឡើងទៅកាន់ខេត្តមណ្ឌលគិរី ស្រូបយកខ្យល់អាកាសត្រជាក់ ទស្សនាព្រៃស្រល់ និងមើលថ្ងៃលិចនៅសមុទ្រឈើ (Sea Forest)។",
         description_en: "Drive into the rolling highlands of Mondulkiri, take in the crisp mountain air, and watch the sunset over the vast canopy at the Sea Forest viewpoint.",
-        highlights_km: ["ទស្សនាទេសភាពសមុទ្រឈើ", "ភ្នំដោះក្រមុំ", "ភ្លក់កាហ្វេមណ្ឌលគិរី"],
-        highlights_en: ["Sea Forest panoramic viewpoint", "Phnom Doh Kromom sunset", "Authentic Mondulkiri coffee"],
+        highlights: [
+          { en: "Sea Forest panoramic viewpoint", km: "ទស្សនាទេសភាពសមុទ្រឈើ" },
+          { en: "Phnom Doh Kromom sunset", km: "ភ្នំដោះក្រមុំ" },
+          { en: "Mondulkiri coffee", km: "ភ្លក់កាហ្វេមណ្ឌលគិរី" },
+        ],
       },
       {
         day: 2,
@@ -218,8 +251,11 @@ export const sampleItineraries: Itinerary[] = [
         title_en: "Day 2: Ethical Elephant Walk & Bou Sra Waterfall",
         description_km: "ចំណាយពេលមួយថ្ងៃពេញក្នុងជម្រកដំរីធម្មជាតិ ដើរតាមដំរីក្នុងព្រៃដោយសេរី និងបន្តទៅទស្សនាទឹកធ្លាក់ប៊ូស្រាដ៏អស្ចារ្យ។",
         description_en: "Spend a respectful day trekking alongside rescued elephants with the Elephant Valley Project, followed by a visit to the roaring multi-tiered Bou Sra Waterfall.",
-        highlights_km: ["ដើរមើលដំរីក្នុងព្រៃធម្មជាតិ", "ទឹកធ្លាក់ប៊ូស្រា ៣ ជាន់", "ភ្លក់ម្ហូបជនជាតិដើមព្នង"],
-        highlights_en: ["Ethical elephant observation in jungle", "Bou Sra Waterfall", "Indigenous Bunong cultural encounter"],
+        highlights: [
+          { en: "Ethical elephant observation in jungle", km: "ដើរមើលដំរីក្នុងព្រៃធម្មជាតិ" },
+          { en: "Bou Sra Waterfall", km: "ទឹកធ្លាក់ប៊ូស្រា ៣ ជាន់", path: "/destinations/bou-sra-waterfall" },
+          { en: "Indigenous Bunong cultural encounter", km: "ភ្លក់ម្ហូបជនជាតិដើមព្នង" },
+        ],
       },
       {
         day: 3,
@@ -227,8 +263,11 @@ export const sampleItineraries: Itinerary[] = [
         title_en: "Day 3: Journey to Banlung & Yeak Laom Lake",
         description_km: "បន្តដំណើរទៅកាន់ក្រុងបានលុង ខេត្តរតនគិរី និងចុះហែលទឹកក្នុងបឹងភ្នំភ្លើងយក្សឡោមដ៏ពិសិដ្ឋ និងថ្លាឈ្វេង។",
         description_en: "Travel northward to Banlung, Ratanakiri. Spend the afternoon swimming and walking the serene forest circuit around the emerald Yeak Laom volcanic lake.",
-        highlights_km: ["បឹងភ្នំភ្លើងយក្សឡោម", "ហែលទឹកបឹងធម្មជាតិ", "ទស្សនាសិប្បកម្មជនជាតិដើមទំពួន"],
-        highlights_en: ["Yeak Laom volcanic crater lake", "Emerald water swim", "Indigenous Tampuan crafts"],
+        highlights: [
+          { en: "Yeak Laom volcanic crater lake", km: "បឹងភ្នំភ្លើងយក្សឡោម", path: "/destinations/yeak-laom-lake" },
+          { en: "Emerald water swim", km: "ហែលទឹកបឹងធម្មជាតិ" },
+          { en: "Indigenous Tampuan crafts", km: "ទស្សនាសិប្បកម្មជនជាតិដើមទំពួន" },
+        ],
       },
       {
         day: 4,
@@ -236,8 +275,10 @@ export const sampleItineraries: Itinerary[] = [
         title_en: "Day 4: Ka Choung Waterfall & Return Journey",
         description_km: "ទស្សនាទឹកធ្លាក់កាចាញ ឬកាចាង មុនពេលចាប់ផ្តើមធ្វើដំណើរត្រឡប់មកវិញដោយសុវត្ថិភាព។",
         description_en: "Visit Ka Choung or Ka Chang Waterfall and pick up local roasted cashews before heading on your return journey.",
-        highlights_km: ["ទឹកធ្លាក់កាចាញ", "ទិញគ្រាប់ស្វាយចន្ទីរតនគិរី"],
-        highlights_en: ["Ka Choung cascade", "Fresh roasted cashew nuts"],
+        highlights: [
+          { en: "Ka Choung cascade", km: "ទឹកធ្លាក់កាចាញ" },
+          { en: "Fresh roasted cashew nuts", km: "ទិញគ្រាប់ស្វាយចន្ទីរតនគិរី" },
+        ],
       },
     ],
   },

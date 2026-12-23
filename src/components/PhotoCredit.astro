@@ -5,20 +5,49 @@ import type { DestinationPhoto } from "../lib/destinationPhotos";
 interface Props {
   photo: DestinationPhoto;
   lang: Lang;
+  variant?: "overlay" | "inline" | "list";
 }
-const { photo, lang } = Astro.props;
-const { attribution } = photo;
+const { photo, lang, variant = "inline" } = Astro.props;
+const { attribution, credit } = photo;
+const label = lang === "km" ? "ប្រភពរូបភាព" : "Photo credit";
+const author = attribution ? attribution.author + " · " + attribution.license : credit;
 ---
-{attribution ? (
-  <details class="photo-credit">
-    <summary>{attribution.author} · {attribution.license}</summary>
-    <span>{attribution.title}{attribution.license !== "Unsplash" && (lang === "km" ? " · ប្តូរទំហំ និងទ្រង់ទ្រាយ" : " · Resized for web")}</span>
-    <span>{attribution.source}</span>
-    <span>{attribution.licenseUrl}</span>
+{author && (
+  <details class="photo-credit" data-variant={variant}>
+    <summary title={label}>
+      {variant === "overlay" ? (
+        <>
+          <span class="sr-only">{label}</span>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 11v5M12 7.5v.3" />
+          </svg>
+        </>
+      ) : variant === "list" ? author : label}
+    </summary>
+    <div>
+      {variant !== "list" && <strong>{author}</strong>}
+      {attribution && (
+        <>
+          <span>{attribution.title}{attribution.license !== "Unsplash" && (lang === "km" ? " · ប្តូរទំហំ និងទ្រង់ទ្រាយ" : " · Resized for web")}</span>
+          <span>{attribution.source}</span>
+          <span>{attribution.licenseUrl}</span>
+        </>
+      )}
+    </div>
   </details>
-) : photo.credit}
+)}
 <style>
-  .photo-credit { display: inline-block; max-width: 100%; vertical-align: top; overflow-wrap: anywhere; }
-  summary { cursor: pointer; }
-  span { display: block; user-select: text; }
+  .photo-credit { max-width: 100%; overflow-wrap: anywhere; }
+  summary { width: fit-content; min-height: 32px; cursor: pointer; }
+  summary:hover { color: var(--red); }
+  .photo-credit[data-variant="overlay"] summary {
+    position: absolute; inset: -44px 8px auto auto; display: grid; place-items: center;
+    width: 36px; height: 36px; border-radius: 50%; list-style: none;
+    background: #0008; color: white;
+  }
+  .photo-credit[data-variant="overlay"] summary::-webkit-details-marker { display: none; }
+  .photo-credit[data-variant="overlay"]:is([open], :hover) summary { background: #000c; }
+  div { padding-block: 10px; line-height: 1.65; user-select: text; }
+  span:not(.sr-only) { display: block; }
 </style>

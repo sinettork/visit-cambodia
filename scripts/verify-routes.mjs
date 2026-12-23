@@ -1,4 +1,5 @@
 import { isGovernmentLink } from "../src/lib/content-links.ts";
+import { validAffiliateUrl } from "../src/lib/partnerships.ts";
 import { siteName, siteOrigin } from "../src/lib/site.ts";
 import { rielBanknotes } from "../src/data/riel-banknotes.ts";
 import { activities } from "../src/data/experiences.ts";
@@ -27,8 +28,18 @@ const routes = [
   "/km/explore",
   "/en/explore?page=2",
   "/km/explore?page=2",
+  "/en/explore?type=accommodation",
+  "/km/explore?type=accommodation",
+  "/en/destinations/raffles-grand-hotel-angkor",
+  "/km/destinations/raffles-grand-hotel-angkor",
+  "/en/booking/raffles-grand-hotel-angkor",
+  "/km/booking/raffles-grand-hotel-angkor",
+  "/en/booking/veranda-natural-resort-kep",
+  "/km/booking/veranda-natural-resort-kep",
   "/en/regions/siem-reap",
   "/km/regions/siem-reap",
+  "/en/regions/phnom-penh",
+  "/km/regions/phnom-penh",
   "/en/destinations/angkor-wat",
   "/km/destinations/angkor-wat",
   "/en/tools",
@@ -50,14 +61,45 @@ const routes = [
 
 function checkPublicUI(route, html) {
   const problems = [];
-  for (const [, url] of html.matchAll(/<(?:a|iframe)\b[^>]*?\s(?:href|src)="([^"]+)"/gi)) {
+  const booking = route.includes("/booking/");
+  if (route.endsWith("type=accommodation") && (!html.includes('id="stay-plan"') || html.includes("data-checkin")))
+    problems.push("stay search should only ask for location or property");
+  if (html.includes("copy-enquiry")) problems.push("retired booking enquiry");
+  if (booking && new Set([...html.matchAll(/\sdata-affiliate="([^"]+)"/g)].map(match => match[1])).size < 2)
+    problems.push("booking chooser needs at least two providers");
+  if (html.includes("data-checkin") && !['data-affiliate="booking.com"', "data-checkout", "data-adults", "data-rooms"].every(value => html.includes(value)))
+    problems.push("unexpected or incomplete optional travel dates");
+  if (booking && (!html.includes('href="' + route.replace("/booking/", "/destinations/") + '"')
+      || /adsbygoogle\.js|googletagmanager\.com/.test(html.split("</head>")[0]))) problems.push("booking navigation or privacy");
+  for (const [tag, url] of html.matchAll(/<(?:a|iframe)\b[^>]*?\s(?:href|src)="([^"]+)"[^>]*>/gi)) {
+    const program = tag.match(/\sdata-affiliate="([^"]+)"/)?.[1];
+    if (program && tag.startsWith("<a ") && /^\/(en|km)\/(destinations|booking)\//.test(route)
+      && tag.includes(' rel="sponsored nofollow noopener noreferrer"') && validAffiliateUrl(program, url)) continue;
     if (!/^(?:\/(?![\/\\])|#|mailto:|tel:)/.test(url) && !isGovernmentLink(url)) {
       problems.push("unapproved public link " + url);
     }
   }
-  if (/\b(?:example rate|lorem ipsum|demo content|coming soon|localhost|wider trip through)\b/i.test(
-    html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "").replace(/<[^>]*>/g, " ")
-  )) problems.push("unfinished public copy");
+  const copy = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+  if (/\b(?:example rate|lorem ipsum|demo content|coming soon|localhost|wider trip through|confirm local details before travelling)\b/i.test(copy))
+    problems.push("unfinished public copy");
+  if (/\/(destinations|regions)\//.test(route)) {
+    if (/Confirm with the property|Not yet confirmed|No verified listings are available yet|មិនទាន់បញ្ជាក់|សូមបញ្ជាក់ម៉ោងជាមួយកន្លែងស្នាក់នៅ/.test(copy))
+      problems.push("placeholder guide details");
+    if (html.includes('id="place-sources"') || /<summary\b[^>]*>\s*<span>\s*(?:Sources|ប្រភពព័ត៌មាន)\s*<\/span>/.test(html))
+      problems.push("editorial source list in guide");
+  }
+  if (route.endsWith("/itineraries")) {
+    for (const trip of sampleItineraries) {
+      for (const stop of trip.days.flatMap(day => day.highlights)) {
+        if (stop.path && !html.includes('href="' + route.slice(0, 3) + stop.path + '"'))
+          problems.push("missing itinerary guide link " + stop.path);
+      }
+    }
+  }
+  if (route.startsWith("/km/explore") && copy.includes("ស្នាក់នៅនៅ"))
+    problems.push("repeated Khmer preposition in stay heading");
+  if (/href="https:\/\/ctb\.gov\.kh\/travel-tips\/|href="https:\/\/data\.mef\.gov\.kh\/datasets\/pd_68e370856a965e00074a5e7b/.test(html))
+    problems.push("editorial reference link");
   if (route.endsWith("/travel-budget") && !html.includes('id="budget-results"')) problems.push("missing budget calculator");
   if (route.endsWith("/tools")) {
     if (!html.includes('id="riel-banknotes"') || !html.includes('id="banknote-viewer"')) problems.push("missing banknote viewer");
@@ -69,7 +111,7 @@ function checkPublicUI(route, html) {
       }
     }
   }
-  if (!html.includes('name="robots" content="index,follow"')) problems.push("public indexing disabled");
+  if (!html.includes('name="robots" content="' + (booking ? "noindex" : "index") + ',follow"')) problems.push("unexpected indexing setting");
   if ((html.match(/<h1\b/g) ?? []).length !== 1) problems.push("expected one page heading");
   const topLinks = html.match(/<a\b[^>]*\shref="#top"[^>]*>/g) ?? [];
   const topLabel = route.startsWith("/km/") || route === "/km" ? "ត្រឡប់ទៅកំពូល" : "Back to top";
@@ -93,6 +135,11 @@ function checkPublicUI(route, html) {
     if (/\/(regions|destinations)\//.test(route) &&
         (!page?.mainEntity?.name || page.breadcrumb?.itemListElement?.at(-1)?.item !== siteOrigin + route)) {
       problems.push("missing guide or breadcrumb markup");
+    }
+    for (const attraction of page?.mainEntity?.containsPlace ?? []) {
+      const { pathname } = new URL(attraction.url);
+      if (!pathname.startsWith(route.slice(0, 3) + "/destinations/") || !html.includes('href="' + pathname + '"'))
+        problems.push("destination markup does not match a visible local guide link");
     }
   } catch {
     problems.push("invalid JSON-LD");
@@ -142,7 +189,7 @@ function checkPublicUI(route, html) {
     if (!saves.some(save => save.includes(`data-favorite="${slug}"`))) problems.push("missing save control for " + slug);
   }
   // Each link takes its accessible name directly from the visible place title and metadata.
-  if (cards.some(card => !/<h3\b[^>]*>\s*[^\s<]/.test(card) || !/href="\/(en|km)\/destinations\/[^"]+"/.test(card)) ||
+  if (cards.some(card => !/<h3\b[^>]*>\s*[^\s<]/.test(card) || !card.includes('href="' + route.slice(0, 3) + "/destinations/")) ||
       saves.length !== cards.length + Number(detail) + tripSuggestions.length) {
     problems.push("place link or save control missing");
   }
@@ -209,7 +256,9 @@ for (const route of routes) {
   }
   const localized = /^\/(en|km)(?:\/|$)/.test(route);
   const html = localized ? await response.text() : "";
-  if (localized) ok = response.status === 200 && checkPublicUI(route, html);
+  if (localized && route.includes("/booking/") && response.status === 302) {
+    ok = new URL(location, base).href === new URL(route.replace("/booking/", "/destinations/"), base).href;
+  } else if (localized) ok = response.status === 200 && checkPublicUI(route, html);
   if (/^\/(en|km)\/(plan|tools)$/.test(route)) {
     const required = ['lang="' + route.slice(1, 3) + '"', 'id="emergency"', 'tel:117"', 'tel:118"', 'tel:119"'];
     if (route.endsWith("/plan")) {

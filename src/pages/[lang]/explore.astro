@@ -6,14 +6,15 @@ import FilterBar from "../../components/ui/FilterBar.astro";
 import SearchField from "../../components/ui/SearchField.astro";
 import SectionTitle from "../../components/ui/SectionTitle.astro";
 import ShareStory from "../../components/ui/ShareStory.astro";
-import { destinationCover, destinationPhoto } from "../../lib/destinationPhotos";
+import { destinationCover, destinationPhoto, provinceScenery } from "../../lib/destinationPhotos";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import GuideHeader from "../../components/GuideHeader.astro";
 import DestinationGrid from "../../components/DestinationGrid.astro";
+import { restrictedTemples } from "../../data/travel-essentials";
 import { searchLimit, tooManyRequests } from "../../lib/request-guard";
 import { buildExploreUrl, matchProvince, readExploreFilters } from "../../lib/search";
 import { explorePageSize as pageSize } from "../../lib/site";
-import { getPlaces, getProvinces, type Lang } from "../../lib/catalog";
+import { findStayLandmark, getPlaces, getProvinces, type Lang } from "../../lib/catalog";
 import { pick, T } from "../../lib/i18n";
 
 if (Astro.params.lang !== "en" && Astro.params.lang !== "km") return Astro.rewrite("/404");
@@ -22,12 +23,18 @@ const t = T[lang];
 const filters = readExploreFilters(Astro.url.searchParams, t.cats);
 if (!filters) return Astro.rewrite("/404");
 const { q, province, category, type, page } = filters;
+const stays = type === "accommodation";
+const Toolbar = stays ? "div" : "form";
+const stayUrl = buildExploreUrl(lang, { type: "accommodation" });
 if (q) {
   const wait = searchLimit(Astro.clientAddress);
   if (wait) return tooManyRequests(wait, lang);
 }
 const provinces = await getProvinces();
-const match = q ? matchProvince(provinces, q) : undefined;
+const provinceMatch = q ? matchProvince(provinces, q) : undefined;
+// Resolve an exact landmark name to its province. This does not imply a walking distance.
+const landmark = stays && q && !provinceMatch ? await findStayLandmark(q) : null;
+const match = provinceMatch ?? (landmark && !restrictedTemples.has(landmark.slug) ? landmark.province : undefined);
 const selectedProvince = province ? provinces.find(item => item.slug === province) : match;
 if (province && !selectedProvince) return Astro.rewrite("/404");
 const conflict = !!(match && province && match.slug !== province);
@@ -36,11 +43,20 @@ const result = conflict
   : await getPlaces({ q: match ? undefined : q, province: match?.slug ?? province, category, type, page, pageSize });
 const km = lang === "km";
 const tabs = [["", t.all], ...Object.entries(t.placeFilters)];
-const activeFilters = [
-  selectedProvince && pick(selectedProvince, "name", lang),
-  category && t.cats[category as keyof typeof t.cats],
-].filter(Boolean);
-const title = [...activeFilters, type && t.placeTypes[type], match || !q ? t.destinations : t.searchAction].filter(Boolean).join(" · ");
+const locations = stays && !(q || province || category) && page === 1
+  ? [...new Set(result.items.map(item => item.province?.slug))].flatMap(slug => {
+      const location = provinces.find(item => item.slug === slug);
+      return location ? [{ name: pick(location, "name", lang), url: buildExploreUrl(lang, { type, province: slug }) }] : [];
+    }).slice(0, 5)
+  : [];
+const provinceLabel = selectedProvince && pick(selectedProvince, "name", lang);
+const categoryLabel = category && t.cats[category as keyof typeof t.cats];
+const activeFilters = [provinceLabel, categoryLabel].filter(Boolean);
+const area = provinceLabel || (km ? "កម្ពុជា" : "Cambodia");
+const activity = stays ? t.whereToStay : type === "restaurant" ? t.whereToEat
+  : type === "attraction" ? t.thingsToDo : km ? "កន្លែងដើរលេង" : "Places to visit";
+const directoryTitle = q && !match ? t.searchAction : activity + (km ? (stays ? "" : "នៅ") : " in ") + area;
+const title = categoryLabel ? directoryTitle + " – " + categoryLabel : directoryTitle;
 const totalPages = Math.ceil(result.total / result.pageSize);
 if (page > Math.max(1, totalPages)) {
   return Astro.redirect(buildExploreUrl(lang, {
@@ -61,13 +77,16 @@ const covers = {
   restaurant: ["kep-pepper", "50% 31%"],
   all: ["kampot", "50% 56%"],
 } as const;
-const [photo, position] = category && Object.hasOwn(covers, category)
+const [defaultPhoto, defaultPosition] = category && Object.hasOwn(covers, category)
   ? covers[category as keyof typeof covers] : covers[type ?? "all"];
+const scenery = selectedProvince && provinceScenery(selectedProvince.slug);
+const photo = scenery ?? defaultPhoto;
+const position = scenery && scenery !== defaultPhoto ? undefined : defaultPosition;
 // Rebuild search links from public filters alone. Never export a visitor's query
 // or a page number and cover that only make sense for private search results.
 const shareUrl = q ? new URL(buildExploreUrl(lang, { province, category, type }), Astro.site).href : undefined;
-const shareProvince = province && selectedProvince ? pick(selectedProvince, "name", lang) : "";
-const shareTopic = [category && t.cats[category as keyof typeof t.cats], type && t.placeTypes[type]].filter(Boolean).join(" · ");
+const shareProvince = province && provinceLabel || "";
+const shareTopic = [categoryLabel, type && t.placeTypes[type]].filter(Boolean).join(" · ");
 const shareCover = shareProvince
   ? destinationCover(!q && result.items[0] ? destinationPhoto(result.items[0]) : null)
   : { photo: photo === "kep-pepper" ? "kep-crab-market" : photo };
@@ -76,15 +95,16 @@ const shareCover = shareProvince
   page, filter: hasSearch ? title : undefined,
   examples: result.items.slice(0, 2).map(place => pick(place, "name", lang)),
 }}>
-  <GuideHeader slot="banner" title={t.destinations} photo={photo} position={position} />
+  <GuideHeader slot="banner" title={directoryTitle} photo={photo} position={position} />
 
-  <form action={base} class="directory-tools" method="get" role="search" aria-label={t.destinations}>
+  <Toolbar class="directory-tools" {...(!stays && { action: base, method: "get" as const, role: "search" as const, "aria-label": t.destinations })}>
     <FilterBar navigation label={t.browseByType}>
       {tabs.map(([value, label]) => (
         <a href={buildExploreUrl(lang, { q, province, category, type: value })}
           aria-current={value === (type ?? "") ? "page" : undefined}>{label}</a>
       ))}
     </FilterBar>
+    {!stays && <>
     {type && <input type="hidden" name="type" value={type} />}
     <div class="directory-search">
       <SearchField name="q" value={q} label={t.searchAction} submitLabel={t.searchAction} />
@@ -112,11 +132,25 @@ const shareCover = shareProvince
       </label>
       <Button type="submit">{km ? "អនុវត្ត" : "Apply filters"}</Button>
     </div>
-  </form>
+    </>}
+  </Toolbar>
+
+  {stays && (
+    <div class="stay-search" id="stay-plan">
+      <form method="get" action={base + "#stay-plan"} role="search" aria-label={t.whereToStay}>
+        <input type="hidden" name="type" value="accommodation" />
+        <SearchField name="q" value={q || shareProvince} label={km ? "ឈ្មោះសណ្ឋាគារ ខេត្ត ឬតំបន់ទេសចរណ៍" : "Hotel, province or landmark"}
+          submitLabel={km ? "រកកន្លែងស្នាក់នៅ" : "Find stays"} />
+      </form>
+      {locations.length > 0 && <nav aria-label={km ? "ខេត្តដែលមានកន្លែងស្នាក់នៅ" : "Browse stays by location"}>
+        {locations.map(item => <a href={item.url + "#stay-plan"}>{item.name}</a>)}
+      </nav>}
+    </div>
+  )}
 
   <!-- Set up the filters before the results can paint. Without JavaScript
        the form stays expanded and works through a regular GET request. -->
-  <script is:inline>
+  {!stays && <script is:inline>
     {
       const toggle = document.getElementById("options-toggle");
       const options = document.getElementById("directory-options");
@@ -134,18 +168,19 @@ const shareCover = shareProvince
         }
       });
     }
-  </script>
+  </script>}
 
   <section aria-labelledby="results-heading">
     <div class="directory-count">
       <h2 id="results-heading">
-        {result.total} {km ? "កន្លែង" : result.total === 1 ? "place" : "places"}
+        {result.total} {km ? "កន្លែង" : stays ? (result.total === 1 ? "stay" : "stays") : result.total === 1 ? "place" : "places"}
         {activeFilters.length > 0 && <span> · {activeFilters.join(" · ")}</span>}
       </h2>
-      {hasSearch && <ActionLink href={base} arrow="none">{km ? "សម្អាត" : "Clear all"}</ActionLink>}
-      {match && !conflict ? (
-        <ActionLink class="province-guide" href={`/${lang}/regions/${match.slug}`}>
-          {km ? "មគ្គុទ្ទេសក៍ទេសចរណ៍ · " : "Travel guide · "}{pick(match, "name", lang)}
+      {hasSearch && (!stays || q || province || category) &&
+        <ActionLink href={stays ? stayUrl + "#stay-plan" : base} arrow="none">{stays ? (km ? "មើលទាំងអស់" : "All stays") : (km ? "សម្អាត" : "Clear all")}</ActionLink>}
+      {selectedProvince && !conflict ? (
+        <ActionLink class="province-guide" href={`/${lang}/regions/${selectedProvince.slug}`}>
+          {km ? "មគ្គុទ្ទេសក៍ទេសចរណ៍ · " : "Travel guide · "}{provinceLabel}
         </ActionLink>
       ) : <ActionLink class="province-jump" href="#province-list" arrow="down">{t.homeRegions}</ActionLink>}
       <ShareStory lang={lang} shareUrl={shareUrl} destination={{
@@ -161,7 +196,11 @@ const shareCover = shareProvince
           {km ? "មើលកន្លែងនៅ" : "Show places in "}{pick(match, "name", lang)}
         </ActionLink>
       </EmptyState>
-    ) : result.items.length > 0 ? <DestinationGrid places={result.items} lang={lang} priority /> : (
+    ) : result.items.length > 0 ? <DestinationGrid places={result.items} lang={lang} priority stayFinder={stays} /> : stays ? (
+      <EmptyState as="h3" title={km ? "មិនទាន់មានកន្លែងស្នាក់នៅដែលត្រូវនឹងការស្វែងរកនេះទេ" : "No stays listed for this search"}>
+        <ActionLink href={stayUrl + "#stay-plan"}>{km ? "មើលកន្លែងស្នាក់នៅទាំងអស់" : "Browse all stays"}</ActionLink>
+      </EmptyState>
+    ) : (
       <EmptyState as="h3" title={km ? "រកមិនឃើញកន្លែង" : "No places found"}>
         <p>{km ? "សូមសាកល្បងពាក្យផ្សេង ឬផ្លាស់ប្តូរតម្រង។" : "Try another name or change the filters."}</p>
         <ActionLink href={base}>{t.homeAllRegions}</ActionLink>
@@ -184,10 +223,5 @@ const shareCover = shareProvince
         <a href={`/${lang}/regions/${item.slug}`} data-reveal="row">{pick(item, "name", lang)}</a>
       ))}
     </div>
-    <p class="guide-note">
-      <a href="https://data.mef.gov.kh/datasets/pd_68e370856a965e00074a5e7b">
-        {km ? "បញ្ជីឈ្មោះភូមិសាស្ត្រកម្ពុជា" : "Cambodia Geographical List"} · DataEF
-      </a>
-    </p>
   </section>
 </SiteLayout>

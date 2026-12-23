@@ -12,9 +12,9 @@ window.addEventListener("pageswap", ({ activation, viewTransition }) => {
     viewTransition.skipTransition();
   };
   if (!motion.matches || activation?.navigationType !== "push") return skip();
-  const link = Array.from(document.querySelectorAll<HTMLAnchorElement>("main a.destination-tile"))
+  const link = Array.from(document.querySelectorAll<HTMLAnchorElement>("main a.destination-tile, main a.place-picture"))
     .find(card => card.href === activation.entry?.url && card.getClientRects().length);
-  const photo = link?.querySelector<HTMLElement>(".tile-photo");
+  const photo = link?.matches(".place-picture") ? link : link?.querySelector<HTMLElement>(".tile-photo");
   if (!photo?.querySelector("img")?.naturalWidth) return skip();
   const bounds = photo.getBoundingClientRect();
   if (bounds.bottom <= 0 || bounds.top >= innerHeight) return skip();

@@ -75,6 +75,8 @@ export type Database = {
         Row: {
           id: number
           name: string
+          affiliate_program: string | null
+          affiliate_status: string
           contact_name: string | null
           contact_email: string | null
           notes: string | null
@@ -82,6 +84,8 @@ export type Database = {
         }
         Insert: {
           name: string
+          affiliate_program?: string | null
+          affiliate_status?: string
           contact_name?: string | null
           contact_email?: string | null
           notes?: string | null
@@ -100,6 +104,9 @@ export type Database = {
           starts_on: string | null
           ends_on: string | null
           show_credit: boolean
+          affiliate_program: string | null
+          affiliate_action: string | null
+          affiliate_url: string | null
           credit_en: string | null
           credit_km: string | null
           updated_at: string
@@ -113,6 +120,9 @@ export type Database = {
           starts_on?: string | null
           ends_on?: string | null
           show_credit?: boolean
+          affiliate_program?: string | null
+          affiliate_action?: string | null
+          affiliate_url?: string | null
           credit_en?: string | null
           credit_km?: string | null
         }
@@ -124,6 +134,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "partners"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaign_program_fk"
+            columns: ["partner_id", "affiliate_program"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id", "affiliate_program"]
           },
           {
             foreignKeyName: "partner_campaigns_place_id_fkey"
@@ -424,9 +441,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      record_affiliate_click: {
+        Args: { p_slug: string; p_program: string }
+        Returns: undefined
+      }
+      affiliate_click_report: {
+        Args: { p_days: number; p_program?: string | null }
+        Returns: { category: "partner" | "destination"; label: string; clicks: number }[]
+      }
       destination_credits: {
         Args: { p_slug: string }
-        Returns: { kind: string; credit_en: string; credit_km: string }[]
+        Returns: {
+          kind: string
+          credit_en: string
+          credit_km: string
+          affiliate_program: string | null
+          affiliate_action: string | null
+          affiliate_url: string | null
+        }[]
       }
       record_admin_media_upload: {
         Args: { p_filename: string }

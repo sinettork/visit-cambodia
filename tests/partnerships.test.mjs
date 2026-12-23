@@ -1,15 +1,69 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { campaignFields, campaignState, partnerFields, recordId } from "../src/lib/partnerships.ts";
+import { affiliateOffer, affiliatePrograms, campaignFields, campaignState, partnerFields, recordId } from "../src/lib/partnerships.ts";
 
 test("only known private fields are saved and contact data is bounded", () => {
   const form = new URLSearchParams({ name: " Brand ", notes: "  ", id: "5", show_credit: "yes" });
   assert.deepEqual(partnerFields(form), {
-    error: "", values: { name: "Brand", contact_name: null, contact_email: null, notes: null },
+    error: "", values: { name: "Brand", contact_name: null, contact_email: null, notes: null, affiliate_program: null, affiliate_status: "prospect" },
   });
   form.set("contact_email", "bad-address");
   assert.match(partnerFields(form).error, /email/);
   for (const raw of ["1x", "-1", "0", "1.5", "999999999999999999"]) assert.equal(recordId(raw), null);
+});
+
+test("an affiliate draft can be prepared before approval and never takes a program from the campaign form", () => {
+  for (const invalid of [{affiliate_program: "constructor"}, {affiliate_status: "approved"},
+    {affiliate_program: "klook.com", affiliate_status: "active"}]) {
+    assert.ok(partnerFields(new URLSearchParams({name: "Brand", ...invalid})).error);
+  }
+  const partner = { affiliate_program: "agoda.com", affiliate_status: "applied" };
+  const form = new URLSearchParams({ title: "Internal", kind: "affiliate", status: "draft", affiliate_program: "trip.com", affiliate_action: "stay" });
+  assert.equal(campaignFields(form, partner).error, "");
+  assert.equal(campaignFields(form, partner).values.affiliate_program, "agoda.com");
+  assert.equal(affiliateOffer(campaignFields(form, partner).values), null);
+  assert.ok(campaignFields(form).error);
+  for (const [key, value] of Object.entries({starts_on: "2027-01-01", ends_on: "2027-01-31", status: "approved",
+    show_credit: "yes", place_id: "1"})) form.set(key, value);
+  assert.match(campaignFields(form, partner).error, /tracking link/);
+  form.set("affiliate_url", "https://agoda.com/hotel?cid=123");
+  assert.match(campaignFields(form, partner).error, /application/);
+  form.set("kind", "collaboration");
+  const { values } = campaignFields(form, partner);
+  assert.equal(values.affiliate_url, null);
+  assert.equal(values.affiliate_action, null);
+  assert.equal(values.affiliate_program, null);
+});
+
+test("only approved program domains and supported booking options reach the guide", () => {
+  for (const [domain, program] of Object.entries(affiliatePrograms)) {
+    const partner = { affiliate_program: domain, affiliate_status: "approved" };
+    const form = new URLSearchParams({ title: "Internal", kind: "affiliate", status: "approved", starts_on: "2027-01-01",
+      ends_on: "2027-01-31", place_id: "1", show_credit: "yes", credit_en: "Ignore me" });
+    for (const action of program.actions) {
+      const url = "https://www." + domain + "/hotel?cid=123&sub=A%2BB";
+      form.set("affiliate_url", url);
+      form.set("affiliate_action", action);
+      const { values, error } = campaignFields(form, partner);
+      assert.equal(error, "");
+      assert.equal(values.credit_en, program.name);
+      const offer = affiliateOffer(values);
+      assert.equal(offer.url, url);
+      assert.match(offer.label.km, /[ក-៿]/);
+      assert.ok(offer.label.en);
+      for (const invalid of ["http://" + domain + "/", "https://" + domain + ".example.com/",
+        "https://" + domain + "@example.com/", "javascript:alert(1)", "https://example.com/",
+        "https://" + domain + ":999/", "https://" + domain + "/a\\b", "https://" + domain + "/a b",
+        "https://" + domain + "/" + "x".repeat(2048)]) {
+        form.set("affiliate_url", invalid);
+        assert.ok(campaignFields(form, partner).error);
+        assert.equal(affiliateOffer({ ...values, affiliate_url: invalid }), null);
+      }
+    }
+    form.set("affiliate_url", "https://" + domain + "/booking");
+    form.set("affiliate_action", "unknown");
+    assert.match(campaignFields(form, partner).error, /option/);
+  }
 });
 
 test("credits require opt-in, a real calendar window, a destination and both names", () => {

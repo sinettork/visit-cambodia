@@ -16,18 +16,20 @@ const label = Astro.props.lang === "km" ? "ត្រឡប់ទៅកំពូ�
   // The footer link also works without JavaScript. Short pages can run out of
   // scroll distance before a full screen has passed.
   const link = document.querySelector<HTMLAnchorElement>(".back-to-top")!;
-  const footer = link.parentElement!;
-  const actions = document.querySelector<HTMLElement>(".header-actions")!;
   const compact = window.matchMedia("(max-width: 1024px)");
-  // The mobile header has room next to Saved. Leave the full page width for content.
-  function positionLink() {
-    if (compact.matches) actions.prepend(link);
-    else footer.append(link);
-  }
+  // Keep mobile filters and shared trip links intact when returning to the top.
+  link.addEventListener("click", event => {
+    if (!compact.matches || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    document.querySelector<HTMLAnchorElement>(".masthead .wordmark")?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  });
   let showAt = 0;
   let visible = false;
+  const overlaps = new Set<Element>();
+  let observer: IntersectionObserver | undefined;
   function updateVisibility() {
-    const next = window.scrollY >= showAt;
+    const next = window.scrollY >= showAt && !overlaps.size;
     if (next === visible) return;
     visible = next;
     link.dataset.visible = String(visible);
@@ -37,12 +39,35 @@ const label = Astro.props.lang === "km" ? "ត្រឡប់ទៅកំពូ�
     showAt = Math.max(120, Math.min(window.innerHeight, distance) * 0.8);
     updateVisibility();
   }
+  // Observe just the button's corner, so a tap never covers an emergency
+  // number or another control. No hit testing on every scroll frame.
+  function watchCorner() {
+    observer?.disconnect();
+    observer = undefined;
+    overlaps.clear();
+    if (compact.matches && "IntersectionObserver" in window) {
+      const top = Math.max(0, link.offsetTop - 6);
+      const left = Math.max(0, link.offsetLeft - 6);
+      const corner = new IntersectionObserver((entries, source) => {
+        if (source !== observer) return;
+        for (const entry of entries) {
+          if (entry.isIntersecting) overlaps.add(entry.target);
+          else overlaps.delete(entry.target);
+        }
+        updateVisibility();
+      }, { rootMargin: `-${top}px 0px 0px -${left}px` });
+      observer = corner;
+      document.querySelectorAll("main :is(#emergency, button, input, select, .leaflet-map), .footer-top button")
+        .forEach(control => corner.observe(control));
+    }
+    updateVisibility();
+  }
   link.classList.add("floating");
-  positionLink();
-  compact.addEventListener("change", positionLink);
   measure();
+  watchCorner();
   if ("ResizeObserver" in window) new ResizeObserver(measure).observe(document.body);
   window.addEventListener("scroll", updateVisibility, { passive: true });
   window.addEventListener("resize", measure);
+  window.addEventListener("resize", watchCorner);
   window.addEventListener("pageshow", measure);
 </script>
