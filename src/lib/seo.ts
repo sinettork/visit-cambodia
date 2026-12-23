@@ -144,9 +144,14 @@ export function searchMetadata(page: Page) {
   const { title, description } = pageCopy(page);
   const pageTitle = path ? title + " | " + siteName : siteName + " | " + title;
   const image = absoluteImage(guide?.image || page.image);
+  const publisher = !path ? {
+    "@type": "Organization", "@id": siteOrigin + "/#organization",
+    name: siteName, url: siteOrigin + "/", logo: siteOrigin + "/camboquest-logo.png",
+  } : undefined;
   const site = {
     "@type": "WebSite", "@id": siteOrigin + "/#website", url: siteOrigin + "/",
     name: siteName, inLanguage: ["en", "km"],
+    publisher: publisher && { "@id": publisher["@id"] },
   };
   const breadcrumb = guide && {
     "@type": "BreadcrumbList",
@@ -162,7 +167,8 @@ export function searchMetadata(page: Page) {
     mainEntity: guide && guideEntity(guide, canonical, description, image),
   };
   // Inline JSON-LD includes editor-provided text. A literal </script> must never close the element.
-  const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": [site, webPage] })
+  const graph = publisher ? [site, webPage, publisher] : [site, webPage];
+  const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": graph })
     .replace(/</g, "\\u003c");
   return { pageTitle, pageDescription: description, image, jsonLd };
 }

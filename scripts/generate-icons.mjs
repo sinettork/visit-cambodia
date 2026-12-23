@@ -1,10 +1,41 @@
-// Run "node scripts/generate-icons.mjs" after changing public/favicon.svg.
+// Run with Node 24 and Chrome after changing the wordmark or public/favicon.svg.
 import { readFile, writeFile } from "node:fs/promises";
+import { chromium } from "playwright-core";
 import sharp from "sharp";
+import { nameParts } from "../src/lib/site.ts";
 
 const asset = name => new URL("../public/" + name, import.meta.url);
-const logo = sharp(await readFile(asset("favicon.svg")), { density: 576 });
-const png = size => logo.clone().resize(size).png().toBuffer();
+const font = async weight => (await readFile(asset("fonts/HuaweiSans-" + weight + ".woff2"))).toString("base64");
+
+// Render the navbar wordmark with the site's own fonts. Stack the two words
+// inside the circular crop used in search, and keep the initials for tiny tabs.
+const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || "chrome" });
+async function wordmarks() {
+  const page = await browser.newPage({ viewport: { width: 2048, height: 1024 } });
+  await page.setContent(`<style>
+    @font-face { font-family: Brand; font-weight: 400; src: url(data:font/woff2;base64,${await font("Regular")}); }
+    @font-face { font-family: Brand; font-weight: 700; src: url(data:font/woff2;base64,${await font("Bold")}); }
+    body { font: 256px/1 Brand; letter-spacing: -0.025em; text-align: center; }
+    b { color: #c7000b; }
+    .square b { display: block; }
+  </style><div><b>${nameParts[0]}</b>${nameParts[1]}</div>`);
+  await page.evaluate(() => document.fonts.ready);
+  const mark = page.locator("div");
+  const render = async () => sharp(await mark.screenshot()).trim().png().toBuffer();
+  const horizontal = await render();
+  await mark.evaluate(el => el.className = "square");
+  return { horizontal, square: await render() };
+}
+const { horizontal, square } = await wordmarks().finally(() => browser.close());
+const initials = sharp(await readFile(asset("favicon.svg")), { density: 576 });
+function png(size) {
+  if (size <= 32) return initials.clone().resize(size).png().toBuffer();
+  const pad = Math.round(size * 0.09);
+  const inner = size - 2 * pad;
+  return sharp(square).resize(inner, inner, { fit: "contain", background: "white" })
+    .extend({ top: pad, bottom: pad, left: pad, right: pad, background: "white" })
+    .png().toBuffer();
+}
 
 // An ICO directory has a 6-byte header and a 16-byte entry per embedded PNG.
 const sizes = [16, 32, 48, 96];
@@ -24,3 +55,7 @@ images.forEach((image, index) => {
 });
 await writeFile(asset("favicon.ico"), Buffer.concat([directory, ...images]));
 await writeFile(asset("apple-touch-icon.png"), await png(180));
+await writeFile(asset("favicon.png"), await png(192));
+await writeFile(asset("camboquest-logo.png"), await sharp(horizontal)
+  .resize(1100, 300, { fit: "contain", background: "white" })
+  .extend({ left: 50, right: 50, background: "white" }).png().toBuffer());

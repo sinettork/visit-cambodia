@@ -104,6 +104,10 @@ function checkPublicUI(route, html) {
     }
   }
   if (/^\/(en|km)$/.test(route)) {
+    const head = html.split("</head>")[0];
+    if (!/<link rel="icon" type="image\/png" href="\/favicon\.png" sizes="192x192"/.test(head)) {
+      problems.push("missing CamboQuest search icon");
+    }
     const heading = html.match(/<h1\b[^>]*>(.*?)<\/h1>/s)?.[1].replace(/<[^>]+>/g, "").trim();
     if (heading !== siteName) problems.push("unexpected homepage name");
   }

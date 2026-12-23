@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import sharp from "sharp";
 import { searchMetadata } from "../src/lib/seo.ts";
 import { publicSections, siteName, siteOrigin, travelLawSlugs } from "../src/lib/site.ts";
 
@@ -7,6 +8,23 @@ const metadata = (lang, path, options = {}) => searchMetadata({
   lang, path, canonical: siteOrigin + "/" + lang + path, ...options,
 });
 const graph = result => JSON.parse(result.jsonLd)["@graph"];
+
+test("both homepages identify the same CamboQuest publisher and full wordmark", async () => {
+  for (const lang of ["en", "km"]) {
+    const nodes = graph(metadata(lang, ""));
+    const publisher = nodes.find(node => node["@type"] === "Organization");
+    assert.equal(nodes[0].publisher["@id"], publisher["@id"]);
+    assert.equal(publisher.name, siteName);
+    assert.equal(publisher.url, siteOrigin + "/");
+    assert.equal(publisher.logo, siteOrigin + "/camboquest-logo.png");
+  }
+  for (const [file, width, height] of [
+    ["favicon.png", 192, 192], ["apple-touch-icon.png", 180, 180], ["camboquest-logo.png", 1200, 300],
+  ]) {
+    const image = await sharp("public/" + file).metadata();
+    assert.deepEqual([image.format, image.width, image.height], ["png", width, height]);
+  }
+});
 
 test("every public section has distinct localized copy and a consistent graph", () => {
   const titles = new Set();
