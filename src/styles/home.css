@@ -79,7 +79,7 @@
 }
 .shortcut-grid a:hover { box-shadow: 0 5px 16px #00000012; }
 .shortcut-grid a:is(:hover, :focus-visible) { color: var(--red); }
-.shortcut-grid svg { color: var(--red); stroke-width: 1.5; width: 24px; height: 24px; }
+.shortcut-grid svg { color: var(--red); stroke-width: 1.35; width: 24px; height: 24px; }
 .shortcut-grid .chevron {
   color: var(--red); width: 10px; height: 10px;
   transition: translate .2s;

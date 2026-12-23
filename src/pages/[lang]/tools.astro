@@ -1,5 +1,4 @@
 ---
-import Icon from "../../components/ui/Icon.astro";
 import CurrencyConverter from "../../components/CurrencyConverter.astro";
 import ActionLink from "../../components/ui/ActionLink.astro";
 import Phrasebook from "../../components/Phrasebook.astro";
@@ -58,7 +57,10 @@ const contacts = km ? "លេខទូរស័ព្ទសង្គ្រោះ
           </div>
           <a href={"tel:" + contact.number.replace(/\s+/g, "").replace(/^0/, "+855")}>
             <span class="sr-only">{km ? "ហៅទៅ " + contact.name_km : "Call " + contact.name_en} </span>
-            <Icon name="call" size={18} />
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" stroke="currentColor"
+              stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" fill="none">
+              <path d="M4.5 3h4l1.8 5.1-2.5 2.1c1.3 2.5 3.5 4.7 6 6l2.1-2.5 5.1 1.8v4c0 1-1 1.7-2 1.5C10.5 20 4 13.5 3 5c-.2-1 .5-2 1.5-2Z" />
+            </svg>
             {contact.number}
           </a>
         </div>

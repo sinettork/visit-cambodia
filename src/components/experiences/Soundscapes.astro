@@ -1,5 +1,4 @@
 ---
-import Icon from "../ui/Icon.astro";
 import CardPhoto from "../ui/CardPhoto.astro";
 
 import type { Lang } from "../../lib/i18n";
@@ -26,8 +25,9 @@ const clips = [
     <div class="quest-options">
       {clips.map(([slug,name]) => (
         <button type="button" class="quest-choice" data-audio={"/audio/experiences/"+slug+".mp3"} aria-pressed="false">
-          <Icon name="play" size={22} class="sound-play" />
-          <Icon name="pause" size={22} class="sound-pause" />
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+            <path d="M6 3v18l15-9Z"/><path d="M5 4h5v16H5zm9 0h5v16h-5z"/>
+          </svg>
           <span>{name}</span><time>0:20</time>
         </button>
       ))}
@@ -91,9 +91,9 @@ const clips = [
 <style>
   .quest-choice { display:flex; gap:12px; align-items:center; position:relative; overflow:hidden; min-height:60px; }
   .quest-choice::after { content:""; position:absolute; left:0; bottom:0; width:var(--progress,0); height:3px; background:var(--red); }
-  button :global(.icon) { color:var(--red); }
+  svg { flex:none; color:var(--red); }
   time { margin-left:auto; font-size:14px; font-variant-numeric:tabular-nums; }
-  [aria-pressed=false] :global(.sound-pause), [aria-pressed=true] :global(.sound-play) { display:none; }
+  [aria-pressed=false] path+path, [aria-pressed=true] path:first-child { display:none; }
   @media(max-width:740px) {
     figure :global(img) { max-height:clamp(120px,21svh,220px); }
     .quest-choice { min-height:52px; padding:10px 12px; }

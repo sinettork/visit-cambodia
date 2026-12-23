@@ -1,5 +1,4 @@
 ---
-import Icon from "./ui/Icon.astro";
 import type { Lang } from "../lib/i18n";
 
 interface Props { lang: Lang }
@@ -8,7 +7,10 @@ const km = lang === "km";
 ---
 <details class="stay-dates" lang={lang} hidden>
   <summary>
-    <Icon name="calendar" size={20} />
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M7 3v4m10-4v4M3 10h18" />
+    </svg>
     <span data-label>{km ? "បន្ថែមកាលបរិច្ឆេទស្នាក់នៅ" : "Add travel dates"}</span>
     <span class="chevron" aria-hidden="true"></span>
   </summary>
@@ -126,6 +128,7 @@ const km = lang === "km";
 <style>
   summary { display: flex; align-items: center; min-height: 50px; gap: 12px; cursor: pointer; list-style: none; }
   summary::-webkit-details-marker { display: none; }
+  summary svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.6; }
   summary .chevron { margin-inline: auto 4px; transform: rotate(45deg); }
   details[open] .chevron { transform: rotate(225deg); }
   summary:hover, button { color: var(--red); }

@@ -1,5 +1,4 @@
 ---
-import Icon from "../../../components/ui/Icon.astro";
 import { guideCopy } from "../../../lib/guide-copy";
 import { isGovernmentLink } from "../../../lib/content-links";
 import { buildExploreUrl, isCatalogueSlug } from "../../../lib/search";
@@ -130,7 +129,7 @@ const links = [
           {(inlineAccess || province) && (
             <div class:list={{ "place-directions": inlineAccess }} id={inlineAccess ? "place-access" : undefined}>
               <dt>
-                <Icon name="location" size={20} />
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
                 {inlineAccess ? <span class="sr-only">{t.access}</span> : t.location}
               </dt>
               <dd>{inlineAccess || <a href={regionUrl}>{province}</a>}</dd>
@@ -139,7 +138,7 @@ const links = [
           {hoursText && (
             <div>
               <dt>
-                <Icon name="clock" size={20} />
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></svg>
                 {isStay ? (km ? "ចូលស្នាក់នៅ" : "Check-in") : t.hours}
               </dt>
               <dd>{hoursText}</dd>
@@ -148,7 +147,7 @@ const links = [
           {showTicket && (
             <div>
               <dt>
-                <Icon name="ticket" size={20} />
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4ZM14 5v2m0 4v2m0 4v2"/></svg>
                 {km ? t.ticket : "Admission"}
               </dt>
               <dd>

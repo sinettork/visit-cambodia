@@ -112,16 +112,14 @@
   font-weight: 600;
 }
 
-.btn .icon, .dropdown-item .icon { font-size: 1.15em; }
-
-.admin-sidebar .nav-link .icon,
-.admin-nav-groups .admin-nav-toggle > .icon {
-  font-size: 1.15rem;
+.admin-sidebar .nav-link i,
+.admin-nav-groups .admin-nav-toggle > i {
+  width: 1rem;
   color: var(--admin-muted);
   text-align: center;
 }
 
-.admin-sidebar .nav-link.active .icon {
+.admin-sidebar .nav-link.active i {
   color: var(--admin-primary);
 }
 
@@ -206,11 +204,11 @@
   outline-offset: 2px;
 }
 
-.admin-account-toggle > .icon:last-child {
+.admin-account-toggle > i:last-child {
   transition: transform 0.15s ease;
 }
 
-.admin-account-menu[open] .admin-account-toggle > .icon:last-child {
+.admin-account-menu[open] .admin-account-toggle > i:last-child {
   transform: rotate(180deg);
 }
 

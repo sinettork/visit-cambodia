@@ -1,5 +1,4 @@
 ---
-import Icon from "./Icon.astro";
 import { searchMaxLength } from "../../lib/search";
 interface Props {
   label: string;
@@ -13,8 +12,8 @@ const { label, id, name, value, submitLabel } = Astro.props;
 <div class="search-field">
   <input type="search" maxlength={name === "q" ? searchMaxLength : undefined} id={id} name={name} value={value} aria-label={label} placeholder={label} />
   {submitLabel ? (
-    <button type="submit" aria-label={submitLabel}><Icon name="search" size={20} class="search-icon" /></button>
+    <button type="submit" aria-label={submitLabel}><span class="search-icon" aria-hidden="true"></span></button>
   ) : id && (
-    <label class="search-icon" for={id} aria-hidden="true"><Icon name="search" size={20} /></label>
+    <label class="search-icon" for={id} aria-hidden="true"></label>
   )}
 </div>

@@ -1,5 +1,4 @@
 ---
-import Icon from "./ui/Icon.astro";
 import ActionLink from "./ui/ActionLink.astro";
 import SectionTitle from "./ui/SectionTitle.astro";
 import { T, type Lang } from "../lib/i18n";
@@ -9,13 +8,13 @@ const t = T[lang];
 const km = lang === "km";
 
 const shortcuts = [
-  { name: km ? t.itineraries : "Itineraries", link: "itineraries", icon: "route" },
-  { name: km ? "ផែនទី" : "Interactive Map", link: "map", icon: "map" },
-  { name: t.toolsTitle, link: "tools", icon: "tools" },
-  { name: km ? t.whereToStay : "Where to Stay", link: "explore?type=accommodation", icon: "stay" },
-  { name: km ? t.whereToEat : "Where to Eat", link: "explore?type=restaurant", icon: "dining" },
-  { name: t.savedPlaces, link: "saved", icon: "heart" },
-] as const;
+  { name: km ? t.itineraries : "Itineraries", link: "itineraries", icon: "M8 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm14 14a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM8 5h9.5a3.5 3.5 0 0 1 0 7h-11a3.5 3.5 0 0 0 0 7H16" },
+  { name: km ? "ផែនទី" : "Interactive Map", link: "map", icon: "M2 5l7-2 6 2 7-2v16l-7 2-6-2-7 2ZM9 3v16m6-14v16" },
+  { name: t.toolsTitle, link: "tools", icon: "M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm4 0V4h6v3M7 7v13M17 7v13" },
+  { name: km ? t.whereToStay : "Where to Stay", link: "explore?type=accommodation", icon: "M3 4v16m18 0v-8a3 3 0 0 0-3-3h-6v6M3 15h18M10 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z" },
+  { name: km ? t.whereToEat : "Where to Eat", link: "explore?type=restaurant", icon: "M2 12h20c-.5 5-4 8-10 8S2.5 17 2 12ZM8 21h8M6 9c2-2-2-3 0-5m6 5c2-3-2-4 0-7m6 7c2-2-2-3 0-5" },
+  { name: t.savedPlaces, link: "saved", icon: "M12 21 3.8 13A5.8 5.8 0 0 1 12 4.9 5.8 5.8 0 0 1 20.2 13Z" },
+];
 ---
 <section class="shortcuts" aria-labelledby="plan-title">
   <div class="shortcut-panel wrap">
@@ -26,7 +25,7 @@ const shortcuts = [
     <div class="shortcut-grid">
       {shortcuts.map(item => (
         <a href={`/${lang}/${item.link}`} data-reveal>
-          <Icon name={item.icon} draw />
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d={item.icon} /></svg>
           <span>{item.name}</span>
           <span class="chevron" aria-hidden="true"></span>
         </a>

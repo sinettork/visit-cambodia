@@ -211,6 +211,10 @@ function checkPublicUI(route, html) {
   if (Object.hasOwn(shareSections, page) || /^(explore(?:\?|$)|regions\/|destinations\/|experiences\/|saved$)/.test(page)) {
     const share = html.match(/<button\b[^>]*\bdata-share-story="[^"]+"[^>]*>/g) ?? [];
     const dialogs = html.match(/<dialog\b[^>]*\bid="share-story"/g) ?? [];
+    const actions = html.match(/<button\b[^>]*\bdata-(?:send-link|send|save|link)(?=[=\s>])[^>]*>[\s\S]*?<\/button>/g) ?? [];
+    if (actions.length < 3 || actions.some(action => !/<svg\b[^>]*aria-hidden="true"[^>]*>[\s\S]*?<path\b/.test(action))) {
+      problems.push("missing inline share action icon");
+    }
     const entries = shareSections[page] ?? [];
     const pageActions = page === "itineraries" ? 0 : 1;
     const phrasebook = entries.includes("phrasebook");

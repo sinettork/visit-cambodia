@@ -1,5 +1,4 @@
 ---
-import Icon from "./Icon.astro";
 import type { Lang } from "../../lib/i18n";
 import Button from "./Button.astro";
 
@@ -11,8 +10,11 @@ const { lang, phrase } = Astro.props;
 const km = lang === "km";
 ---
 <Button variant={phrase ? "quiet" : "primary"} class="listen-button">
-  <Icon name="volume" size={22} class="listen-start" />
-  <Icon name="stop" size={22} class="listen-stop" />
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+    stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+    <path class="listen-start" d="M11 4 5.8 9H3v6h2.8l5.2 5ZM15 8.5a5 5 0 0 1 0 7M18 5a9.5 9.5 0 0 1 0 14" />
+    <rect class="listen-stop" x="5" y="5" width="14" height="14" rx="2" fill="currentColor" stroke="none" />
+  </svg>
   <span class:list={{ "sr-only": phrase }}>
     <span class="listen-start">{km ? "ស្តាប់" : "Listen"}</span>
     <span class="listen-stop">{km ? "បញ្ឈប់" : "Stop"}</span>

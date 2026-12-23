@@ -1,5 +1,4 @@
 ---
-import Icon from "../../components/ui/Icon.astro";
 import FilterBar from "../../components/ui/FilterBar.astro";
 import "leaflet/dist/leaflet.css";
 import GuideHeader from "../../components/GuideHeader.astro";
@@ -30,7 +29,10 @@ const provinces = [...new Map(places.flatMap(({ province }) =>
   <section class="place-map-section" id="nearby">
     <div class="nearby-controls" hidden>
       <button type="button" id="map-nearby" aria-describedby="nearby-note" aria-controls="map-list cambodia-place-map">
-        <Icon name="nearby" size={20} />
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="12" cy="12" r="7.5" /><circle cx="12" cy="12" r="2.5" fill="currentColor" />
+          <path d="M12 1v4m0 14v4M1 12h4m14 0h4" />
+        </svg>
         <span>{km ? "ស្វែងរកកន្លែងនៅជិតខ្ញុំ" : "Explore nearby"}</span>
       </button>
       <div>

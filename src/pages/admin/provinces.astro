@@ -1,5 +1,4 @@
 ---
-import Icon from "../../components/ui/Icon.astro";
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import { getAdminContext } from "../../lib/admin";
 const context = await getAdminContext(Astro.request, Astro.cookies);
@@ -14,7 +13,7 @@ const { data: provinces, error: provincesError } = await provincesQuery;
   <section class="container-fluid">
     <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
       <h1>Provinces</h1>
-      <a class="btn btn-primary" href="/admin/provinces/new"><Icon name="add" class="me-2" />New province</a>
+      <a class="btn btn-primary" href="/admin/provinces/new"><i class="fa-solid fa-plus me-2" aria-hidden="true"></i>New province</a>
     </header>
     <section class="mb-4">
       {loadFailed && <p class="alert alert-danger" role="alert">The province could not be loaded. Refresh the page; if the problem continues, contact an administrator.</p>}
@@ -43,7 +42,7 @@ const { data: provinces, error: provincesError } = await provincesQuery;
                 <td data-label="Slug">{province.slug}</td>
                 <td data-label="Banner">{province.banner_image_url ? "Configured" : "Fallback"}</td>
                 <td data-label="Status"><span class={"badge " + (province.publication_status === "published" ? "text-bg-success" : province.publication_status === "draft" ? "text-bg-warning" : "text-bg-secondary")}>{province.publication_status}</span></td>
-                <td class="text-end" data-label="Actions"><a class="btn btn-sm btn-outline-secondary" href={"/admin/provinces/" + province.id}><Icon name="edit" class="me-1" />Edit</a></td>
+                <td class="text-end" data-label="Actions"><a class="btn btn-sm btn-outline-secondary" href={"/admin/provinces/" + province.id}><i class="fa-solid fa-pen-to-square me-1" aria-hidden="true"></i>Edit</a></td>
               </tr>
             ))}
           </tbody>

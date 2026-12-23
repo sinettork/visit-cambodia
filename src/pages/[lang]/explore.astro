@@ -1,5 +1,4 @@
 ---
-import Icon from "../../components/ui/Icon.astro";
 import ActionLink from "../../components/ui/ActionLink.astro";
 import Button from "../../components/ui/Button.astro";
 import EmptyState from "../../components/ui/EmptyState.astro";
@@ -110,7 +109,9 @@ const shareCover = shareProvince
     <div class="directory-search">
       <SearchField name="q" value={q} label={t.searchAction} submitLabel={t.searchAction} />
       <button type="button" id="options-toggle" hidden aria-controls="directory-options" aria-expanded="false">
-        <Icon name="filter-horizontal" size={20} />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M2 7h3m5 0h12M2 17h12m5 0h3"/><circle cx="7.5" cy="7" r="2.5"/><circle cx="16.5" cy="17" r="2.5"/>
+        </svg>
         {km ? "ច្រោះ" : "Filters"}
       </button>
     </div>

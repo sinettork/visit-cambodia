@@ -1,5 +1,4 @@
 ---
-import Icon from "./Icon.astro";
 import type { ActivitySlug } from "../../data/experiences";
 import type { Lang } from "../../lib/i18n";
 import type { PageStory } from "../../lib/share-story";
@@ -25,10 +24,13 @@ const url = shareUrl ?? (item && story
   data-destination={story && JSON.stringify(story)} data-share-url={url} data-share-title={itemTitle}
   aria-haspopup="dialog" aria-controls="share-story" title={iconOnly ? label : undefined}
   aria-label={item && story ? label + " · " + story.heading : label} hidden>
-  <Icon name="share" size={21} />
+  <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 15V3m-5 5 5-5 5 5M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" />
+  </svg>
   {!iconOnly && <span>{label}</span>}
 </button>
 <style>
+  svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   .share-open {
     display: inline-flex; justify-content: center; align-items: center; min-height: 44px; min-width: 44px;
     gap: 8px; font-size: 16px; color: var(--red); flex: none;

@@ -1,5 +1,4 @@
 ---
-import Icon from "../../components/ui/Icon.astro";
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import { getAdminContext } from "../../lib/admin";
 import bundledPhotos from "../../data/destination-photos.json";
@@ -86,8 +85,8 @@ const hasFilters = Boolean(status || attention || q || provinceId || type);
         <p class="mb-0">{loadError ? "Catalogue unavailable" : `${total} records`}</p>
       </div>
       <div class="d-flex flex-wrap gap-2">
-        <a class="btn btn-outline-secondary" href="/admin"><Icon name="dashboard" class="me-2" />Dashboard</a>
-        <a class="btn btn-primary" href="/admin/places/new"><Icon name="add" class="me-2" />New place</a>
+        <a class="btn btn-outline-secondary" href="/admin"><i class="fa-solid fa-gauge-high me-2" aria-hidden="true"></i>Dashboard</a>
+        <a class="btn btn-primary" href="/admin/places/new"><i class="fa-solid fa-plus me-2" aria-hidden="true"></i>New place</a>
       </div>
     </header>
 
@@ -132,8 +131,8 @@ const hasFilters = Boolean(status || attention || q || provinceId || type);
           </select>
         </div>
         <div class="col-12 col-md-2 d-flex gap-2">
-          <button class="btn btn-primary" type="submit"><Icon name="filter" class="me-2" />Apply</button>
-          {(q || provinceId || type) && <a class="btn btn-outline-secondary" href={status ? "/admin/places?status=" + status : "/admin/places"}><Icon name="close" class="me-2" />Clear</a>}
+          <button class="btn btn-primary" type="submit"><i class="fa-solid fa-filter me-2" aria-hidden="true"></i>Apply</button>
+          {(q || provinceId || type) && <a class="btn btn-outline-secondary" href={status ? "/admin/places?status=" + status : "/admin/places"}><i class="fa-solid fa-xmark me-2" aria-hidden="true"></i>Clear</a>}
         </div>
       </form>
 
@@ -170,8 +169,8 @@ const hasFilters = Boolean(status || attention || q || provinceId || type);
                 <td class="text-end" data-label="Views">{place.views ?? 0}</td>
                 <td class="text-end text-nowrap" data-label="Actions">
                   <div class="d-inline-flex gap-2">
-                    <a class="btn btn-sm btn-outline-secondary" href={"/admin/places/" + place.id} aria-label={"Edit " + place.name_en}><Icon name="edit" class="me-1" />Edit</a>
-                    {place.publication_status === "published" && <a class="btn btn-sm btn-outline-secondary" href={"/en/destinations/" + place.slug} target="_blank" rel="noreferrer" aria-label={"View " + place.name_en}><Icon name="external-link" class="me-1" />View</a>}
+                    <a class="btn btn-sm btn-outline-secondary" href={"/admin/places/" + place.id} aria-label={"Edit " + place.name_en}><i class="fa-solid fa-pen-to-square me-1" aria-hidden="true"></i>Edit</a>
+                    {place.publication_status === "published" && <a class="btn btn-sm btn-outline-secondary" href={"/en/destinations/" + place.slug} target="_blank" rel="noreferrer" aria-label={"View " + place.name_en}><i class="fa-solid fa-arrow-up-right-from-square me-1" aria-hidden="true"></i>View</a>}
                   </div>
                 </td>
               </tr>

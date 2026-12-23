@@ -14,11 +14,14 @@
   .masthead .chevron { transition: transform .28s var(--menu-ease), margin-bottom .28s var(--menu-ease); }
 
   /* Cross-fade the existing menu/search icons and the close symbol in the same cell. */
-  .header-actions button svg {
+  .header-actions button svg, .header-actions button::before {
     grid-area: 1 / 1; transition: opacity .16s, transform .28s var(--menu-ease);
   }
-  .header-actions button[aria-expanded="false"] .panel-close { display: block; opacity: 0; transform: rotate(-45deg); }
-  .header-actions button[aria-expanded="true"] svg:not(.panel-close) { display: block; opacity: 0; transform: rotate(45deg); }
+  .header-actions button::before {
+    content: "×" / ""; font: 32px/1 Arial, sans-serif; opacity: 0; transform: rotate(-45deg);
+  }
+  .header-actions button[aria-expanded="true"]::before { opacity: 1; transform: rotate(0); }
+  .header-actions button[aria-expanded="true"] svg { display: block; opacity: 0; transform: rotate(45deg); }
 
   /* Native details keeps its content rendered just long enough for the exit. */
   @supports selector(details::details-content) and (transition-behavior: allow-discrete) {

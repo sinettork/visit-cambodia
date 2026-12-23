@@ -1,10 +1,17 @@
 ---
-import Icon from "../ui/Icon.astro";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { quests } from "../../data/experiences";
 import type { Lang } from "../../lib/i18n";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const km = lang === "km";
+const require = createRequire(import.meta.url);
+// Only compile icons named in the activity catalog. Keep their Font Awesome Free credit.
+function icon(name: string) {
+  return readFileSync(require.resolve("@fortawesome/fontawesome-free/svgs/solid/"+name+".svg"),"utf8")
+    .replace("<svg ", '<svg aria-hidden="true" width="30" height="30" fill="currentColor" ');
+}
 ---
 <p>{km ? "បំពេញសកម្មភាពដើម្បីទទួលត្រា។ ត្រារក្សាទុកតែក្នុងកម្មវិធីរុករកនេះ។" : "Finish an experience to collect its stamp. Your collection stays in this browser."}</p>
 <noscript>{km ? "បើក JavaScript ដើម្បីមើលត្រា។" : "Turn on JavaScript to see your stamps."}</noscript>
@@ -21,7 +28,7 @@ const km = lang === "km";
 <div class="passport-grid">
   {quests.map(q => (
     <a href={"/"+lang+"/experiences/"+q.slug} data-seal={q.slug}>
-      <span class="seal"><Icon name={q.icon} size={30} /></span>
+      <span class="seal"><Fragment set:html={icon(q.icon)}/></span>
       <span>{q.title[lang]}</span>
       <small hidden>{km ? "បានទទួលត្រា" : "Stamped"}</small>
     </a>

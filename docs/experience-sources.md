@@ -23,7 +23,7 @@ Khmer pronunciation uses the existing local phrasebook audio. The field recordin
 | market.webp | [Justin Watt, Market in Cambodia.jpg](https://commons.wikimedia.org/wiki/File:Market_in_Cambodia.jpg), public domain. Resized and encoded as WebP. |
 | tonle-sap.jpg | [NASA Earth Observatory, Tonle Sap Wetlands](https://science.nasa.gov/earth/earth-observatory/tonle-sap-wetlands-cambodia-3483/), Jesse Allen using MODIS Rapid Response Team data, NASA GSFC. The slider displays the two frames from the historical plate. |
 
-Existing location credits are in `src/data/destination-photos.json`. The passport stamps use [Hugeicons Stroke Rounded](https://hugeicons.com/free-icons) from `@hugeicons/core-free-icons`. CamboQuest includes the [MIT license and copyright notice](../public/hugeicons-license.txt).
+Existing location credits are in `src/data/destination-photos.json`. Passport icons come from the project's [Font Awesome Free](https://fontawesome.com/license/free) package, with its credit retained in the SVGs.
 
 ## Story images
 
