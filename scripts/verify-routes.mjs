@@ -79,7 +79,9 @@ function checkPublicUI(route, html) {
   if ((booking || /\/(?:contact|saved|privacy)$/.test(route)) && /data-(?:analytics|ads)="yes"/.test(html)) {
     problems.push("optional tracking enabled on a private page");
   }
-  if (html.includes('data-ads="yes"') !== html.includes('name="google-adsense-account"')) {
+  // The inline consent module also contains a selector for the publisher meta tag.
+  const hasPublisher = /<meta\b[^>]*\bname="google-adsense-account"/i.test(html.split("</head>")[0]);
+  if (html.includes('data-ads="yes"') !== hasPublisher) {
     problems.push("ad consent and publisher metadata disagree");
   }
   if (route.endsWith("/map") && !['id="map-nearby"', 'id="nearby-status"', 'id="map-province-filter"'].every(part => html.includes(part))) {
