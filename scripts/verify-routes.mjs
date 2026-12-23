@@ -71,6 +71,20 @@ function checkPublicUI(route, html) {
   const problems = [];
   const booking = route.includes("/booking/");
   const privacyPath = route.slice(0, 3) + "/privacy";
+  if (!html.includes('id="cookie-settings"') || !html.includes('id="cookie-notice"') ||
+    !html.includes('id="cookie-reject"') || !html.includes('id="cookie-dialog"')) problems.push("missing cookie choices");
+  if (/<script[^>]+src="https:\/\/(?:www\.googletagmanager\.com|pagead2\.googlesyndication\.com)/.test(html)) {
+    problems.push("optional scripts load before consent");
+  }
+  if ((booking || /\/(?:contact|saved|privacy)$/.test(route)) && /data-(?:analytics|ads)="yes"/.test(html)) {
+    problems.push("optional tracking enabled on a private page");
+  }
+  if (html.includes('data-ads="yes"') !== html.includes('name="google-adsense-account"')) {
+    problems.push("ad consent and publisher metadata disagree");
+  }
+  if (route.endsWith("/map") && !['id="map-nearby"', 'id="nearby-status"', 'id="map-province-filter"'].every(part => html.includes(part))) {
+    problems.push("missing nearby control or manual fallback");
+  }
   for (const section of ["privacy", "contact", "about"]) {
     if (!html.split("<footer").at(-1).includes('href="' + route.slice(0, 3) + '/' + section + '"')) problems.push("missing localized " + section + " link");
   }

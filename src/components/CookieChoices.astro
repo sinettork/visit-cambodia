@@ -1,0 +1,104 @@
+---
+import type { Lang } from "../lib/i18n";
+interface Props { lang: Lang; analytics: boolean; ads: boolean }
+const { lang, analytics, ads } = Astro.props;
+const km = lang === "km";
+const settings = km ? "កំណត់ខូគី" : "Cookie settings";
+const policy = km ? "គោលការណ៍ឯកជនភាព" : "Privacy policy";
+const reject = km ? "បដិសេធខូគីជាជម្រើស" : "Reject optional cookies";
+---
+<aside id="cookie-notice" hidden aria-labelledby="cookie-heading"
+  data-analytics={analytics ? "yes" : "no"} data-ads={ads ? "yes" : "no"}>
+  <div class="cookie-copy">
+    <h2 id="cookie-heading">{km ? "ជម្រើសខូគីរបស់អ្នក" : "Your cookie choices"}</h2>
+    <p>
+      {km
+        ? "យើងរក្សាទុកជម្រើសរបស់អ្នកលើឧបករណ៍នេះ។ បើអ្នកយល់ព្រម យើងនឹងប្រើខូគី Google ដើម្បីវាស់ចំនួនអ្នកចូលមើល និងបង្ហាញពាណិជ្ជកម្មតាមចំណាប់អារម្មណ៍។"
+        : "We store your choices on this device. With your permission, we use Google cookies to measure visits and show personalised ads."}
+      <a href={`/${lang}/privacy`}>{policy}</a>
+    </p>
+  </div>
+  <div class="cookie-actions">
+    <button type="button" id="cookie-accept" class="decision">{km ? "យល់ព្រមទាំងអស់" : "Accept all"}</button>
+    <button type="button" id="cookie-reject" class="decision">{reject}</button>
+    <button type="button" id="cookie-manage" aria-haspopup="dialog">{km ? "គ្រប់គ្រងជម្រើស" : "Manage preferences"}</button>
+  </div>
+</aside>
+
+<dialog id="cookie-dialog" aria-labelledby="preferences-title">
+  <form>
+    <header>
+      <h2 id="preferences-title">{settings}</h2>
+      <button id="cookie-close" type="button" aria-label={km ? "បិទ" : "Close"}>×</button>
+    </header>
+    <p>{km ? "អ្នកអាចប្ដូរជម្រើសបានគ្រប់ពេលនៅផ្នែកខាងក្រោមនៃទំព័រ។" : "Change these choices anytime using Cookie settings in the footer."} <a href={`/${lang}/privacy`}>{policy}</a></p>
+    <div class="purpose">
+      <div><strong>{km ? "ចាំបាច់" : "Essential"}</strong>
+        <p>{km ? "រក្សាទុកជម្រើសខូគី និងកន្លែងដែលអ្នកបានរក្សាទុកក្នុងកម្មវិធីរុករកនេះ។" : "Remembers your choices and saved places in this browser."}</p>
+      </div>
+      <small>{km ? "បើកជានិច្ច" : "Always on"}</small>
+    </div>
+    <label class="purpose">
+      <span><strong>{km ? "ការវិភាគ" : "Analytics"}</strong>
+        <span>{km ? "អនុញ្ញាតឱ្យ Google Analytics រាប់ចំនួនអ្នកចូលមើល និងបង្ហាញថាមគ្គុទ្ទេសក៍ណាខ្លះដែលគេអាន។" : "Lets Google Analytics count visits and tell us which guides people read."}</span>
+      </span>
+      <input type="checkbox" name="analytics" />
+    </label>
+    <label class="purpose">
+      <span><strong>{km ? "ការផ្សាយពាណិជ្ជកម្ម" : "Advertising"}</strong>
+        <span>{km ? "អនុញ្ញាតឱ្យ Google និងដៃគូបង្ហាញ និងវាស់ប្រសិទ្ធភាពពាណិជ្ជកម្មតាមចំណាប់អារម្មណ៍លើទំព័រភាសាអង់គ្លេសមួយចំនួន។ Google អាចសុំការយល់ព្រមបន្ថែម។" : "Lets Google and its partners personalise and measure ads on selected English pages. Google may ask for additional consent."}</span>
+      </span>
+      <input type="checkbox" name="ads" />
+    </label>
+    <div class="cookie-actions">
+      <button type="submit" class="decision">{km ? "រក្សាទុកជម្រើស" : "Save choices"}</button>
+      <button type="button" id="cookie-none" class="decision">{reject}</button>
+    </div>
+  </form>
+</dialog>
+<script>
+  import "../lib/cookieChoices";
+</script>
+<style>
+  #cookie-notice, #cookie-dialog {
+    background: white; color: var(--ink); border: 1px solid var(--line);
+    border-radius: var(--corner); box-shadow: 0 6px 38px #19191924;
+    padding: clamp(18px, 2vw, 26px); font-size: 14px;
+  }
+  #cookie-notice {
+    position: fixed; z-index: 1100; bottom: max(14px, env(safe-area-inset-bottom));
+    inset-inline: 0; margin: auto; width: min(1120px, calc(100% - 28px));
+    display: flex; gap: 18px 32px; align-items: center;
+    max-height: 65dvh; overflow: auto;
+  }
+  #cookie-notice h2 { font-size: 19px; margin-bottom: 5px; }
+  .cookie-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  #cookie-notice .cookie-actions { flex-shrink: 0; }
+  .cookie-actions button { min-height: 44px; font-weight: 600; }
+  .decision { padding: 9px 16px; border-radius: 24px; border: 1px solid var(--red); color: var(--red); }
+  .decision:is(:hover,:focus-visible) { background: var(--red); color: white; }
+  #cookie-manage, a { text-decoration: underline; text-underline-offset: 3px; }
+  p, .purpose span span { display: block; color: var(--muted); }
+  #cookie-dialog { width: min(490px, calc(100% - 28px)); max-height: 90dvh; }
+  #cookie-dialog::backdrop { background: #1118; }
+  header, .purpose { display: flex; justify-content: space-between; gap: 16px; align-items: center; }
+  header h2 { font-size: 22px; }
+  #cookie-close { font-size: 26px; width: 44px; height: 44px; }
+  form > p { margin: 6px 0 20px; }
+  .purpose { padding-block: 15px; border-top: 1px solid var(--line); }
+  label { cursor: pointer; }
+  .purpose strong { display: block; font-size: 16px; margin-bottom: 4px; }
+  small { white-space: nowrap; font-size: 13px; }
+  input { flex: none; width: 22px; height: 22px; accent-color: var(--red); cursor: pointer; }
+  @media (max-width: 960px) {
+    #cookie-notice { display: block; max-width: 610px; }
+    .cookie-actions { margin-top: 12px; gap: 3px 8px; }
+  }
+  @media (max-width: 550px) {
+    .cookie-actions { display: grid; grid-template-columns: 1fr 1.45fr; font-size: 13px; }
+    .decision { padding: 8px; }
+    #cookie-manage { grid-column: 1/-1; }
+    #cookie-notice { padding: 16px 16px 6px; max-height: 55dvh; }
+  }
+  @media print { #cookie-notice, #cookie-dialog { display: none; } }
+</style>

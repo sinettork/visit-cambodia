@@ -1,5 +1,6 @@
 ---
 import BackToTop from "../components/ui/BackToTop.astro";
+import CookieChoices from "../components/CookieChoices.astro";
 import Button from "../components/ui/Button.astro";
 import SearchField from "../components/ui/SearchField.astro";
 import Wordmark from "../components/ui/Wordmark.astro";
@@ -49,7 +50,7 @@ const loadTags = import.meta.env.PROD && !privatePage && variant !== "error"
 // The Google tag supplied by CamboQuest Web already configures GA4 (G-3WD6QPLR4H).
 // A second gtag('config', ...) would duplicate the initial page view.
 const loadAnalytics = loadTags && process.env.VERCEL_ENV !== "preview";
-const loadAds = loadTags && allowsAdSense(lang, path);
+const loadAds = loadTags && process.env.VERCEL_ENV !== "preview" && allowsAdSense(lang, path);
 const publicUrl = (locale: Lang) => {
   const url = new URL(langHref(locale), Astro.site);
   if (path === "/explore" && !privateSearch) {
@@ -121,41 +122,12 @@ const footer = [
   <head>
     <meta charset="UTF-8" />
     <SiteIcons />
-    {loadAnalytics && (
-      <>
-        <script is:inline>
-          window.dataLayer = window.dataLayer || [];
-          function gtag() { dataLayer.push(arguments); }
-          // The European regulations CMP can update these choices on ad pages.
-          // Without an update, keep storage denied in the same regions.
-          gtag('consent', 'default', {
-            ad_storage: 'denied', ad_personalization: 'denied',
-            ad_user_data: 'denied', analytics_storage: 'denied',
-            region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE',
-              'IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'],
-            wait_for_update: 500
-          });
-          gtag('js', new Date());
-        </script>
-        <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-PBCTDLCW"></script>
-      </>
-    )}
     <meta name="viewport" content="width=device-width" />
     <meta name="description" content={pageDescription} />
     <meta name="application-name" content={siteName} />
     <meta name="google-site-verification" content="nFbXWacGDZLG5s6yHype5xoBhhrhK0oUe1LWv4r9mcw" />
     <meta name="msvalidate.01" content="7EAD795AA734649E52767A3293BDDE8C" />
-    {loadAds && (
-      <>
-        <meta name="google-adsense-account" content={adsenseClient} />
-        <script
-          is:inline
-          async
-          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClient}`}
-          crossorigin="anonymous"
-        ></script>
-      </>
-    )}
+    {loadAds && <meta name="google-adsense-account" content={adsenseClient} />}
     <meta name="robots" content={variant === "error" ? "noindex" : privatePage ? "noindex,follow" : "index,follow"} />
     <meta name="theme-color" content="#ffffff" />
     <title>{pageTitle}</title>
@@ -306,11 +278,15 @@ const footer = [
             <a href={base + "/about"}>{km ? "អំពីយើង" : "About us"}</a>
             <a href={base + "/contact"}>{km ? "ទាក់ទងយើង" : "Contact us"}</a>
             <a href={base + "/privacy"}>{km ? "ឯកជនភាព និងខូគី" : "Privacy and cookies"}</a>
+            <button type="button" id="cookie-settings" aria-haspopup="dialog" hidden>
+              {km ? "កំណត់ខូគី" : "Cookie settings"}
+            </button>
           </nav>
           <BackToTop lang={lang} />
         </div>
       </div>
     </footer>
+    <CookieChoices lang={lang} analytics={loadAnalytics} ads={loadAds} />
 
     <p id="favorite-error" role="status" data-message={km
       ? "កម្មវិធីរុករកនេះមិនអាចរក្សាទុកការផ្លាស់ប្តូរបានទេ។ សូមអនុញ្ញាតឱ្យគេហទំព័ររក្សាទុកទិន្នន័យ រួចព្យាយាមម្តងទៀត។"

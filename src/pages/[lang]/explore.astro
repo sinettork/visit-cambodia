@@ -178,6 +178,7 @@ const shareCover = shareProvince
       </h2>
       {hasSearch && (!stays || q || province || category) &&
         <ActionLink href={stays ? stayUrl + "#stay-plan" : base} arrow="none">{stays ? (km ? "មើលទាំងអស់" : "All stays") : (km ? "សម្អាត" : "Clear all")}</ActionLink>}
+      <ActionLink href={`/${lang}/map#nearby`}>{km ? "ស្វែងរកកន្លែងនៅជិតខ្ញុំ" : "Explore nearby"}</ActionLink>
       {selectedProvince && !conflict ? (
         <ActionLink class="province-guide" href={`/${lang}/regions/${selectedProvince.slug}`}>
           {km ? "មគ្គុទ្ទេសក៍ទេសចរណ៍ · " : "Travel guide · "}{provinceLabel}

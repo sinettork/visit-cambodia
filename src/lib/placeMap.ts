@@ -1,4 +1,6 @@
 import L from "leaflet";
+import { withinReach } from "./nearby";
+import { locateOnce } from "./visitorLocation";
 
 const km = document.documentElement.lang === "km";
 const container = document.getElementById("cambodia-place-map")!;
@@ -11,17 +13,30 @@ const unit = document.getElementById("map-result-unit")!;
 const reset = document.getElementById("map-reset")!;
 const view = document.getElementById("map-view")!;
 const empty = document.getElementById("map-empty")!;
+const nearby = document.querySelector<HTMLButtonElement>("#map-nearby")!;
+const nearbyLabel = nearby.querySelector("span")!;
+const nearbyStatus = document.getElementById("nearby-status")!;
+const originalLabel = nearbyLabel.textContent!;
+const originalEmpty = empty.textContent!;
+const originalNote = document.getElementById("nearby-note")!;
+const distances = new Intl.NumberFormat(km ? "km-KH" : "en", { maximumFractionDigits: 1 });
 
 // The server-rendered list works without map tiles or JavaScript.
 const places = [...list.querySelectorAll("li")].map(row => ({
   row,
+  lat: Number(row.dataset.lat),
+  lng: Number(row.dataset.lng),
   link: row.querySelector("a")!,
+  distance: row.querySelector<HTMLElement>(".map-distance")!,
   position: L.latLng(Number(row.dataset.lat), Number(row.dataset.lng)),
 }));
 type Place = typeof places[number];
 let results = places;
 let activeType = "";
 let listView = false;
+let nearest: Place[] | null = null;
+let requestId = 0;
+let locating = false;
 
 // Let a single swipe scroll the page. Leaflet's two-finger pan and pinch stay available.
 const map = L.map(container, {
@@ -116,7 +131,8 @@ function drawMarkers(focusPlace?: Place) {
 const redraw = () => drawMarkers();
 
 function render(slug?: string | null) {
-  results = places.filter(({ row }) => {
+  if (nearest) for (const place of places) place.row.hidden = true;
+  results = (nearest ?? places).filter(({ row }) => {
     row.hidden = !!((activeType && activeType !== row.dataset.type) ||
       (province.value && province.value !== row.dataset.province));
     return !row.hidden;
@@ -124,7 +140,10 @@ function render(slug?: string | null) {
   for (const button of types) button.setAttribute("aria-pressed", String(button.dataset.mapType === activeType));
   count.textContent = String(results.length);
   if (!km) unit.textContent = results.length === 1 ? "place" : "places";
-  reset.hidden = !activeType && !province.value;
+  reset.hidden = !activeType && !province.value && !nearest;
+  empty.textContent = nearest ? (km
+    ? "គ្មានកន្លែងដែលត្រូវនឹងជម្រើសក្នុងចម្ងាយ ៥០ គីឡូម៉ែត្រទេ។ សូមប្ដូរប្រភេទ ឬជ្រើសរើសខេត្ត។"
+    : "No matching places within 50 km. Try another type or choose a province.") : originalEmpty;
   empty.hidden = results.length > 0;
   view.hidden = !results.length;
   view.children[0].toggleAttribute("hidden", listView);
@@ -150,6 +169,7 @@ function render(slug?: string | null) {
 }
 
 function readFilters() {
+  stopNearby();
   const params = new URLSearchParams(location.search);
   activeType = types.find(button => button.dataset.mapType === params.get("type"))?.dataset.mapType ?? "";
   province.value = params.get("province") ?? "";
@@ -157,6 +177,65 @@ function readFilters() {
   listView = params.get("view") === "list";
   render(params.get("place"));
 }
+
+function stopNearby() {
+  requestId++;
+  locating = false;
+  nearbyLabel.textContent = originalLabel;
+  nearbyStatus.textContent = "";
+  originalNote.hidden = false;
+  if (!nearest) return;
+  nearest = null;
+  for (const { row, distance } of places) {
+    distance.hidden = true;
+    distance.textContent = "";
+    list.append(row);
+  }
+}
+
+nearby.addEventListener("click", async () => {
+  if (nearest || locating) {
+    stopNearby();
+    update();
+    return;
+  }
+  const id = ++requestId;
+  locating = true;
+  nearbyLabel.textContent = km ? "បោះបង់" : "Cancel";
+  nearbyStatus.textContent = km ? "កំពុងស្វែងរកទីតាំងរបស់អ្នក…" : "Finding your location…";
+  const point = await locateOnce(window.isSecureContext ? navigator.geolocation : undefined);
+  // A late response must not undo a manual selection or a cancellation.
+  if (id !== requestId) return;
+  locating = false;
+  if (!point.ok) {
+    nearbyLabel.textContent = originalLabel;
+    nearbyStatus.textContent = {
+      denied: km ? "មិនបានអនុញ្ញាតឱ្យប្រើទីតាំង។ ជ្រើសរើសខេត្ត ឬប្ដូរសិទ្ធិក្នុងកម្មវិធីរុករក។"
+        : "Location is blocked. Choose a province or change location access in your browser settings.",
+      timeout: km ? "រកទីតាំងមិនទាន់ពេល។ សូមសាកម្ដងទៀត ឬជ្រើសរើសខេត្ត។"
+        : "Finding your location took too long. Try again or choose a province.",
+      unavailable: km ? "មិនអាចរកទីតាំងបានទេ។ សូមជ្រើសរើសខេត្ត។"
+        : "Location is unavailable. Choose a province to browse manually.",
+    }[point.reason];
+    return;
+  }
+  const ranked = withinReach(point, places.filter(({ row }) => !row.dataset.restricted));
+  nearest = ranked.map(({ place, distance }) => {
+    const value = (distance < 0.1 ? "< " : "") + distances.format(Math.max(0.1, distance));
+    place.distance.textContent = value + (km ? " គីឡូម៉ែត្រ" : " km");
+    place.distance.hidden = false;
+    list.append(place.row);
+    return place;
+  });
+  originalNote.hidden = true;
+  nearbyLabel.textContent = km ? "បញ្ឈប់ការប្រើទីតាំង" : "Stop using location";
+  nearbyStatus.textContent = km
+    ? "កន្លែងក្នុងចម្ងាយ ៥០ គីឡូម៉ែត្រ តម្រៀបពីជិតទៅឆ្ងាយ។ ចម្ងាយគិតតាមបន្ទាត់ត្រង់។"
+    : "Places within 50 km, nearest first. Distances are approximate and measured in a straight line.";
+  province.value = "";
+  listView = true;
+  update();
+});
 
 function update() {
   const url = new URL(location.href);
@@ -171,19 +250,26 @@ function update() {
 }
 
 filters.hidden = false;
+document.querySelector<HTMLElement>(".nearby-controls")!.hidden = false;
 types.forEach(button => button.addEventListener("click", () => {
   activeType = button.dataset.mapType ?? "";
   update();
 }));
-province.addEventListener("change", update);
+province.addEventListener("change", () => {
+  stopNearby();
+  update();
+});
 view.addEventListener("click", () => {
   listView = !listView;
   update();
 });
 reset.addEventListener("click", () => {
+  stopNearby();
   activeType = province.value = "";
   update();
   types[0].focus({ preventScroll: true });
 });
 window.addEventListener("popstate", readFilters);
+window.addEventListener("pagehide", stopNearby);
+window.addEventListener("pageshow", event => { if (event.persisted) readFilters(); });
 readFilters();

@@ -5,6 +5,7 @@ import GuideHeader from "../../components/GuideHeader.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { getTripPlaces, type Lang } from "../../lib/catalog";
 import { pick, T } from "../../lib/i18n";
+import { restrictedTemples } from "../../data/travel-essentials";
 
 export const prerender = true;
 export function getStaticPaths() {
@@ -25,7 +26,22 @@ const provinces = [...new Map(places.flatMap(({ province }) =>
   <GuideHeader slot="banner" title={km ? "កន្លែងទេសចរណ៍លើផែនទី" : "Interactive Map"}
     photo="phnom-penh-river" layout="compact" position="50% 21%" />
 
-  <section class="place-map-section">
+  <section class="place-map-section" id="nearby">
+    <div class="nearby-controls" hidden>
+      <button type="button" id="map-nearby" aria-describedby="nearby-note" aria-controls="map-list cambodia-place-map">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="12" cy="12" r="7.5" /><circle cx="12" cy="12" r="2.5" fill="currentColor" />
+          <path d="M12 1v4m0 14v4M1 12h4m14 0h4" />
+        </svg>
+        <span>{km ? "ស្វែងរកកន្លែងនៅជិតខ្ញុំ" : "Explore nearby"}</span>
+      </button>
+      <div>
+        <p id="nearby-note">{km
+          ? "ប្រើទីតាំងរបស់អ្នកម្ដងដើម្បីរកកន្លែងក្នុងចម្ងាយ ៥០ គីឡូម៉ែត្រ។ ការគណនាធ្វើលើឧបករណ៍នេះ។ អ្នកក៏អាចជ្រើសរើសខេត្តដោយខ្លួនឯង។"
+          : "Use your location once to find places within 50 km. Distances are calculated on this device. You can also choose a province."}</p>
+        <p id="nearby-status" role="status" aria-atomic="true"></p>
+      </div>
+    </div>
     <div class="map-filters-row" hidden>
       <FilterBar label={km ? "ច្រោះតាមប្រភេទ" : "Filter by type"}>
         {[["", t.all], ...Object.entries(t.placeFilters)].map(([type, label]) => (
@@ -58,9 +74,11 @@ const provinces = [...new Map(places.flatMap(({ province }) =>
       aria-label={km ? "ផែនទីកន្លែងទេសចរណ៍" : "Cambodia places map"}></div>
     <ul id="map-list">
       {places.map(place => (
-        <li data-reveal="row" data-slug={place.slug} data-lat={place.lat} data-lng={place.lng} data-type={place.listing_type} data-province={place.province?.slug}>
+        <li data-reveal="row" data-slug={place.slug} data-lat={place.lat} data-lng={place.lng} data-type={place.listing_type} data-province={place.province?.slug}
+          data-restricted={restrictedTemples.has(place.slug) ? "true" : undefined}>
           <a class="map-place" href={`/${lang}/destinations/${place.slug}`}>
             <strong>{pick(place, "name", lang)}</strong>
+            <span class="map-distance" hidden></span>
             <span>{[place.province && pick(place.province, "name", lang), t.placeFilters[place.listing_type]].filter(Boolean).join(" · ")}</span>
           </a>
         </li>
@@ -72,3 +90,23 @@ const provinces = [...new Map(places.flatMap(({ province }) =>
     import "../../lib/placeMap";
   </script>
 </SiteLayout>
+
+<style>
+  .nearby-controls {
+    display: flex; gap: 12px 22px; align-items: center; margin-bottom: 22px;
+    padding: clamp(14px, 2vw, 22px); background: var(--paper); border-radius: var(--corner);
+  }
+  #map-nearby {
+    display: inline-flex; flex: none; gap: 9px; justify-content: center; align-items: center;
+    min-height: 46px; padding: 10px 20px; border-radius: 30px;
+    background: var(--red); color: white; font-weight: 600;
+  }
+  #map-nearby:hover { background: var(--red-hover); }
+  .nearby-controls p { color: var(--muted); font-size: 15px; }
+  #nearby-status:not(:empty) { margin-top: 5px; font-weight: 600; color: var(--ink); }
+  .map-place .map-distance { color: var(--red); font-weight: 600; }
+  @media (max-width: 700px) {
+    .nearby-controls { align-items: start; flex-direction: column; }
+    .nearby-controls p { font-size: 14px; }
+  }
+</style>

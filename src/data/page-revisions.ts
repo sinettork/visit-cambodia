@@ -13,7 +13,7 @@ export const pageRevisions: Readonly<Partial<Record<string, string>>> = {
   "/destinations/bou-sra-waterfall": "2026-12-23T09:45:15Z",
   "/destinations/wat-nokor-bachey": "2026-12-23T09:45:15Z",
   "/travel-budget": travelRevision,
-  "/privacy": "2026-12-23T09:44:50Z",
+  "/privacy": "2026-12-23T10:38:36Z",
   "/regions/kampot": travelRevision,
   "/regions/siem-reap": travelRevision,
   "/regions/phnom-penh": "2026-12-23T04:12:08Z", // Palace, museum and riverside walk
@@ -29,7 +29,7 @@ export const pageRevisions: Readonly<Partial<Record<string, string>>> = {
   "/laws/road-traffic": lawRevision,
   "/laws/tourism-law": lawRevision,
   "/laws/ministry-instruments": lawRevision,
-  "/map": travelRevision,
+  "/map": "2026-12-23T10:38:36Z",
   "/plan": travelRevision,
   "/saved": guideRevision,
   "/tools": phrasebookRevision,
