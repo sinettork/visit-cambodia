@@ -1,0 +1,35 @@
+---
+import GuideHeader from "../../components/GuideHeader.astro";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { getSupabase } from "../../lib/supabase";
+import { correctionLink, publicAddress } from "../../lib/site-contact";
+import "../../styles/information.css";
+
+if (Astro.params.lang !== "en" && Astro.params.lang !== "km") return Astro.rewrite("/404");
+const lang = Astro.params.lang;
+const km = lang === "km";
+const { data } = await getSupabase().from("site_contact").select("email").maybeSingle();
+const email = publicAddress(data?.email);
+if (!email) {
+  Astro.response.status = 503;
+  Astro.response.headers.set("Retry-After", "120");
+}
+const guide = Astro.url.searchParams.get("guide");
+---
+<SiteLayout lang={lang} variant="editorial" cachePage={false}>
+  <GuideHeader slot="banner" title={km ? "ទាក់ទង CamboQuest" : "Contact CamboQuest"} photo="kampot" layout="compact" />
+  <article class="site-article">
+    <p>{km ? "សូមផ្ញើសំណួរ មតិយោបល់ ឬសំណើអំពីឯកជនភាពមកយើងជាភាសាខ្មែរ ឬអង់គ្លេស។" : "Email us in English or Khmer with questions about a guide, feedback or a privacy request."}</p>
+    {email ? (
+      <p><a class="address" href={"mailto:" + email}><bdi>{email}</bdi></a></p>
+    ) : (
+      <p role="alert">{km ? "យើងមិនអាចបង្ហាញអាសយដ្ឋានអ៊ីមែលបានទេ។ សូមបើកទំព័រនេះម្ដងទៀតក្នុងពីរនាទី។" : "We couldn’t load the contact address. Please reload this page in two minutes."}</p>
+    )}
+    <h2 id="correction">{km ? "ស្នើកែតម្រូវព័ត៌មាន" : "Suggest a correction"}</h2>
+    <p>{km ? "សូមបញ្ចូលតំណទំព័រ ព័ត៌មានដែលត្រូវកែ និងកាលបរិច្ឆេទដែលអ្នកបានពិនិត្យ។ ឧទាហរណ៍ បើសារមន្ទីរប្ដូរម៉ោងបើក សូមប្រាប់យើងពីម៉ោងថ្មី និងថាតើម៉ោងនេះអនុវត្តតែនៅថ្ងៃឈប់សម្រាកឬទេ។ អ្នកអាចភ្ជាប់តំណសេចក្ដីជូនដំណឹងផ្លូវការ។" : "Include the page link, what changed and when you checked. For example, if a museum changed its opening hours, tell us the new hours and whether they apply only on holidays. A link to the operator’s announcement helps us verify the change."}</p>
+    {email && <p><a href={correctionLink(email, lang, guide)}>{km ? "បើកកម្មវិធីអ៊ីមែលដើម្បីផ្ញើសំណើ" : "Open your email app to send a correction"}</a></p>}
+    <h2>{km ? "ការកក់ និងព័ត៌មានផ្ទាល់ខ្លួន" : "Bookings and personal details"}</h2>
+    <p>{km ? "សម្រាប់ការផ្លាស់ប្ដូរការកក់ ឬសុំប្រាក់វិញ សូមទាក់ទងអ្នកផ្ដល់សេវាដែលមានឈ្មោះក្នុងលិខិតបញ្ជាក់ការកក់។ សូមកុំផ្ញើលិខិតឆ្លងដែន លេខកាត ឬពាក្យសម្ងាត់មកយើង។" : "For a change or refund, contact the provider named on your booking confirmation. Please leave passport scans, payment details and passwords out of your email."}</p>
+    <p><a href={`/${lang}/privacy`}>{km ? "ឯកជនភាព និងខូគី" : "Privacy and cookies"}</a></p>
+  </article>
+</SiteLayout>

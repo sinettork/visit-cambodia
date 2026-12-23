@@ -25,7 +25,8 @@ export function buildSitemap(provinces: SitemapRecord[], places: SitemapPlace[])
     paths.set(path, latest);
   }
 
-  const sections = ["", ...publicSections.map(slug => "/" + slug), ...travelLawSlugs.map(slug => "/laws/" + slug)];
+  const sections = ["", ...publicSections.filter(slug => slug !== "saved").map(slug => "/" + slug),
+    ...travelLawSlugs.map(slug => "/laws/" + slug)];
   for (const path of sections) add(path);
   for (const { slug } of activities) add("/experiences/" + slug, pageRevisions["/experiences"]);
   for (const province of provinces) {

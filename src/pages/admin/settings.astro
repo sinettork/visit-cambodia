@@ -1,8 +1,35 @@
 ---
 import AdminLayout from "../../layouts/AdminLayout.astro";
-import { getAdminContext } from "../../lib/admin";
+import { getAdminContext, isAdminRole } from "../../lib/admin";
+import { isAdminForm } from "../../lib/admin-request";
+import { readAdminForm } from "../../lib/request-guard";
+import { publicAddress } from "../../lib/site-contact";
+const post = Astro.request.method === "POST";
+if (post && !isAdminForm(Astro.request)) return new Response("Forbidden", { status: 403 });
 const context = await getAdminContext(Astro.request, Astro.cookies);
 if (!context.user || !context.admin) return Astro.redirect("/admin/login");
+const canEdit = isAdminRole(context.admin.role);
+if (post && !canEdit) return new Response("Forbidden", { status: 403 });
+const contact = canEdit ? await context.supabase.from("site_contact").select("email").maybeSingle() : null;
+let error = contact?.error ? "Unable to load the public address. Please try again." : "";
+let value = contact?.data?.email ?? "";
+if (post && !error) {
+  const form = await readAdminForm(Astro.request);
+  if (form instanceof Response) return form;
+  const email = publicAddress(form.get("email"));
+  if (!email) {
+    error = "Enter a single email address, such as hello@example.com.";
+  } else if (String(form.get("previous")) !== value) {
+    error = "Another administrator changed the address. Reload before saving.";
+  } else {
+    const table = context.supabase.from("site_contact");
+    const change = value ? table.update({ email }).eq("email", value) : table.insert({ email });
+    const result = await change.select("email").single();
+    if (!result.error) return Astro.redirect("/admin/settings?saved=contact#public-contact", 303);
+    error = "Unable to publish the address. Reload and try again.";
+    value = email;
+  }
+}
 ---
 <AdminLayout email={context.user.email ?? ""} displayName={context.admin.display_name} role={context.admin.role}>
   <section class="container-fluid">
@@ -15,5 +42,21 @@ if (!context.user || !context.admin) return Astro.redirect("/admin/login");
         <div class="list-group-item d-flex justify-content-between"><dt>Role</dt><dd class="mb-0">{context.admin.role}</dd></div>
       </dl>
     </section>
+    {canEdit && (
+      <section id="public-contact" class="card card-body">
+        <h2>Public contact email</h2>
+        <p>Visitors can see this address on the <a href="/en/contact">English</a> and <a href="/km/contact">Khmer</a> contact pages. Changing it leaves your sign-in email unchanged.</p>
+        {error && <p role="alert" class="alert alert-danger">{error}</p>}
+        {!error && Astro.url.searchParams.get("saved") === "contact" && <p role="status" class="alert alert-success">Contact address published.</p>}
+        {!contact?.error && (
+          <form method="post" action="/admin/settings#public-contact">
+            <input type="hidden" name="previous" value={contact?.data?.email ?? ""} />
+            <label for="contact-email" class="form-label">Questions and corrections</label>
+            <input id="contact-email" class="form-control mb-3" type="email" name="email" maxlength="254" autocomplete="off" required value={value} />
+            <button type="submit" class="btn btn-primary">Publish email</button>
+          </form>
+        )}
+      </section>
+    )}
   </section>
 </AdminLayout>

@@ -28,6 +28,10 @@ const routes = [
   "/km",
   "/en/privacy",
   "/km/privacy",
+  "/en/about",
+  "/km/about",
+  "/en/contact",
+  "/km/contact",
   "/en/explore",
   "/km/explore",
   "/en/explore?page=2",
@@ -67,7 +71,10 @@ function checkPublicUI(route, html) {
   const problems = [];
   const booking = route.includes("/booking/");
   const privacyPath = route.slice(0, 3) + "/privacy";
-  if (!html.split("<footer").at(-1).includes('href="' + privacyPath + '"')) problems.push("missing localized privacy link");
+  for (const section of ["privacy", "contact", "about"]) {
+    if (!html.split("<footer").at(-1).includes('href="' + route.slice(0, 3) + '/' + section + '"')) problems.push("missing localized " + section + " link");
+  }
+  if (route.endsWith("/contact") && (!html.includes('href="mailto:') || /googletagmanager\.com|adsbygoogle\.js/.test(html.split("</head>")[0]))) problems.push("missing public email or unexpected tags on contact");
   if ((route.startsWith("/km") || /\/(?:privacy|map|saved|tools|explore|booking|experiences)\b/.test(route)) &&
       /adsbygoogle\.js|google-adsense-account/.test(html.split("</head>")[0])) problems.push("unexpected AdSense tag");
   if (route === privacyPath && (!html.includes("Google My Ad Center") || /googletagmanager\.com/.test(html.split("</head>")[0])))
@@ -85,6 +92,7 @@ function checkPublicUI(route, html) {
     const program = tag.match(/\sdata-affiliate="([^"]+)"/)?.[1];
     if (program && tag.startsWith("<a ") && /^\/(en|km)\/(destinations|booking)\//.test(route)
       && tag.includes(' rel="sponsored nofollow noopener noreferrer"') && validAffiliateUrl(program, url)) continue;
+    if (route === privacyPath && ["https://myadcenter.google.com/", "https://policies.google.com/technologies/partner-sites"].includes(url)) continue;
     if (!/^(?:\/(?![\/\\])|#|mailto:|tel:)/.test(url) && !isGovernmentLink(url)) {
       problems.push("unapproved public link " + url);
     }
@@ -121,7 +129,7 @@ function checkPublicUI(route, html) {
       }
     }
   }
-  if (!html.includes('name="robots" content="' + (booking ? "noindex" : "index") + ',follow"')) problems.push("unexpected indexing setting");
+  if (!html.includes('name="robots" content="' + (booking || route.endsWith("/saved") ? "noindex" : "index") + ',follow"')) problems.push("unexpected indexing setting");
   if ((html.match(/<h1\b/g) ?? []).length !== 1) problems.push("expected one page heading");
   const topLinks = html.match(/<a\b[^>]*\shref="#top"[^>]*>/g) ?? [];
   const topLabel = route.startsWith("/km/") || route === "/km" ? "ត្រឡប់ទៅកំពូល" : "Back to top";

@@ -209,12 +209,20 @@ export const visitNotes: Partial<Record<string, VisitNote>> = {
   "jaan-bai-restaurant": {
     source: jaanBai,
     access: { en: "Street 2 beside Phsar Nat in Battambang.", km: "ផ្លូវលេខ ២ ក្បែរផ្សារណាត់ ក្រុងបាត់ដំបង។" },
+    plan: {
+      en: "Pair lunch with a walk around Phsar Nat. If your group splits up in the market, use the restaurant entrance on Street 2 as your meeting point. Jaan Bai means “rice bowl” in Khmer. Cambodian Children’s Trust runs it as a social enterprise that employs young Cambodians and shares profits with staff.",
+      km: "បន្ទាប់ពីដើរលេងនៅផ្សារណាត់ អ្នកអាចទៅញ៉ាំបាយថ្ងៃត្រង់នៅទីនេះ។ បើបែកគ្នាដើរទិញឥវ៉ាន់ សូមណាត់ជួបនៅមុខភោជនីយដ្ឋានលើផ្លូវលេខ ២។ ភោជនីយដ្ឋានចានបាយជាសហគ្រាសសង្គមរបស់អង្គការ Cambodian Children’s Trust ដែលផ្ដល់ការងារដល់យុវជនកម្ពុជា និងចែករំលែកប្រាក់ចំណេញជាមួយបុគ្គលិក។",
+    },
   },
   "bou-sra-waterfall": {
     source: tourism + "mondulkiri/what-to-see/192_bou-sra-waterfall.htm",
     access: {
       en: "Arrange a return ride from Sen Monorom to the waterfall. Ask about road conditions before setting out.",
       km: "សូមរៀបចំយានជំនិះទៅមកពីក្រុងសែនមនោរម្យទៅទឹកជ្រោះ ហើយសួរអំពីស្ថានភាពផ្លូវមុនចេញដំណើរ។",
+    },
+    plan: {
+      en: "Leave a half day for the return trip and a picnic. The falls drop in stages, so the view from the upper level shows only part of the waterfall. Ask at the entrance which viewpoints are open that day. Agree on a pickup time and meeting point before you leave your driver, especially if you have an onward bus from Sen Monorom.",
+      km: "ទុកពេលកន្លះថ្ងៃសម្រាប់ការធ្វើដំណើរទៅមក និងអង្គុយញ៉ាំអាហារ។ ទឹកជ្រោះនេះមានច្រើនដំណាក់ ដូច្នេះពីខាងលើអ្នកឃើញតែមួយផ្នែកប៉ុណ្ណោះ។ សួរនៅច្រកចូលថាថ្ងៃនោះអាចទៅមើលពីកន្លែងណាខ្លះ។ ណាត់ពេល និងទីតាំងជួបអ្នកបើកបរមុនចូលទស្សនា ជាពិសេសបើត្រូវបន្តដំណើរតាមឡានក្រុងពីសែនមនោរម្យ។",
     },
   },
   "elephant-valley-project-mondulkiri": {
@@ -273,6 +281,10 @@ export const visitNotes: Partial<Record<string, VisitNote>> = {
     access: {
       en: "Follow National Road 7 from Kampong Cham town toward Nokor Bachey temple.",
       km: "ពីក្រុងកំពង់ចាម ធ្វើដំណើរតាមផ្លូវជាតិលេខ ៧ ឆ្ពោះទៅប្រាសាទនគរបាជ័យ។",
+    },
+    plan: {
+      en: "The roadside gate marks the entrance to the grounds. The temple itself is about 200 metres farther in. If you arrive by tuk-tuk, decide whether to meet again at the gate or inside. Walk around the stone enclosure first, then look at how the pagoda fits into the older structure. Leave space for worshippers and ask before photographing people.",
+      km: "ក្លោងទ្វារនៅតាមផ្លូវជាតិជាច្រកចូលបរិវេណវត្ត។ ប្រាសាទស្ថិតនៅខាងក្នុងប្រហែល ២០០ ម៉ែត្រទៀត។ បើជិះរ៉ឺម៉ក សូមណាត់ថាជួបគ្នាវិញនៅក្លោងទ្វារ ឬខាងក្នុង។ សាកដើរមើលកំពែងថ្មជាមុន រួចសង្កេតមើលវិហារដែលស្ថិតក្នុងសំណង់បុរាណ។ ទុកកន្លែងឱ្យអ្នកមកបួងសួង និងសុំការអនុញ្ញាតមុនថតរូបអ្នកដទៃ។",
     },
   },
   "oudong-mountain-heritage": {

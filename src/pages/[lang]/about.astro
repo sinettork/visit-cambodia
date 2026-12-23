@@ -1,0 +1,40 @@
+---
+import GuideHeader from "../../components/GuideHeader.astro";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import "../../styles/information.css";
+
+export const prerender = true;
+export function getStaticPaths() {
+  return ["en", "km"].map(lang => ({ params: { lang } }));
+}
+const lang = Astro.params.lang === "km" ? "km" : "en";
+const km = lang === "km";
+---
+<SiteLayout lang={lang} variant="editorial">
+  <GuideHeader slot="banner" title={km ? "អំពី CamboQuest" : "About CamboQuest"} photo="siem-reap" layout="compact" />
+  <article class="site-article">
+    {km ? (
+      <>
+        <p>CamboQuest ជាមគ្គុទ្ទេសក៍ទេសចរណ៍ឯករាជ្យសម្រាប់អ្នកធ្វើដំណើរនៅកម្ពុជា។ យើងរៀបចំព័ត៌មានជាភាសាខ្មែរ និងអង់គ្លេស ដើម្បីឱ្យអ្នក និងអ្នករួមដំណើរអាចរៀបចំដំណើរជាមួយគ្នា។</p>
+        <h2>រៀបចំដំណើរតាមពេលដែលអ្នកមាន</h2>
+        <p>ជ្រើសរើស<a href="/km/explore#province-list">ខេត្តមួយ</a> រួចរក្សាទុកកន្លែងដែលចង់ទៅ។ បើក<a href="/km/map">ផែនទី</a> ដើម្បីមើលថាតើកន្លែងណាខ្លះអាចទៅបានក្នុងថ្ងៃតែមួយ។ ចម្ងាយទៅកន្លែងជិតខាងគិតតាមបន្ទាត់ត្រង់។ សូមពិនិត្យផ្លូវ និងពេលធ្វើដំណើរមុនចេញដំណើរ។</p>
+        <h2>ប្រភពព័ត៌មាន</h2>
+        <p>យើងប្រើព័ត៌មានពីស្ថាប័នរដ្ឋ អ្នកគ្រប់គ្រងទីតាំង និងប្រភពទេសចរណ៍ ដើម្បីរៀបចំការណែនាំ។ ផែនការដំណើរគឺជាសំណើរបស់យើង។ ម៉ោងបើក តម្លៃសំបុត្រ និងការចូលទស្សនាអាចប្រែប្រួល។ សូមផ្ទៀងផ្ទាត់ជាមួយទីតាំងផ្ទាល់ មុនកក់ឬចេញដំណើរ។</p>
+        <h2>ចំណូល និងការកក់</h2>
+        <p>អ្នកអាចអានមគ្គុទ្ទេសក៍ដោយឥតគិតថ្លៃ។ ទំព័រភាសាអង់គ្លេសមួយចំនួនអាចបង្ហាញពាណិជ្ជកម្ម។ យើងអាចទទួលកម្រៃជើងសារពីតំណដៃគូ។ ការកក់ ការទូទាត់ និងការលុបការកក់ធ្វើឡើងជាមួយអ្នកផ្ដល់សេវាផ្ទាល់។</p>
+        <p>បើអ្នកឃើញព័ត៌មានខុស ឬចង់ស្នើកែសម្រួលការបកប្រែ សូម<a href="/km/contact#correction">ផ្ញើសំណើកែតម្រូវ</a>។</p>
+      </>
+    ) : (
+      <>
+        <p>CamboQuest is an independent travel guide to Cambodia. We publish in Khmer and English so people planning a trip together can read the same guide in either language.</p>
+        <h2>Planning with the guide</h2>
+        <p>Start with <a href="/en/explore#province-list">one province</a> and save a few places. Open the <a href="/en/map">map</a> to see which ones fit into the same day. Nearby distances are straight lines. A river crossing or a mountain road can make two close pins a long ride apart.</p>
+        <h2>Where the details come from</h2>
+        <p>We use public information from Cambodian authorities, site operators and tourism references to put together visitor notes. The suggested routes are our own planning advice. Hours, fees and access can change, so check directly with the operator before paying for a ticket or making a long detour.</p>
+        <h2>How the site is funded</h2>
+        <p>Our guides are free to read. Selected English pages may show advertising, and we may earn a commission from partner links. The provider handles your booking, payment and any cancellations.</p>
+        <p>Found an old ticket price or a translation that needs work? <a href="/en/contact#correction">Send us a correction</a> with the page and the detail you would change.</p>
+      </>
+    )}
+  </article>
+</SiteLayout>

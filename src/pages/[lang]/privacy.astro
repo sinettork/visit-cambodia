@@ -2,6 +2,7 @@
 import GuideHeader from "../../components/GuideHeader.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { pageRevisions } from "../../data/page-revisions";
+import "../../styles/information.css";
 
 export const prerender = true;
 export function getStaticPaths() {
@@ -14,7 +15,7 @@ const date = new Intl.DateTimeFormat(km ? "km-KH" : "en-GB", { dateStyle: "long"
 ---
 <SiteLayout lang={lang} variant="editorial">
   <GuideHeader slot="banner" title={km ? "ឯកជនភាព និងខូគី" : "Privacy and cookies"} photo="phnom-penh-river" layout="compact" />
-  <article class="privacy">
+  <article class="site-article">
     <p class="updated">{km ? "កែប្រែចុងក្រោយ ថ្ងៃទី " : "Last updated "}<time datetime={updated}>{date}</time></p>
     {km ? (
       <>
@@ -27,11 +28,14 @@ const date = new Intl.DateTimeFormat(km ? "km-KH" : "en-GB", { dateStyle: "long"
         <p>នៅពេលបើកផែនទី កម្មវិធីរុករកស្នើសុំរូបភាពផែនទីពី OpenStreetMap។ សេវានេះអាចឃើញអាសយដ្ឋាន IP និងតំបន់ផែនទីដែលអ្នកកំពុងមើល។</p>
         <h2>ការវាស់វែងការចូលមើល</h2>
         <p>យើងប្រើ Google Analytics 4 តាមរយៈ Google Tag Manager ដើម្បីដឹងថាអ្នកអានរកឃើញ CamboQuest តាមរបៀបណា និងអានទំព័រណាខ្លះ។ Google អាចប្រើខូគី និងព័ត៌មានអំពីឧបករណ៍ ដើម្បីរាប់ចំនួនអ្នកចូលមើល និងសម្គាល់ការចូលមើលម្ដងទៀត។</p>
-        <p>យើងមិនដាក់កូដ Google Analytics នៅលើទំព័រនេះ ទំព័រកន្លែងដែលបានរក្សាទុក ទំព័រកក់ ឬទំព័រលទ្ធផលស្វែងរកដែលមានពាក្យអ្នកបានវាយបញ្ចូលទេ។</p>
+        <p>យើងមិនដាក់កូដ Google Analytics នៅលើទំព័រនេះ ទំព័រទាក់ទង ទំព័រកន្លែងដែលបានរក្សាទុក ទំព័រកក់ ឬទំព័រលទ្ធផលស្វែងរកដែលមានពាក្យអ្នកបានវាយបញ្ចូលទេ។</p>
         <h2>ការផ្សាយពាណិជ្ជកម្ម និងខូគី</h2>
         <p>យើងដាក់កូដ Google AdSense តែលើទំព័រភាសាអង់គ្លេសមួយចំនួនប៉ុណ្ណោះ។ Google និងដៃគូផ្សាយពាណិជ្ជកម្មអាចដាក់ និងអានខូគី ឬប្រើលេខសម្គាល់ឧបករណ៍ និងអាសយដ្ឋាន IP ដើម្បីវាស់វែងការចូលមើល បង្ហាញពាណិជ្ជកម្ម និងទប់ស្កាត់ការក្លែងបន្លំ។</p>
         <p>ប្រសិនបើបើកការផ្សាយពាណិជ្ជកម្មតាមចំណាប់អារម្មណ៍ Google និងដៃគូអាចប្រើខូគីដើម្បីជ្រើសរើសពាណិជ្ជកម្មដោយផ្អែកលើការចូលមើល CamboQuest និងគេហទំព័រផ្សេងទៀតពីមុន។</p>
-        <p>ដើម្បីបិទការផ្សាយពាណិជ្ជកម្មតាមចំណាប់អារម្មណ៍ សូមចូលទៅកាន់ Google My Ad Center នៅ <bdi>myadcenter.google.com</bdi> ហើយបិទជម្រើស «Personalized ads»។ អ្នកក៏អាចទប់ស្កាត់ ឬលុបខូគីក្នុងការកំណត់កម្មវិធីរុករកផងដែរ។</p>
+        <p>សម្រាប់អ្នកនៅតំបន់សេដ្ឋកិច្ចអឺរ៉ុប ចក្រភពអង់គ្លេស និងស្វីស ការរក្សាទុកខូគីសម្រាប់ការវិភាគ និងពាណិជ្ជកម្មត្រូវបានបិទជាលំនាំដើម។ Google អាចទទួលសញ្ញាវាស់វែងដោយគ្មានខូគី។ នៅពេលសារសុំការយល់ព្រមរបស់ Google បង្ហាញ អ្នកអាចជ្រើសរើស ឬប្ដូរជម្រើសនៅតំណឯកជនភាពខាងក្រោមទំព័រនោះ។</p>
+        <p>អ្នកអាចបិទពាណិជ្ជកម្មតាមចំណាប់អារម្មណ៍នៅ <a href="https://myadcenter.google.com/">Google My Ad Center</a> ឬគ្រប់គ្រងខូគីក្នុងកម្មវិធីរុករក។ សូមអាន<a href="https://policies.google.com/technologies/partner-sites">របៀបដែល Google ប្រើទិន្នន័យពីគេហទំព័រដៃគូ</a>។</p>
+        <h2>ការទាក់ទងតាមអ៊ីមែល</h2>
+        <p>ពេលអ្នក<a href="/km/contact">ទាក់ទងយើង</a> យើងទទួលអាសយដ្ឋានអ៊ីមែល និងសាររបស់អ្នក ដើម្បីឆ្លើយតប ឬពិនិត្យសំណើកែតម្រូវ។ អ្នកអាចផ្ញើអ៊ីមែលមកយើងដើម្បីស្នើលុបសាររបស់អ្នក។</p>
         <h2>តំណកក់</h2>
         <p>ពេលអ្នកចុចតំណដៃគូ យើងរាប់ចំនួនចុចតាមដៃគូ និងគោលដៅ។ ប្រសិនបើអ្នកបញ្ចូលថ្ងៃស្នាក់នៅ ចំនួនបន្ទប់ ឬចំនួនភ្ញៀវ តំណកក់ដែលគាំទ្រអាចបញ្ជូនព័ត៌មាននេះទៅដៃគូ។ ការកក់ និងការទូទាត់ធ្វើឡើងលើគេហទំព័ររបស់ដៃគូ ក្រោមគោលការណ៍ឯកជនភាពរបស់ពួកគេ។ CamboQuest អាចទទួលបានកម្រៃជើងសារ។</p>
       </>
@@ -46,22 +50,17 @@ const date = new Intl.DateTimeFormat(km ? "km-KH" : "en-GB", { dateStyle: "long"
         <p>When you open the map, your browser requests map images from OpenStreetMap. This lets the map service see your IP address and the area you are viewing.</p>
         <h2>How we measure visits</h2>
         <p>We use Google Analytics 4 through Google Tag Manager to learn how readers find CamboQuest and which pages they read. Google may use cookies and device information to count visitors and recognise return visits.</p>
-        <p>We keep Google Analytics off this page, Saved Places, booking pages and search results that contain a search term you typed.</p>
+        <p>We keep Google Analytics off this page, Contact, Saved Places, booking pages and search results that contain a search term you typed.</p>
         <h2>Advertising and cookies</h2>
         <p>We include Google AdSense code on selected English pages. Google and other advertising providers may set and read cookies or use device identifiers and IP addresses to measure visits, deliver ads and prevent fraud.</p>
         <p>When personalized advertising is enabled, Google and its partners can use advertising cookies to select ads based on earlier visits to CamboQuest and other sites.</p>
-        <p>To opt out, open Google My Ad Center at <bdi>myadcenter.google.com</bdi> and turn off “Personalized ads”. You can also block or delete cookies in your browser settings.</p>
+        <p>In the European Economic Area, the UK and Switzerland, we set Google’s advertising and analytics cookie storage to off by default. Google may still receive measurement signals without cookies. Where Google’s consent message appears, you can choose whether to consent and revisit your choices using the privacy link at the bottom of that page.</p>
+        <p>To turn off personalized ads, visit <a href="https://myadcenter.google.com/">Google My Ad Center</a>. You can also block or delete cookies in your browser settings. Read <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from partner sites</a>.</p>
+        <h2>Email and corrections</h2>
+        <p>When you <a href="/en/contact">contact us</a>, we receive your email address and the message you send. We use them to reply or investigate a correction. You can email us to ask us to delete your message.</p>
         <h2>Booking links</h2>
         <p>We count clicks by partner and destination. A booking link may pass the dates, room count and guest count you enter to the partner you choose. You book and pay on the partner’s site under its own privacy policy. CamboQuest may earn a commission.</p>
       </>
     )}
   </article>
 </SiteLayout>
-
-<style>
-  .privacy { max-width: 740px; margin: 0 auto var(--section-space, 72px); line-height: 1.75; }
-  .privacy:lang(km) { line-height: 2; }
-  .privacy .updated { color: var(--muted); font-size: 14px; }
-  .privacy h2 { font-size: clamp(21px, 2vw, 26px); margin-block: 32px 10px; }
-  .privacy p + p { margin-top: 14px; }
-</style>

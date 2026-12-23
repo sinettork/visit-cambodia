@@ -7,6 +7,14 @@ type Copy = { title: string; description: string };
 
 // Keep navigation labels short. Search titles can explain what travelers will find.
 const pages = {
+  "/about": {
+    en: { title: "About CamboQuest", description: "Learn how CamboQuest puts together its Cambodia travel guides in English and Khmer, how booking links work and how to suggest a correction." },
+    km: { title: "អំពី CamboQuest", description: "ស្វែងយល់ពីរបៀបដែល CamboQuest រៀបចំមគ្គុទ្ទេសក៍ទេសចរណ៍កម្ពុជាជាភាសាខ្មែរ និងអង់គ្លេស តំណកក់ និងការស្នើកែតម្រូវព័ត៌មាន។" },
+  },
+  "/contact": {
+    en: { title: "Contact CamboQuest", description: "Email CamboQuest with a travel guide question, an updated opening time, a map correction or a privacy request." },
+    km: { title: "ទាក់ទង CamboQuest", description: "ផ្ញើអ៊ីមែលមកកាន់ CamboQuest ដើម្បីសួរអំពីមគ្គុទ្ទេសក៍ កែម៉ោងបើក ឬទីតាំងលើផែនទី និងស្នើសុំជំនួយអំពីឯកជនភាព។" },
+  },
   "/privacy": {
     en: {
       title: "Privacy and Cookies",

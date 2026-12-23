@@ -193,6 +193,11 @@ const links = [
         )}
       </section>
     )}
+    <p class="guide-note">
+      <a class="travel-link" href={`/${lang}/contact?guide=/${lang}/destinations/${place.slug}#correction`}>
+        {km ? "ស្នើកែតម្រូវព័ត៌មាននេះ" : "Suggest a correction"}
+      </a>
+    </p>
   </article>
 
   {nearby.items.length > 0 && (

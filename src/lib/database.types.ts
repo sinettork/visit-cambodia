@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      site_contact: {
+        Row: { singleton: boolean; email: string }
+        Insert: { singleton?: boolean; email: string }
+        Update: { email?: string }
+        Relationships: []
+      }
       admin_audit_log: {
         Row: {
           action: string

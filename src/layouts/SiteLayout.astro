@@ -38,14 +38,14 @@ const otherLang = km ? "en" : "km";
 const savedCurrent = path === "/saved" ? "page" : undefined;
 // Keep booking forms and free-text results out of indexes, advertising and analytics.
 const privateSearch = path === "/explore" && !!Astro.url.searchParams.get("q");
-const privatePage = privateSearch || !!Astro.props.booking;
+const privatePage = privateSearch || !!Astro.props.booking || path === "/saved";
 if (privatePage) {
   Astro.response.headers.set("Cache-Control", "private, no-store");
   Astro.response.headers.set("X-Robots-Tag", "noindex, follow");
 }
 const adsenseClient = "ca-pub-9477131159871183";
 const loadTags = import.meta.env.PROD && !privatePage && variant !== "error"
-  && variant !== "saved" && path !== "/privacy" && Astro.props.cachePage !== false;
+  && path !== "/contact" && path !== "/privacy" && Astro.props.cachePage !== false;
 // The Google tag supplied by CamboQuest Web already configures GA4 (G-3WD6QPLR4H).
 // A second gtag('config', ...) would duplicate the initial page view.
 const loadAnalytics = loadTags && process.env.VERCEL_ENV !== "preview";
@@ -123,12 +123,21 @@ const footer = [
     <SiteIcons />
     {loadAnalytics && (
       <>
-        <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-PBCTDLCW"></script>
         <script is:inline>
           window.dataLayer = window.dataLayer || [];
           function gtag() { dataLayer.push(arguments); }
+          // The European regulations CMP can update these choices on ad pages.
+          // Without an update, keep storage denied in the same regions.
+          gtag('consent', 'default', {
+            ad_storage: 'denied', ad_personalization: 'denied',
+            ad_user_data: 'denied', analytics_storage: 'denied',
+            region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE',
+              'IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'],
+            wait_for_update: 500
+          });
           gtag('js', new Date());
         </script>
+        <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-PBCTDLCW"></script>
       </>
     )}
     <meta name="viewport" content="width=device-width" />
@@ -293,7 +302,11 @@ const footer = [
         </div>
         <div class="footer-bottom">
           <span data-reveal="row">© {new Date().getFullYear()} {siteName}</span>
-          <a class="privacy-link" href={base + "/privacy"}>{km ? "ឯកជនភាព និងខូគី" : "Privacy and cookies"}</a>
+          <nav class="site-info" aria-label={km ? "អំពីគេហទំព័រ" : "Site information"}>
+            <a href={base + "/about"}>{km ? "អំពីយើង" : "About us"}</a>
+            <a href={base + "/contact"}>{km ? "ទាក់ទងយើង" : "Contact us"}</a>
+            <a href={base + "/privacy"}>{km ? "ឯកជនភាព និងខូគី" : "Privacy and cookies"}</a>
+          </nav>
           <BackToTop lang={lang} />
         </div>
       </div>

@@ -39,6 +39,22 @@ test("business privacy, audit and destination credits after the full migration c
       ('${id(1)}','Owner','super_admin',true), ('${id(2)}','Manager','admin',true),
       ('${id(3)}','Writer','editor',true), ('${id(4)}','Inactive','admin',false);
   `);
+  // Public contact is independent of all private partner and sign-in details.
+  await signIn(1);
+  await exec("insert into public.site_contact(email) values ('hello@example.org')");
+  await signIn(2);
+  await exec("update public.site_contact set email = 'trips@example.org'");
+  await assert.rejects(exec("update public.site_contact set email = 'bad@example.org?bcc=bad'"), { code: "23514" });
+  for (const user of [3, 4, 5]) {
+    await signIn(user);
+    assert.deepEqual(await rows("update public.site_contact set email = 'other@example.org' returning email"), []);
+    await denied("insert into public.site_contact(email) values ('other@example.org')");
+  }
+  await asGuest();
+  await denied("update public.site_contact set email = 'other@example.org'");
+  await denied("delete from public.site_contact");
+  assert.deepEqual(await rows("select email from public.site_contact"), [{ email: "trips@example.org" }]);
+  await exec("reset role");
   // Use a real published record from the catalogue seed, as in production.
   await exec(await readFile(new URL("../supabase/seed.sql", import.meta.url), "utf8"));
   const [place, other] = await rows("select id,slug,name_en from public.places where publication_status='published' order by id limit 2");

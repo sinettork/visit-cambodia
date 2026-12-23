@@ -20,12 +20,13 @@ function lastmod(xml, path) {
 
 test("every public route has a canonical URL and reciprocal English and Khmer alternates", () => {
   const pages = readdirSync(new URL("../src/pages/[lang]/", import.meta.url))
-    .filter(name => name.endsWith(".astro"))
+    .filter(name => name.endsWith(".astro") && name !== "saved.astro")
     .map(name => name === "index.astro" ? "" : "/" + name.slice(0, -6));
   pages.push(...travelLawSlugs.map(slug => "/laws/" + slug), "/regions/river", "/destinations/angkor-wat");
 
   pages.push(...activities.map(({ slug }) => "/experiences/" + slug));
   const xml = buildSitemap([record("river")], [place("angkor-wat")]);
+  assert.doesNotMatch(xml, /\/(en|km)\/saved/);
   const entries = [...xml.matchAll(/<url>\s*<loc>([^<]+)<\/loc>([\s\S]*?)<\/url>/g)];
   const records = new Map(entries.map(([, url, links]) => [url, links]));
   assert.equal(records.size, entries.length);

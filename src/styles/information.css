@@ -1,0 +1,8 @@
+.site-article { max-width: 740px; margin: 0 auto var(--section-space, 72px); line-height: 1.75; }
+.site-article:lang(km) { line-height: 2; }
+.site-article .updated { color: var(--muted); font-size: 14px; }
+.site-article h2 { font-size: clamp(21px, 2vw, 26px); margin-block: 32px 10px; }
+.site-article p + p { margin-top: 14px; }
+.site-article a { text-decoration: underline; text-underline-offset: .22em; }
+.site-article a:is(:hover, :focus-visible) { color: var(--red); }
+.site-article .address { display: inline-block; font-size: clamp(18px, 3vw, 24px); font-weight: 600; overflow-wrap: anywhere; }
