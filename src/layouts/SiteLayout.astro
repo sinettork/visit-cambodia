@@ -35,7 +35,11 @@ if (Astro.props.cachePage === false) {
   Astro.response.headers.set("Vercel-CDN-Cache-Control", "public, s-maxage=60, stale-while-revalidate=120");
 }
 const langHref = (locale: Lang) => "/" + locale + path;
-const otherLang = km ? "en" : "km";
+const languages = {
+  en: { name: "English", flag: "/images/flags/gb.svg", label: "Change language (English)" },
+  km: { name: "ភាសាខ្មែរ", flag: "/images/flags/kh.svg", label: "ប្ដូរភាសា (ភាសាខ្មែរ)" },
+};
+const currentLanguage = languages[lang];
 const savedCurrent = path === "/saved" ? "page" : undefined;
 // Keep booking forms and free-text results out of indexes, advertising and analytics.
 const privateSearch = path === "/explore" && !!Astro.url.searchParams.get("q");
@@ -209,10 +213,6 @@ const footer = [
           ) : (
             <a href={base + link.url} class:list={{ current: link.selected }}>{link.label}</a>
           ))}
-          <a class="mobile-only" href={langHref(otherLang)} hreflang={otherLang} lang={otherLang}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#utility-globe"/></svg>
-            {km ? "English" : "ភាសាខ្មែរ"}
-          </a>
         </nav>
         <div class="header-actions">
           <a class="saved-link" href={base + "/saved"} aria-current={savedCurrent} title={t.savedPlaces}>
@@ -221,14 +221,15 @@ const footer = [
             <span data-saved-count hidden></span>
           </a>
           <details class="menu language-menu" name="header-panel">
-            <summary aria-label={km ? "ខ្មែរ — ប្តូរភាសា" : "EN — Change language (English)"}>
-              <svg id="utility-globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.4" ry="10"/><path d="M2 12h20"/></svg>
-              {km ? "ខ្មែរ" : "EN"} <span class="chevron"></span>
+            <summary aria-label={currentLanguage.label} title={currentLanguage.label}>
+              <img src={currentLanguage.flag} width="24" height="18" alt="" />
+              <span class="chevron" aria-hidden="true"></span>
             </summary>
             <div class="menu-list languages">
               {(["en", "km"] as const).map(locale => (
                 <a href={langHref(locale)} lang={locale} hreflang={locale} aria-current={lang === locale ? "page" : undefined}>
-                  {locale === "en" ? "English" : "ភាសាខ្មែរ"}
+                  <img src={languages[locale].flag} width="24" height="18" alt="" />
+                  {languages[locale].name}
                 </a>
               ))}
             </div>
