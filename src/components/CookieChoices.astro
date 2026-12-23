@@ -1,4 +1,5 @@
 ---
+import Icon from "./ui/Icon.astro";
 import type { Lang } from "../lib/i18n";
 interface Props { lang: Lang; analytics: boolean; ads: boolean }
 const { lang, analytics, ads } = Astro.props;
@@ -29,7 +30,7 @@ const reject = km ? "បដិសេធខូគីជាជម្រើស" : "
   <form>
     <header>
       <h2 id="preferences-title">{settings}</h2>
-      <button id="cookie-close" type="button" aria-label={km ? "បិទ" : "Close"}>×</button>
+      <button id="cookie-close" type="button" aria-label={km ? "បិទ" : "Close"}><Icon name="close" size={22} /></button>
     </header>
     <p>{km ? "អ្នកអាចប្ដូរជម្រើសបានគ្រប់ពេលនៅផ្នែកខាងក្រោមនៃទំព័រ។" : "Change these choices anytime using Cookie settings in the footer."} <a href={`/${lang}/privacy`}>{policy}</a></p>
     <div class="purpose">
@@ -83,7 +84,7 @@ const reject = km ? "បដិសេធខូគីជាជម្រើស" : "
   #cookie-dialog::backdrop { background: #1118; }
   header, .purpose { display: flex; justify-content: space-between; gap: 16px; align-items: center; }
   header h2 { font-size: 22px; }
-  #cookie-close { font-size: 26px; width: 44px; height: 44px; }
+  #cookie-close { display: grid; place-items: center; width: 44px; height: 44px; }
   form > p { margin: 6px 0 20px; }
   .purpose { padding-block: 15px; border-top: 1px solid var(--line); }
   label { cursor: pointer; }

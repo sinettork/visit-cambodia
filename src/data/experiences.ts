@@ -1,3 +1,4 @@
+import type { IconName } from "../lib/icons";
 import type { Lang } from "../lib/i18n";
 
 type Entry = {
@@ -6,10 +7,10 @@ type Entry = {
   photo: string;
   title: Record<Lang, string>;
   description: Record<Lang, string>;
-  icon: string;
+  icon: IconName;
 };
 
-function entry<S extends string>(slug: S, group: Entry["group"], photo: string, icon: string,
+function entry<S extends string>(slug: S, group: Entry["group"], photo: string, icon: IconName,
   en: string, km: string, description: string, khmer: string) {
   return { slug, group, photo: photo.startsWith("/") ? photo : "/images/travel/" + photo + ".webp",
     icon, title: { en, km }, description: { en: description, km: khmer } };
@@ -28,11 +29,11 @@ export const activities = [
     "Collect a stamp for every experience you complete on this device.", "ប្រមូលត្រាសម្រាប់បទពិសោធន៍នីមួយៗដែលអ្នកបញ្ចប់លើឧបករណ៍នេះ។"),
   entry("sounds", "explore", "ta-prohm", "headphones", "Sounds of Cambodia", "សំឡេងនៃកម្ពុជា",
     "Listen to the streets of Siem Reap and the forest around Ta Prohm.", "ស្តាប់សំឡេងតាមផ្លូវនៅសៀមរាប និងព្រៃជុំវិញប្រាសាទតាព្រហ្ម។"),
-  entry("angkor", "explore", "bayon-temple", "magnifying-glass", "Hidden Details of Angkor", "អាថ៌កំបាំងនៅអង្គរ",
+  entry("angkor", "explore", "bayon-temple", "search", "Hidden Details of Angkor", "អាថ៌កំបាំងនៅអង្គរ",
     "Find three clues in a market scene carved into the walls of Bayon.", "ស្វែងរកតម្រុយបីក្នុងចម្លាក់ផ្សារនៅជញ្ជាំងប្រាសាទបាយ័ន។"),
   entry("local-stories", "explore", "kampong-luang-floating-village", "book-open", "Through Local Eyes", "កម្ពុជាតាមក្រសែភ្នែកអ្នកស្រុក",
     "Meet the people keeping forests and traditional crafts alive.", "ស្គាល់អ្នកថែរក្សាព្រៃឈើ និងសិប្បកម្មប្រពៃណីខ្មែរ។"),
-  entry("taste", "plan", "/images/food/fish-amok.jpg", "utensils", "Find Your Khmer Dish", "ស្វែងរកម្ហូបខ្មែរដែលអ្នកចូលចិត្ត",
+  entry("taste", "plan", "/images/food/fish-amok.jpg", "dining", "Find Your Khmer Dish", "ស្វែងរកម្ហូបខ្មែរដែលអ្នកចូលចិត្ត",
     "Choose a few flavors and learn how to order your match in Khmer.", "ជ្រើសរើសរសជាតិ និងរៀនកុម្ម៉ង់ម្ហូបជាភាសាខ្មែរ។"),
   entry("seasons", "explore", "kampong-chhnang-floating-villages", "water", "One Lake, Two Seasons", "បឹងមួយ រដូវពីរ",
     "Slide between wet and dry seasons to see Tonlé Sap change from space.", "អូសមើលបម្រែបម្រួលបឹងទន្លេសាបពីលំហនៅរដូវវស្សា និងរដូវប្រាំង។"),

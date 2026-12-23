@@ -1,4 +1,5 @@
 ---
+import Icon from "../../components/ui/Icon.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import GuideHeader from "../../components/GuideHeader.astro";
 import ActionLink from "../../components/ui/ActionLink.astro";
@@ -40,9 +41,7 @@ const featured = ["travel-style", "passport", "surprise"];
       ))}
     </FilterBar>
     <ActionLink href={base+"passport"}>
-      <svg aria-hidden="true" width="21" height="24" viewBox="0 0 22 24" fill="none" stroke="currentColor" stroke-width="1.5">
-        <rect x="3" y="2" width="16" height="20" rx="2"/><circle cx="11" cy="10" r="4"/><path d="M7 10h8m-8 8h8M11 6q-3 4 0 8 3-4 0-8"/>
-      </svg>
+      <Icon name="passport" size={24} />
       {km ? "លិខិតឆ្លងដែនរបស់ខ្ញុំ" : "My passport"} <span data-stamps data-max={quests.length}></span>
     </ActionLink>
   </div>

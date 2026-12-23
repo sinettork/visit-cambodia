@@ -1,4 +1,5 @@
 ---
+import Icon from "../components/ui/Icon.astro";
 import BackToTop from "../components/ui/BackToTop.astro";
 import CookieChoices from "../components/CookieChoices.astro";
 import Button from "../components/ui/Button.astro";
@@ -216,7 +217,7 @@ const footer = [
         </nav>
         <div class="header-actions">
           <a class="saved-link" href={base + "/saved"} aria-current={savedCurrent} title={t.savedPlaces}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.8 13A5.8 5.8 0 0 1 12 4.9 5.8 5.8 0 0 1 20.2 13Z"/></svg>
+            <Icon name="heart" />
             <span class="sr-only">{t.savedPlaces}</span>
             <span data-saved-count hidden></span>
           </a>
@@ -235,10 +236,12 @@ const footer = [
             </div>
           </details>
           <button type="button" id="search-toggle" aria-label={t.searchAction} aria-expanded="false" aria-controls="search-panel">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="8"/><path d="m16.5 16.5 5.5 5.5"/></svg>
+            <Icon name="search" />
+            <Icon name="close" class="panel-close" />
           </button>
           <button type="button" id="site-mobile-menu" aria-label={t.menu} aria-expanded="false" aria-controls="site-navigation">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20"/></svg>
+            <Icon name="menu" />
+            <Icon name="close" class="panel-close" />
           </button>
         </div>
       </div>

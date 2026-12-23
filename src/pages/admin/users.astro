@@ -1,4 +1,5 @@
 ---
+import Icon from "../../components/ui/Icon.astro";
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import { getAdminContext, isAdminRole } from "../../lib/admin";
 const context = await getAdminContext(Astro.request, Astro.cookies);
@@ -36,7 +37,7 @@ const errorText = error === "last-super-admin"
                 <td data-label="Role">{user.role}</td>
                 <td data-label="Status"><span class={"badge " + (user.is_active ? "text-bg-success" : "text-bg-secondary")}>{user.is_active ? "Active" : "Disabled"}</span></td>
                 <td data-label="Created">{new Date(user.created_at).toLocaleDateString()}</td>
-                <td class="text-end" data-label="Actions">{context.admin.role === "super_admin" ? <a class="btn btn-sm btn-outline-secondary" href={"/admin/users/" + user.user_id}><i class="fa-solid fa-user-gear me-1" aria-hidden="true"></i>Manage access</a> : <span class="text-body-secondary small">Read only</span>}</td>
+                <td class="text-end" data-label="Actions">{context.admin.role === "super_admin" ? <a class="btn btn-sm btn-outline-secondary" href={"/admin/users/" + user.user_id}><Icon name="user-settings" class="me-1" />Manage access</a> : <span class="text-body-secondary small">Read only</span>}</td>
               </tr>
             ))}
           </tbody>

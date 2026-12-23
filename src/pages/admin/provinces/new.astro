@@ -1,4 +1,5 @@
 ---
+import Icon from "../../../components/ui/Icon.astro";
 import AdminLayout from "../../../layouts/AdminLayout.astro";
 import { getAdminContext } from "../../../lib/admin";
 import AdminMediaUrlField from "../../../components/admin/AdminMediaUrlField.astro";
@@ -29,7 +30,7 @@ const errorText = error === "duplicate-slug"
     <form method="post" action="/api/admin/provinces" class="row g-3 admin-form-panel">
       <div class="col-12 admin-save-bar d-flex justify-content-end gap-2">
         <a class="btn btn-outline-secondary" href="/admin/provinces">Cancel</a>
-        <button class="btn btn-primary" type="submit"><i class="fa-solid fa-plus me-2" aria-hidden="true"></i>Create province</button>
+        <button class="btn btn-primary" type="submit"><Icon name="add" class="me-2" />Create province</button>
       </div>
       <label class="col-md-6">
         <span class="form-label">Name (English)</span>

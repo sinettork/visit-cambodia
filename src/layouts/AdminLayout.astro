@@ -1,7 +1,6 @@
 ---
+import Icon from "../components/ui/Icon.astro";
 import "bootstrap/dist/css/bootstrap.min.css";
-import "@fortawesome/fontawesome-free/css/fontawesome.min.css";
-import "@fortawesome/fontawesome-free/css/solid.min.css";
 import "../styles/admin.css";
 import { siteName } from "../lib/site";
 import { isAdminRole } from "../lib/admin";
@@ -18,21 +17,21 @@ const { email, displayName = email.split("@")[0], role } = Astro.props;
 const pathname = Astro.url.pathname;
 const roleLabel = role === "super_admin" ? "Super admin" : role === "admin" ? "Admin" : "Editor";
 const sections = [
-  { id: "content", title: "Content", icon: "fa-folder-open", items: [
-    { href: "/admin/places", label: "Places", icon: "fa-location-dot" },
-    { href: "/admin/provinces", label: "Provinces", icon: "fa-map" },
-    { href: "/admin/media", label: "Media library", icon: "fa-images" },
+  { id: "content", title: "Content", icon: "folder-open", items: [
+    { href: "/admin/places", label: "Places", icon: "location" },
+    { href: "/admin/provinces", label: "Provinces", icon: "map" },
+    { href: "/admin/media", label: "Media library", icon: "images" },
   ]},
-  ...(isAdminRole(role) ? [{ id: "business", title: "Business", icon: "fa-briefcase", items: [
-    { href: "/admin/partners", label: "Partners & sponsors", icon: "fa-handshake" },
-    { href: "/admin/campaigns", label: "Campaigns", icon: "fa-calendar-days" },
-    { href: "/admin/affiliate-clicks", label: "Affiliate clicks", icon: "fa-chart-simple" },
-  ]}] : []),
-  { id: "system", title: "System", icon: "fa-sliders", items: [
-    { href: "/admin/activity", label: "Activity log", icon: "fa-clock-rotate-left" },
-    ...(role === "super_admin" ? [{ href: "/admin/users", label: "Administrators", icon: "fa-users-gear" }] : []),
+  ...(isAdminRole(role) ? [{ id: "business", title: "Business", icon: "briefcase", items: [
+    { href: "/admin/partners", label: "Partners & sponsors", icon: "handshake" },
+    { href: "/admin/campaigns", label: "Campaigns", icon: "calendar" },
+    { href: "/admin/affiliate-clicks", label: "Affiliate clicks", icon: "chart" },
+  ]}] as const : []),
+  { id: "system", title: "System", icon: "filter-horizontal", items: [
+    { href: "/admin/activity", label: "Activity log", icon: "history" },
+    ...(role === "super_admin" ? [{ href: "/admin/users", label: "Administrators", icon: "admins" }] as const : []),
   ]},
-];
+] as const;
 const dashboardActive = pathname === "/admin";
 ---
 <!doctype html>
@@ -49,9 +48,9 @@ const dashboardActive = pathname === "/admin";
 <div class="admin-shell min-vh-100 d-flex flex-column">
   <header class="admin-topbar navbar border-bottom">
     <div class="container-fluid gap-2">
-      <button class="btn btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminNavigation" aria-controls="adminNavigation" aria-label="Open navigation"><i class="fa-solid fa-bars me-sm-1" aria-hidden="true"></i><span class="d-none d-sm-inline">Menu</span></button>
+      <button class="btn btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminNavigation" aria-controls="adminNavigation" aria-label="Open navigation"><Icon name="menu" class="me-sm-1" /><span class="d-none d-sm-inline">Menu</span></button>
       <a class="navbar-brand mb-0" href="/admin"><Wordmark /> <span class="text-body-secondary">Admin</span></a>
-      <a class="btn btn-outline-secondary btn-sm ms-sm-auto" href="/en" target="_blank" rel="noreferrer" aria-label="Public site"><i class="fa-solid fa-arrow-up-right-from-square me-sm-1" aria-hidden="true"></i><span class="d-none d-sm-inline">Public site</span></a>
+      <a class="btn btn-outline-secondary btn-sm ms-sm-auto" href="/en" target="_blank" rel="noreferrer" aria-label="Public site"><Icon name="external-link" class="me-sm-1" /><span class="d-none d-sm-inline">Public site</span></a>
     </div>
   </header>
 
@@ -65,20 +64,20 @@ const dashboardActive = pathname === "/admin";
         <nav aria-label="Administration">
           <h2 class="fs-5 d-none d-lg-block mb-3">Administration</h2>
           <ul class="nav nav-pills flex-column gap-1 mb-2">
-            <li class="nav-item"><a class={"nav-link" + (dashboardActive ? " active" : "")} href="/admin" aria-current={dashboardActive ? "page" : undefined}><i class="fa-solid fa-gauge-high me-2" aria-hidden="true"></i>Dashboard</a></li>
+            <li class="nav-item"><a class={"nav-link" + (dashboardActive ? " active" : "")} href="/admin" aria-current={dashboardActive ? "page" : undefined}><Icon name="dashboard" class="me-2" />Dashboard</a></li>
           </ul>
           <div class="admin-nav-groups" id="adminNavGroups">
             {sections.map((section) => {
               const expanded = section.items.some((item) => pathname === item.href || pathname.startsWith(item.href + "/"));
               return <details class="admin-nav-group" open={expanded}>
                 <summary class="admin-nav-toggle">
-                    <i class={"fa-solid " + section.icon + " me-2"} aria-hidden="true"></i>{section.title}
+                    <Icon name={section.icon} class="me-2" />{section.title}
                 </summary>
                 <div class="admin-nav-links">
                     <ul class="nav nav-pills flex-column gap-1">
                       {section.items.map((item) => {
                         const active = pathname === item.href || pathname.startsWith(item.href + "/");
-                        return <li class="nav-item"><a class={"nav-link" + (active ? " active" : "")} href={item.href} aria-current={active ? "page" : undefined}><i class={"fa-solid " + item.icon + " me-2"} aria-hidden="true"></i>{item.label}</a></li>;
+                        return <li class="nav-item"><a class={"nav-link" + (active ? " active" : "")} href={item.href} aria-current={active ? "page" : undefined}><Icon name={item.icon} class="me-2" />{item.label}</a></li>;
                       })}
                     </ul>
                 </div>
@@ -89,15 +88,15 @@ const dashboardActive = pathname === "/admin";
 
         <details class="admin-account-menu mt-auto pt-3">
           <summary class="btn btn-light border w-100 d-flex align-items-center gap-2 text-start admin-account-toggle">
-            <i class="fa-solid fa-circle-user fs-5 text-secondary" aria-hidden="true"></i>
+            <Icon name="account" class="fs-5 text-secondary" />
             <span class="min-w-0 flex-grow-1"><span class="d-block text-truncate fw-medium">{displayName}</span><span class="d-block small text-body-secondary">{roleLabel}</span></span>
-            <i class="fa-solid fa-chevron-up small text-body-secondary" aria-hidden="true"></i>
+            <Icon name="chevron-up" class="small text-body-secondary" />
           </summary>
           <ul class="dropdown-menu w-100 mb-2">
             <li><span class="dropdown-header text-truncate" title={email}>{email}</span></li>
-            <li><a class="dropdown-item" href="/admin/settings"><i class="fa-solid fa-gear me-2" aria-hidden="true"></i>Account details</a></li>
+            <li><a class="dropdown-item" href="/admin/settings"><Icon name="settings" class="me-2" />Account details</a></li>
             <li><hr class="dropdown-divider" /></li>
-            <li><form method="post" action="/api/admin/logout"><button class="dropdown-item" type="submit"><i class="fa-solid fa-arrow-right-from-bracket me-2" aria-hidden="true"></i>Sign out</button></form></li>
+            <li><form method="post" action="/api/admin/logout"><button class="dropdown-item" type="submit"><Icon name="logout" class="me-2" />Sign out</button></form></li>
           </ul>
         </details>
       </div>

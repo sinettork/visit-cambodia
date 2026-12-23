@@ -1,4 +1,5 @@
 ---
+import Icon from "../../../components/ui/Icon.astro";
 import AdminLayout from "../../../layouts/AdminLayout.astro";
 import { getAdminContext } from "../../../lib/admin";
 import AdminMediaUrlField from "../../../components/admin/AdminMediaUrlField.astro";
@@ -43,8 +44,8 @@ const errorText = error === "create-failed" ? "We could not create the place. Ch
       <div >
         <section class="mb-4">
           <div class="admin-save-bar d-flex flex-wrap justify-content-end align-items-center gap-2">
-            <a class="btn btn-outline-secondary" href="/admin/places"><i class="fa-solid fa-xmark me-2" aria-hidden="true"></i>Cancel</a>
-            <button class="btn btn-primary" type="submit" disabled={Boolean(provincesError) || !provinces?.length}><i class="fa-solid fa-plus me-2" aria-hidden="true"></i>Create draft</button>
+            <a class="btn btn-outline-secondary" href="/admin/places"><Icon name="close" class="me-2" />Cancel</a>
+            <button class="btn btn-primary" type="submit" disabled={Boolean(provincesError) || !provinces?.length}><Icon name="add" class="me-2" />Create draft</button>
           </div>
           <div class="mb-4">
             <h2 class="h2 fs-5 mb-3">Identity</h2>

@@ -1,4 +1,5 @@
 ---
+import Icon from "../../../../components/ui/Icon.astro";
 import AdminLayout from "../../../../layouts/AdminLayout.astro";
 import { governmentSources } from "../../../../lib/content-links";
 import { getAdminContext } from "../../../../lib/admin";
@@ -26,7 +27,7 @@ const sourceUrls = governmentSources([place.source_urls]);
         <span class="text-body-secondary small">Preview</span>
         <h1>{title}</h1>
       </div>
-      <a class="btn btn-outline-secondary" href={"/admin/places/" + id}><i class="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>Back to editor</a>
+      <a class="btn btn-outline-secondary" href={"/admin/places/" + id}><Icon name="arrow-left" class="me-2" />Back to editor</a>
     </header>
 
     <article class="container-lg admin-preview">

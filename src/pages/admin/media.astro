@@ -1,4 +1,5 @@
 ---
+import Icon from "../../components/ui/Icon.astro";
 import { responsivePhoto } from "../../lib/responsivePhoto";
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import { getAdminContext } from "../../lib/admin";
@@ -60,7 +61,7 @@ const uploadErrorText = uploadError === "file-required"
           <input class="form-control" id="media-upload" name="file" type="file" accept="image/jpeg,image/png,image/webp" required />
           <div class="form-text">JPEG, PNG or WebP, up to 4 MB. Images are resized to fit 1920 × 1800 px and saved as WebP up to 280 KB without location metadata.</div>
         </div>
-        <div class="col-12 col-md-auto"><button class="btn btn-primary" type="submit"><i class="fa-solid fa-upload me-2" aria-hidden="true"></i>Upload image</button></div>
+        <div class="col-12 col-md-auto"><button class="btn btn-primary" type="submit"><Icon name="upload" class="me-2" />Upload image</button></div>
       </form>
 
       <div class="row g-3 align-items-end mb-3">
@@ -87,8 +88,8 @@ const uploadErrorText = uploadError === "file-required"
                 <td data-label="File"><code class="text-break">{item.path}</code></td>
                 <td class="text-end text-nowrap" data-label="Actions">
                   <div class="d-inline-flex gap-2">
-                    <a class="btn btn-sm btn-outline-secondary" href={item.path} target="_blank" rel="noreferrer"><i class="fa-solid fa-arrow-up-right-from-square me-1" aria-hidden="true"></i>Open</a>
-                    <button class="btn btn-sm btn-outline-secondary" type="button" data-copy-url={item.path}><i class="fa-solid fa-copy me-1" aria-hidden="true"></i>Copy URL</button>
+                    <a class="btn btn-sm btn-outline-secondary" href={item.path} target="_blank" rel="noreferrer"><Icon name="external-link" class="me-1" />Open</a>
+                    <button class="btn btn-sm btn-outline-secondary" type="button" data-copy-url={item.path}><Icon name="copy" class="me-1" />Copy URL</button>
                   </div>
                 </td>
               </tr>

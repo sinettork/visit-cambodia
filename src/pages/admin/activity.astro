@@ -1,4 +1,5 @@
 ---
+import Icon from "../../components/ui/Icon.astro";
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import { getAdminContext } from "../../lib/admin";
 import { activityLink } from "../../lib/admin-business";
@@ -51,7 +52,7 @@ const fieldsFor = (value: unknown) => Array.isArray(value) ? value.filter((item)
             <option value="upload" selected={actionFilter === "upload"}>Upload</option>
           </select>
         </div>
-        {actionFilter && <div class="col-auto"><a class="btn btn-outline-secondary" href="/admin/activity"><i class="fa-solid fa-xmark me-2" aria-hidden="true"></i>Clear</a></div>}
+        {actionFilter && <div class="col-auto"><a class="btn btn-outline-secondary" href="/admin/activity"><Icon name="close" class="me-2" />Clear</a></div>}
       </form>
 
       {!activityError && <div class="table-responsive">

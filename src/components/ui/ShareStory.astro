@@ -1,4 +1,5 @@
 ---
+import Icon from "./Icon.astro";
 import type { ActivitySlug } from "../../data/experiences";
 import type { Lang } from "../../lib/i18n";
 import type { DestinationStory } from "../../lib/share-story";
@@ -34,7 +35,7 @@ const description = descriptions[collection ?? (shareUrl ? "filtered" : destinat
 <dialog id="share-story" aria-labelledby="share-title" closedby="any">
   <form method="dialog">
     <button autofocus aria-label={km ? "បិទ" : "Close"}>
-      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+      <Icon name="close" size={20} />
     </button>
   </form>
   <div class="share-body">
@@ -52,15 +53,11 @@ const description = descriptions[collection ?? (shareUrl ? "filtered" : destinat
         {collection && <Button data-send-link hidden>{km ? "ផ្ញើតំណ" : "Send link"}</Button>}
         <Button data-send hidden>{km ? "ចែករំលែករូបភាព" : "Share image"}</Button>
         <Button data-save disabled>
-          <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
-          </svg>
+          <Icon name="download" size={19} />
           {km ? "រក្សាទុករូបភាព" : "Save image"}
         </Button>
         <Button variant="quiet" data-link>
-          <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M10 7l2-2a5 5 0 1 1 7 7l-2 2M7 10l-2 2a5 5 0 1 0 7 7l2-2M8 16l8-8"/>
-          </svg>
+          <Icon name="link" size={19} />
           {km ? "ចម្លងតំណ" : "Copy link"}
         </Button>
       </div>
@@ -177,7 +174,6 @@ const description = descriptions[collection ?? (shareUrl ? "filtered" : destinat
   });
 </script>
 <style>
-  svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   form button { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; min-width: 44px; }
   :global(body:has(#share-story[open])) { overflow: hidden; }
   dialog { border: 0; border-radius: var(--corner); background: white; color: var(--ink); width: min(646px, 94vw); max-width: none; max-height: 94dvh; padding: 24px; overscroll-behavior: contain; }

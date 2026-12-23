@@ -1,4 +1,5 @@
 ---
+import Icon from "../../../components/ui/Icon.astro";
 import AdminLayout from "../../../layouts/AdminLayout.astro";
 import { getAdminContext, isAdminRole } from "../../../lib/admin";
 import AdminMediaUrlField from "../../../components/admin/AdminMediaUrlField.astro";
@@ -59,8 +60,8 @@ const created = Astro.url.searchParams.get("created") === "1";
         <p class="mb-0"><span class="badge text-bg-secondary">{province.publication_status}</span></p>
       </div>
       <div class="d-flex flex-wrap gap-2">
-        <a class="btn btn-outline-secondary" href={"/admin/provinces/" + id + "/preview"} target="_blank" rel="noreferrer"><i class="fa-solid fa-eye me-2" aria-hidden="true"></i>Preview</a>
-        <a class="btn btn-outline-secondary" href={"/en/regions/" + province.slug} target="_blank" rel="noreferrer"><i class="fa-solid fa-arrow-up-right-from-square me-2" aria-hidden="true"></i>Public page</a>
+        <a class="btn btn-outline-secondary" href={"/admin/provinces/" + id + "/preview"} target="_blank" rel="noreferrer"><Icon name="eye" class="me-2" />Preview</a>
+        <a class="btn btn-outline-secondary" href={"/en/regions/" + province.slug} target="_blank" rel="noreferrer"><Icon name="external-link" class="me-2" />Public page</a>
       </div>
     </header>
 
@@ -93,11 +94,11 @@ const created = Astro.url.searchParams.get("created") === "1";
               <button class="btn btn-primary" type="submit" name="intent" value={canPublish && province.publication_status !== "draft" ? "publish" : "draft"}>{canPublish && province.publication_status !== "draft" ? "Publish" : "Save draft"}</button>
             </div>
             <div class="d-none d-md-flex flex-wrap justify-content-end align-items-center gap-2">
-            <a class="btn btn-outline-secondary" href="/admin/provinces"><i class="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>Back</a>
-            <a class="btn btn-outline-secondary" href={"/admin/provinces/" + id + "/preview"} target="_blank" rel="noreferrer"><i class="fa-solid fa-eye me-2" aria-hidden="true"></i>Preview</a>
-            <button class="btn btn-outline-secondary" type="submit" name="intent" value="draft"><i class="fa-solid fa-floppy-disk me-2" aria-hidden="true"></i>Save draft</button>
-            {canPublish && province.publication_status !== "draft" ? <button class="btn btn-outline-secondary" type="submit" name="intent" value="save"><i class="fa-solid fa-floppy-disk me-2" aria-hidden="true"></i>Save changes</button> : null}
-            {canPublish ? <button class="btn btn-primary" type="submit" name="intent" value="publish"><i class="fa-solid fa-paper-plane me-2" aria-hidden="true"></i>Publish province</button> : null}
+            <a class="btn btn-outline-secondary" href="/admin/provinces"><Icon name="arrow-left" class="me-2" />Back</a>
+            <a class="btn btn-outline-secondary" href={"/admin/provinces/" + id + "/preview"} target="_blank" rel="noreferrer"><Icon name="eye" class="me-2" />Preview</a>
+            <button class="btn btn-outline-secondary" type="submit" name="intent" value="draft"><Icon name="save" class="me-2" />Save draft</button>
+            {canPublish && province.publication_status !== "draft" ? <button class="btn btn-outline-secondary" type="submit" name="intent" value="save"><Icon name="save" class="me-2" />Save changes</button> : null}
+            {canPublish ? <button class="btn btn-primary" type="submit" name="intent" value="publish"><Icon name="publish" class="me-2" />Publish province</button> : null}
             </div>
           </div>
           <div class="mb-4" id="editor-section-identity">
