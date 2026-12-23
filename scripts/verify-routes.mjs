@@ -70,6 +70,13 @@ const routes = [
 function checkPublicUI(route, html) {
   const problems = [];
   const booking = route.includes("/booking/");
+  const home = route.slice(0, 3);
+  const homeLabel = home === "/km" ? "ទំព័រដើម" : "Home";
+  const firstLink = html.match(/<nav\b[^>]*id="site-navigation"[^>]*>\s*<a\b([^>]*)>([^<]*)<\/a>/);
+  if (!firstLink || !firstLink[1].includes(`href="${home}"`) || firstLink[2].trim() !== homeLabel ||
+      firstLink[1].includes('aria-current="page"') !== (route === home)) {
+    problems.push("expected the localized Home link first in main navigation, marked current only on the homepage");
+  }
   const privacyPath = route.slice(0, 3) + "/privacy";
   if (!html.includes('id="cookie-settings"') || !html.includes('id="cookie-notice"') ||
     !html.includes('id="cookie-reject"') || !html.includes('id="cookie-dialog"')) problems.push("missing cookie choices");

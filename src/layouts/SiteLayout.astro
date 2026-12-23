@@ -109,6 +109,7 @@ const planLinks = [
   [t.toolsTitle, "/tools"],
 ];
 const links = [
+  { label: t.home, url: "", selected: variant === "home" },
   { label: t.destinations, url: "/explore", selected: ["place", "region", "results"].includes(variant) },
   { label: things, items: [[t.discover, "/discover"], ...experiences], selected: path === "/discover" },
   { label: experienceLabel, url: "/experiences", selected: path === "/experiences" || path.startsWith("/experiences/") },
@@ -212,7 +213,8 @@ const footer = [
               </div>
             </details>
           ) : (
-            <a href={base + link.url} class:list={{ current: link.selected }}>{link.label}</a>
+            <a href={base + link.url} class:list={{ current: link.selected }}
+              aria-current={link.selected && path === link.url ? "page" : undefined}>{link.label}</a>
           ))}
         </nav>
         <div class="header-actions">

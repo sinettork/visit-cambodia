@@ -239,6 +239,7 @@ body:has(#site-navigation.is-open, #search-panel:not([hidden]),
   #site-navigation.is-open { display: block; }
   #site-navigation > * { border-bottom: 1px solid #eee; }
   #site-navigation > :is(.current, [open], :hover)::after { display: none; }
+  #site-navigation > a[aria-current="page"] { color: var(--red); }
   #site-navigation > a, #site-navigation summary { min-height: 52px; justify-content: space-between; }
   #site-navigation .menu-list { position: static; border: 0; box-shadow: none; max-height: none; padding: 0 0 10px; font-size: 15px; }
   #site-navigation .menu-list a { padding: 10px 12px; }
