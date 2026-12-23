@@ -8,7 +8,7 @@ const asset = name => new URL("../public/" + name, import.meta.url);
 const font = async weight => (await readFile(asset("fonts/HuaweiSans-" + weight + ".woff2"))).toString("base64");
 
 // Render the navbar wordmark with the site's own fonts. Stack the two words
-// inside the circular crop used in search, and keep the initials for tiny tabs.
+// inside the circular crop used in search.
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || "chrome" });
 async function wordmarks() {
   const page = await browser.newPage({ viewport: { width: 2048, height: 1024 } });
@@ -27,9 +27,11 @@ async function wordmarks() {
   return { horizontal, square: await render() };
 }
 const { horizontal, square } = await wordmarks().finally(() => browser.close());
-const initials = sharp(await readFile(asset("favicon.svg")), { density: 576 });
+// The compact, two-line wordmark is drawn on a 16px grid. Render at the
+// target resolution to keep the narrow letter strokes distinct in tabs.
+const tabMark = await readFile(asset("favicon.svg"));
 function png(size) {
-  if (size <= 32) return initials.clone().resize(size).png().toBuffer();
+  if (size <= 32) return sharp(tabMark, { density: 72 * size / 16 }).png().toBuffer();
   const pad = Math.round(size * 0.09);
   const inner = size - 2 * pad;
   return sharp(square).resize(inner, inner, { fit: "contain", background: "white" })

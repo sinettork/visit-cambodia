@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import sharp from "sharp";
 import { searchMetadata } from "../src/lib/seo.ts";
@@ -23,6 +24,26 @@ test("both homepages identify the same CamboQuest publisher and full wordmark", 
   ]) {
     const image = await sharp("public/" + file).metadata();
     assert.deepEqual([image.format, image.width, image.height], ["png", width, height]);
+  }
+});
+
+test("tab icons keep red Cambo above black Quest at every ICO size", async () => {
+  const ico = await readFile("public/favicon.ico");
+  const sizes = [16, 32, 48, 96];
+  assert.equal(ico.readUInt16LE(4), sizes.length);
+  for (const [index, size] of sizes.entries()) {
+    const entry = 6 + 16 * index;
+    const offset = ico.readUInt32LE(entry + 12);
+    const image = sharp(ico.subarray(offset, offset + ico.readUInt32LE(entry + 8)));
+    const { data, info } = await image.removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    assert.equal(info.width, size);
+    assert.equal(info.height, size);
+    // A side-by-side monogram puts both colours in both halves.
+    const top = data.subarray(0, data.length / 2);
+    const bottom = data.subarray(data.length / 2);
+    const hasRed = pixels => pixels.some((r, i) => i % 3 === 0 && r - pixels[i + 1] > 80);
+    assert.ok(hasRed(top) && !hasRed(bottom), `Unexpected red lettering at ${size}px`);
+    assert.ok(bottom.some(value => value < 90), `Missing black lettering at ${size}px`);
   }
 });
 
