@@ -7,6 +7,7 @@ import SiteIcons from "../components/ui/SiteIcons.astro";
 import "../styles/public.css";
 import { T, type Lang } from "../lib/i18n";
 import { siteName } from "../lib/site";
+import { allowsAdSense } from "../lib/adsense";
 import { searchMetadata, type Page } from "../lib/seo";
 
 interface Props extends Pick<Page, "guide" | "directory" | "image" | "booking"> {
@@ -43,6 +44,9 @@ if (privatePage) {
   Astro.response.headers.set("X-Robots-Tag", "noindex, follow");
 }
 const adsenseClient = "ca-pub-9477131159871183";
+const loadTags = import.meta.env.PROD && !privatePage && variant !== "error"
+  && variant !== "saved" && path !== "/privacy" && Astro.props.cachePage !== false;
+const loadAds = loadTags && allowsAdSense(lang, path);
 const publicUrl = (locale: Lang) => {
   const url = new URL(langHref(locale), Astro.site);
   if (path === "/explore" && !privateSearch) {
@@ -114,7 +118,7 @@ const footer = [
   <head>
     <meta charset="UTF-8" />
     <SiteIcons />
-    {import.meta.env.PROD && !privatePage && variant !== "error" && (
+    {loadTags && (
       <>
         <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-K5FDRP7T"></script>
         <script is:inline>
@@ -129,7 +133,7 @@ const footer = [
     <meta name="application-name" content={siteName} />
     <meta name="google-site-verification" content="nFbXWacGDZLG5s6yHype5xoBhhrhK0oUe1LWv4r9mcw" />
     <meta name="msvalidate.01" content="7EAD795AA734649E52767A3293BDDE8C" />
-    {import.meta.env.PROD && !privatePage && variant !== "error" && (
+    {loadAds && (
       <>
         <meta name="google-adsense-account" content={adsenseClient} />
         <script
@@ -286,6 +290,7 @@ const footer = [
         </div>
         <div class="footer-bottom">
           <span data-reveal="row">© {new Date().getFullYear()} {siteName}</span>
+          <a class="privacy-link" href={base + "/privacy"}>{km ? "ឯកជនភាព និងខូគី" : "Privacy and cookies"}</a>
           <BackToTop lang={lang} />
         </div>
       </div>

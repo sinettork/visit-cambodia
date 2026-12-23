@@ -8,6 +8,7 @@ const lawRevision = "2026-10-08T02:35:42Z"; // Law article text, 48884d7
 export const pageRevisions: Readonly<Partial<Record<string, string>>> = {
   "": "2026-12-23T04:11:26Z", // Featured destinations and trip planning
   "/travel-budget": travelRevision,
+  "/privacy": "2026-12-23T06:28:00Z",
   "/regions/kampot": travelRevision,
   "/regions/siem-reap": travelRevision,
   "/regions/phnom-penh": "2026-12-23T04:12:08Z", // Palace, museum and riverside walk

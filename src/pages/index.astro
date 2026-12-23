@@ -1,6 +1,6 @@
 ---
 const requested = Astro.url.searchParams.get("lang");
-const lang = requested === "en" ? "en" : "km";
+const lang = requested === "km" ? "km" : "en";
 const query = new URLSearchParams(Astro.url.searchParams);
 query.delete("lang");
 const target = "/" + lang + (query.toString() ? "?" + query.toString() : "");

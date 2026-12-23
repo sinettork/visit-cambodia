@@ -158,6 +158,8 @@ button { border: 0; background: transparent; padding: 0; }
   position: relative; min-height: 88px; padding-inline-end: 64px;
   padding-bottom: calc(26px + env(safe-area-inset-bottom)); font-size: 13px;
 }
+.privacy-link { display: inline-flex; align-items: center; min-height: 44px; }
+.privacy-link:is(:hover, :focus-visible) { color: var(--red); text-decoration: underline; }
 .back-to-top {
   position: absolute; inset-inline-end: 0; bottom: calc(20px + env(safe-area-inset-bottom));
   width: 48px; height: 48px; border-radius: 50%; color: var(--ink); background: white;

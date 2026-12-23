@@ -7,6 +7,16 @@ type Copy = { title: string; description: string };
 
 // Keep navigation labels short. Search titles can explain what travelers will find.
 const pages = {
+  "/privacy": {
+    en: {
+      title: "Privacy and Cookies",
+      description: "Learn what CamboQuest saves on your device, how booking links and Google advertising work, and how to manage cookies and saved trips.",
+    },
+    km: {
+      title: "ឯកជនភាព និងខូគី",
+      description: "ស្វែងយល់ពីទិន្នន័យដែល CamboQuest រក្សាទុកនៅលើឧបករណ៍របស់អ្នក តំណកក់ ការផ្សាយពាណិជ្ជកម្មរបស់ Google និងរបៀបគ្រប់គ្រងខូគី។",
+    },
+  },
   "/experiences": {
     en: { title: "Experience Cambodia – Travel Quiz, Khmer & Culture",
       description: "Find your travel style, listen to Khmer conversations, explore Angkor and collect stamps in your own Cambodia travel passport." },

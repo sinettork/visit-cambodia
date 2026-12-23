@@ -19,11 +19,15 @@ const shareSections = {
 const base = process.env.BASE_URL || "http://127.0.0.1:4321";
 const routes = [
   "/",
+  "/?lang=km",
+  "/?lang=en",
   "/robots.txt",
   "/sitemap.xml",
   "/admin/login",
   "/en",
   "/km",
+  "/en/privacy",
+  "/km/privacy",
   "/en/explore",
   "/km/explore",
   "/en/explore?page=2",
@@ -62,6 +66,12 @@ const routes = [
 function checkPublicUI(route, html) {
   const problems = [];
   const booking = route.includes("/booking/");
+  const privacyPath = route.slice(0, 3) + "/privacy";
+  if (!html.split("<footer").at(-1).includes('href="' + privacyPath + '"')) problems.push("missing localized privacy link");
+  if ((route.startsWith("/km") || /\/(?:privacy|map|saved|tools|explore|booking|experiences)\b/.test(route)) &&
+      /adsbygoogle\.js|google-adsense-account/.test(html.split("</head>")[0])) problems.push("unexpected AdSense tag");
+  if (route === privacyPath && (!html.includes("Google My Ad Center") || /googletagmanager\.com/.test(html.split("</head>")[0])))
+    problems.push("privacy page must provide ad controls without loading tags");
   if (route.endsWith("type=accommodation") && (!html.includes('id="stay-plan"') || html.includes("data-checkin")))
     problems.push("stay search should only ask for location or property");
   if (html.includes("copy-enquiry")) problems.push("retired booking enquiry");
@@ -251,7 +261,10 @@ for (const route of routes) {
   if (route === "/admin/login") {
     ok = response.status === 200 && (await response.text()).includes('name="robots" content="noindex"');
   }
-  if (route.endsWith("?lang=en")) {
+  if (route === "/" || route.startsWith("/?lang=")) {
+    const expected = route === "/?lang=km" ? "/km" : "/en";
+    ok = response.status === 301 && new URL(location, base).pathname === expected;
+  } else if (route.endsWith("?lang=en")) {
     ok = response.status === 301 && new URL(location, base).pathname === "/en" + route.split("?")[0];
   }
   const localized = /^\/(en|km)(?:\/|$)/.test(route);
