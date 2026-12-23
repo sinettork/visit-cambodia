@@ -46,6 +46,9 @@ if (privatePage) {
 const adsenseClient = "ca-pub-9477131159871183";
 const loadTags = import.meta.env.PROD && !privatePage && variant !== "error"
   && variant !== "saved" && path !== "/privacy" && Astro.props.cachePage !== false;
+// The Google tag supplied by CamboQuest Web already configures GA4 (G-3WD6QPLR4H).
+// A second gtag('config', ...) would duplicate the initial page view.
+const loadAnalytics = loadTags && process.env.VERCEL_ENV !== "preview";
 const loadAds = loadTags && allowsAdSense(lang, path);
 const publicUrl = (locale: Lang) => {
   const url = new URL(langHref(locale), Astro.site);
@@ -118,9 +121,9 @@ const footer = [
   <head>
     <meta charset="UTF-8" />
     <SiteIcons />
-    {loadTags && (
+    {loadAnalytics && (
       <>
-        <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-K5FDRP7T"></script>
+        <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-PBCTDLCW"></script>
         <script is:inline>
           window.dataLayer = window.dataLayer || [];
           function gtag() { dataLayer.push(arguments); }
