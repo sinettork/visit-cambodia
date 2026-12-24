@@ -30,7 +30,7 @@ const covers = Object.fromEntries(places.map(place => [place.slug, destinationCo
       <ShareButton lang={lang} kind="saved" />
       <Button variant="quiet" data-personal id="saved-clear-all">{km ? "សម្អាតទាំងអស់" : "Clear all"}</Button>
     </div>
-    <p data-shared-note hidden>{km ? "ចុចរូបបេះដូងដើម្បីរក្សាទុកកន្លែងក្នុងបញ្ជីរបស់អ្នក។" : "Tap a heart to save a place to your own list."}</p>
+    <p data-shared-note hidden>{km ? "ចុចសញ្ញាចំណាំ ដើម្បីបន្ថែមកន្លែងនេះទៅក្នុងបញ្ជីរបស់អ្នក។" : "Tap the bookmark to add a place to your own list."}</p>
     <p data-incomplete hidden>{km ? "កន្លែងខ្លះលែងមានក្នុងបញ្ជីគោលដៅហើយ។" : "Some places on this list are no longer available."}</p>
     <DestinationGrid places={places} lang={lang} />
   </div>
@@ -40,7 +40,7 @@ const covers = Object.fromEntries(places.map(place => [place.slug, destinationCo
     <ActionLink href={"/" + lang + "/saved"}>{km ? "បញ្ជីរបស់ខ្ញុំ" : "My saved places"}</ActionLink>
   </EmptyState>
   <EmptyState id="saved-empty" hidden title={km ? "មិនទាន់មានកន្លែងរក្សាទុកទេ" : "No saved places yet"}>
-    <p>{km ? "ចុចរូបបេះដូងលើកន្លែងដែលអ្នកចូលចិត្ត ដើម្បីរក្សាទុកនៅទីនេះ។" : "Tap the heart on a destination to save it here."}</p>
+    <p>{km ? "ចុចសញ្ញាចំណាំលើកន្លែងដែលអ្នកចូលចិត្ត ដើម្បីរក្សាទុកនៅទីនេះ។" : "Tap the bookmark on a destination to save it here."}</p>
     <ActionLink href={"/" + lang + "/explore"}>{km ? "ស្វែងរកគោលដៅ" : "Explore destinations"}</ActionLink>
   </EmptyState>
   <script>

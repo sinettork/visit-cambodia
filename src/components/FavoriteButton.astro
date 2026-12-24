@@ -1,5 +1,6 @@
 ---
 import type { Lang } from "../lib/catalog";
+import BookmarkIcon from "./ui/BookmarkIcon.astro";
 interface Props {
   slug: string;
   lang: Lang;
@@ -17,5 +18,5 @@ const label = lang === "km" ? "រក្សាទុកកន្លែងនេ�
   aria-label={name ? (lang === "km" ? "រក្សាទុក " : "Save ") + name : label}
   aria-pressed="false"
 >
-  <span class="heart-icon" aria-hidden="true"></span>
+  <BookmarkIcon />
 </button>

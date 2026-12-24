@@ -1,6 +1,7 @@
 ---
 import BackToTop from "../components/ui/BackToTop.astro";
 import CookieChoices from "../components/CookieChoices.astro";
+import BookmarkIcon from "../components/ui/BookmarkIcon.astro";
 import Button from "../components/ui/Button.astro";
 import SearchField from "../components/ui/SearchField.astro";
 import Wordmark from "../components/ui/Wordmark.astro";
@@ -218,7 +219,7 @@ const footer = [
         </nav>
         <div class="header-actions">
           <a class="saved-link" href={base + "/saved"} aria-current={savedCurrent} title={t.savedPlaces}>
-            <span class="heart-icon" aria-hidden="true"></span>
+            <BookmarkIcon />
             <span class="sr-only">{t.savedPlaces}</span>
             <span data-saved-count hidden></span>
           </a>
