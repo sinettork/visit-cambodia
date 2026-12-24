@@ -74,12 +74,31 @@ const matches = (row, url) => {
   return true;
 };
 
+const factorId = "33333333-3333-4333-8333-333333333333";
+const challengeId = "44444444-4444-4444-8444-444444444444";
+const mockCode = "012345";
+const mockUser = { id: userId, aud: "authenticated", role: "authenticated", email: "admin@example.test", app_metadata: { provider: "email" }, user_metadata: {}, created_at: now, factors: [] };
+// Only this test server issues and accepts the fixture sessions.
+const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
+const session = aal => ({
+  access_token: [encode({ alg: "HS256", typ: "JWT" }), encode({ aal, sub: userId, exp: Math.floor(Date.now() / 1000) + 3600 }), "bW9jaw"].join("."),
+  token_type: "bearer", expires_in: 3600, refresh_token: "mock-refresh-token", user: mockUser,
+});
 const mock = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", `http://127.0.0.1:${mockPort}`);
-  if (url.pathname === "/auth/v1/token") {
-    return json(res, { access_token: "mock-access-token", token_type: "bearer", expires_in: 3600, refresh_token: "mock-refresh-token", user: { id: userId, aud: "authenticated", role: "authenticated", email: "admin@example.test", app_metadata: { provider: "email" }, user_metadata: {}, created_at: now } });
+  if (url.pathname === "/auth/v1/token") return json(res, session("aal1"));
+  if (url.pathname === "/auth/v1/user") return json(res, mockUser);
+  if (url.pathname === "/auth/v1/factors" && req.method === "POST") {
+    mockUser.factors = [{ id: factorId, status: "unverified", factor_type: "totp" }];
+    return json(res, { id: factorId, type: "totp", totp: { qr_code: '<svg xmlns="http://www.w3.org/2000/svg"></svg>', secret: "MOCKONLY" } });
   }
-  if (url.pathname === "/auth/v1/user") return json(res, { id: userId, aud: "authenticated", role: "authenticated", email: "admin@example.test", app_metadata: { provider: "email" }, user_metadata: {}, created_at: now });
+  if (url.pathname === `/auth/v1/factors/${factorId}/challenge`) return json(res, { id: challengeId, expires_at: 2000000000 });
+  if (url.pathname === `/auth/v1/factors/${factorId}/verify`) {
+    const { code, challenge_id } = JSON.parse((await readBody(req)).toString());
+    if (code !== mockCode || challenge_id !== challengeId) return json(res, { message: "Invalid code" }, 422);
+    mockUser.factors[0].status = "verified";
+    return json(res, session("aal2"));
+  }
   if (url.pathname === "/auth/v1/logout") { res.writeHead(204); return res.end(); }
   if (url.pathname === "/rest/v1/rpc/record_affiliate_click") {
     const args = JSON.parse((await readBody(req)).toString());
@@ -229,7 +248,63 @@ const waitForServer = async (url, processRef, label) => {
   throw new Error(`${label} did not start at ${url}`);
 };
 
-try {
+async function checkTwoStepLogin() {
+  const jar = new Map();
+  async function request(path, form, from = origin) {
+    const headers = { cookie: [...jar].map(([name, value]) => name + "=" + value).join("; ") };
+    if (form) headers.origin = from;
+    const response = await fetch(origin + path, {
+      headers, method: form ? "POST" : "GET", body: form ? new URLSearchParams(form) : undefined, redirect: "manual",
+    });
+    for (const line of response.headers.getSetCookie()) {
+      const pair = line.split(";")[0];
+      const i = pair.indexOf("=");
+      if (pair.slice(i + 1)) jar.set(pair.slice(0, i), pair.slice(i + 1));
+      else jar.delete(pair.slice(0, i));
+    }
+    return { status: response.status, location: response.headers.get("location"), cache: response.headers.get("cache-control"), html: await response.text() };
+  }
+  const login = () => request("/api/admin/signin", { email: mockUser.email, password: "test-password" });
+  const verify = { action: "verify", factor: factorId, code: mockCode };
+  assert.equal((await request("/admin/2fa")).location, "/admin/login");
+  assert.equal((await login()).location, "/admin/2fa");
+  assert.equal((await request("/admin")).location, "/admin/login");
+  assert.equal((await request("/admin/login")).location, "/admin/2fa");
+  assert.equal((await request("/api/admin/media", {})).location, "/admin/login");
+  assert.equal((await request("/admin/2fa", { action: "enroll" }, "https://other.example")).status, 403);
+  assert.match((await request("/admin/2fa")).html, /Set up authenticator/);
+  assert.equal(mockUser.factors.length, 0);
+  const setup = await request("/admin/2fa", { action: "enroll" });
+  assert.match(setup.cache, /no-store/);
+  assert.match(setup.html, /data:image\/svg\+xml;base64,/);
+  assert.equal((await request("/admin/2fa", { ...verify, factor: otherUserId })).location, "/admin/2fa");
+  const retry = await request("/admin/2fa", { ...verify, code: "000000" });
+  assert.match(retry.html, /role="alert"/);
+  assert.doesNotMatch(retry.html, /MOCKONLY/);
+  assert.equal((await request("/admin/settings")).location, "/admin/login");
+  assert.equal((await request("/admin/2fa", verify)).location, "/admin");
+  assert.equal((await request("/admin/settings")).status, 200);
+  jar.clear();
+  assert.equal((await login()).location, "/admin/2fa");
+  assert.equal((await request("/admin/settings")).location, "/admin/login");
+  const prompt = await request("/admin/2fa");
+  assert.match(prompt.html, /one-time-code/);
+  assert.doesNotMatch(prompt.html, /Set up authenticator|MOCKONLY/);
+  assert.equal((await request("/admin/2fa", { action: "enroll" })).status, 403);
+  assert.equal((await request("/admin/2fa", verify)).location, "/admin");
+  assert.equal((await request("/admin")).status, 200);
+  assert.equal((await request("/api/admin/logout", {})).location, "/admin/login");
+  assert.equal((await request("/admin")).location, "/admin/login");
+  console.log("PASS two-step setup, access restrictions, retries, repeat sign-in and logout");
+}
+
+async function verifyInBrowser(page) {
+  await page.waitForURL(`${origin}/admin/2fa`);
+  await page.getByLabel("6-digit code").fill(mockCode);
+  await page.getByRole("button", { name: "Verify and continue" }).click();
+}
+
+async function runTests() {
   await new Promise((resolve, reject) => mock.listen(mockPort, "127.0.0.1", (error) => error ? reject(error) : resolve()));
   app = spawn(process.execPath, ["node_modules/astro/bin/astro.mjs", "dev", "--ignore-lock", "--host", "127.0.0.1", "--port", String(appPort), "--strictPort"], {
     cwd: root,
@@ -242,6 +317,8 @@ try {
   app.stdout.on("data", (chunk) => { appLogs += chunk.toString(); });
   app.stderr.on("data", (chunk) => { appLogs += chunk.toString(); });
   await waitForServer(`${origin}/admin/login`, app, "Astro test server");
+  if (process.argv.includes("--auth-only")) return checkTwoStepLogin();
+  mockUser.factors = [{ id: factorId, status: "verified", factor_type: "totp" }];
   browser = await chromium.launch({ executablePath: browserPath, headless: true, args: ["--no-sandbox"] });
 
   await record("login and dashboard", async () => {
@@ -256,6 +333,7 @@ try {
     await page.getByLabel("Email").fill("admin@example.test");
     await page.getByLabel("Password").fill("test-password");
     await page.getByRole("button", { name: "Sign in" }).click();
+    await verifyInBrowser(page);
     await page.waitForURL(`${origin}/admin`);
     assert.equal(await page.locator('head meta[name="robots"]').getAttribute("content"), "noindex");
     await assertNoHorizontalOverflow(page, "desktop dashboard");
@@ -283,6 +361,7 @@ try {
   await page.getByLabel("Email").fill("admin@example.test");
   await page.getByLabel("Password").fill("test-password");
   await page.getByRole("button", { name: "Sign in" }).click();
+  await verifyInBrowser(page);
   await page.waitForURL(`${origin}/admin`);
 
   await record("listing photo filter and previews distinguish bundled photos, uploads and missing photos", async () => {
@@ -1000,6 +1079,10 @@ try {
   } else {
     console.log("\nAll admin end-to-end action groups passed. Data was isolated in the in-memory mock backend.");
   }
+}
+
+try {
+  await runTests();
 } catch (error) {
   console.error(error.stack ?? error);
   if (app?.stderr) console.error("\nAstro test-server output (tail):\n" + (appLogs ?? "").slice(-6000));

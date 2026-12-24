@@ -27,5 +27,5 @@ export const POST: APIRoute = async ({ request, cookies, redirect, clientAddress
     return redirect("/admin/login?error=signin", 303);
   }
 
-  return redirect("/admin", 303);
+  return redirect("/admin/2fa", 303);
 };

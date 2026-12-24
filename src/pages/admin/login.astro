@@ -1,13 +1,12 @@
 ---
 import "bootstrap/dist/css/bootstrap.min.css";
 import "../../styles/admin.css";
-import { createServerSupabase } from "../../lib/supabase";
+import { getStaffSession } from "../../lib/admin";
 import { siteName } from "../../lib/site";
 import Wordmark from "../../components/ui/Wordmark.astro";
 import SiteIcons from "../../components/ui/SiteIcons.astro";
-const supabase = createServerSupabase({ request: Astro.request, cookies: Astro.cookies });
-const { data: { user } } = await supabase.auth.getUser();
-if (user) return Astro.redirect("/admin");
+const { user, verified } = await getStaffSession(Astro.request, Astro.cookies);
+if (user) return Astro.redirect(verified ? "/admin" : "/admin/2fa");
 const error = Astro.url.searchParams.get("error") === "signin";
 ---
 <html lang="en">
@@ -23,7 +22,8 @@ const error = Astro.url.searchParams.get("error") === "signin";
     <section class="mx-auto">
       <a class="navbar-brand d-block text-center mb-4" href="/en"><Wordmark /> <span class="text-body-secondary">Admin</span></a>
       <div class="card">
-        <h1 class="mb-4">Admin sign in</h1>
+        <h1 class="mb-2">Admin sign in</h1>
+        <p class="text-body-secondary">After your password, verify with an authenticator app.</p>
         {error && <div class="alert alert-danger" role="alert">Unable to sign in. Check your email, password and admin access.</div>}
         <form method="post" action="/api/admin/signin">
           <div class="mb-3">

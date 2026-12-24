@@ -1,0 +1,125 @@
+---
+import "bootstrap/dist/css/bootstrap.min.css";
+import "../../styles/admin.css";
+import { Buffer } from "node:buffer";
+import { getStaffSession } from "../../lib/admin";
+import { isAdminForm } from "../../lib/admin-request";
+import { readAdminForm, tooManyRequests, verificationLimit } from "../../lib/request-guard";
+import { siteName } from "../../lib/site";
+import Wordmark from "../../components/ui/Wordmark.astro";
+import SiteIcons from "../../components/ui/SiteIcons.astro";
+
+const { request, cookies } = Astro;
+const post = request.method === "POST";
+if (post && !isAdminForm(request)) return new Response("Forbidden", { status: 403 });
+const { supabase, user, verified } = await getStaffSession(request, cookies);
+if (!user) return Astro.redirect("/admin/login", 303);
+if (verified) return Astro.redirect("/admin", 303);
+
+Astro.response.headers.set("Cache-Control", "private, no-store");
+Astro.response.headers.set("Referrer-Policy", "same-origin");
+Astro.response.headers.set("Content-Security-Policy",
+  "base-uri 'none'; frame-ancestors 'none'; form-action 'self'; object-src 'none'; img-src 'self' data:;" +
+  (import.meta.env.PROD ? " script-src 'none'; connect-src 'none'" : ""));
+
+const factors = user.factors ?? [];
+const enrolled = factors.filter(f => f.status === "verified");
+const apps = enrolled.filter(f => f.factor_type === "totp");
+const setup = enrolled.length === 0;
+let factorId = apps[0]?.id ?? "";
+let qr = "";
+let secret = "";
+let message = "";
+
+if (post) {
+  const wait = verificationLimit(user.id);
+  if (wait) return tooManyRequests(wait);
+  const form = await readAdminForm(request);
+  if (form instanceof Response) return form;
+  const action = form.get("action");
+  if (action === "enroll" && setup) {
+    const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", issuer: siteName });
+    if (error?.status === 429) return tooManyRequests(60);
+    if (data?.totp.qr_code) {
+      factorId = data.id;
+      const svg = data.totp.qr_code.slice(data.totp.qr_code.indexOf(",") + 1);
+      qr = "data:image/svg+xml;base64," + Buffer.from(svg).toString("base64");
+      secret = data.totp.secret;
+    } else {
+      message = "Setup could not start. Try again or contact the project owner.";
+    }
+  } else if (action === "verify") {
+    const factor = factors.find(f => f.id === form.get("factor") && f.factor_type === "totp"
+      && f.status === (setup ? "unverified" : "verified"));
+    if (!factor) return Astro.redirect("/admin/2fa", 303);
+    factorId = factor.id;
+    const code = form.get("code")?.trim() ?? "";
+    if (/^[0-9]{6}$/.test(code)) {
+      const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
+      if (!error) return Astro.redirect("/admin", 303);
+      if (error.status === 429) return tooManyRequests(60);
+      message = "We couldn’t verify that code. Wait for a new code and try again.";
+    } else {
+      message = "Enter the six digits shown in your authenticator app.";
+    }
+  } else {
+    return new Response("Forbidden", { status: 403 });
+  }
+}
+---
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex" />
+  <meta name="viewport" content="width=device-width" />
+  <SiteIcons />
+  <title>Two-step verification | {siteName} Admin</title>
+</head>
+<body class="admin-login-page">
+  <main class="container min-vh-100 d-flex align-items-center py-4">
+    <section class="mx-auto">
+      <a class="navbar-brand d-block text-center mb-4" href="/en"><Wordmark /> <span class="text-body-secondary">Admin</span></a>
+      <div class="card">
+        <h1 class="mb-2">{setup ? "Set up two-step verification" : "Two-step verification"}</h1>
+        {message && <div class="alert alert-danger" role="alert">{message}</div>}
+        {setup && !factorId && (
+          <form method="post" action="/admin/2fa">
+            <p>Use an authenticator app such as Google Authenticator. You’ll scan a QR code once, then use a six-digit code each time you sign in.</p>
+            <button type="submit" class="btn btn-primary w-100" name="action" value="enroll">Set up authenticator</button>
+          </form>
+        )}
+        {qr && (
+          <>
+            <p class="mb-1">In your app, add an account and scan this QR code. Keep the code and setup key private.</p>
+            <img class="d-block mx-auto mw-100 h-auto bg-white p-2" width="224" height="224" src={qr} alt="Scan with your authenticator app" />
+            <details class="mb-3">
+              <summary>Can’t scan? Use the setup key</summary>
+              <code class="d-block text-break py-2">{secret}</code>
+            </details>
+          </>
+        )}
+        {factorId && (
+          <form method="post" action="/admin/2fa">
+            {apps.length > 1 ? (
+              <div class="mb-3">
+                <label class="form-label" for="factor">Authenticator</label>
+                <select id="factor" class="form-select" name="factor">
+                  {apps.map((app, i) => <option selected={app.id === factorId} value={app.id}>{app.friendly_name || `Authenticator ${i + 1}`}</option>)}
+                </select>
+              </div>
+            ) : <input type="hidden" name="factor" value={factorId} />}
+            <label class="form-label" for="code">6-digit code from your authenticator app</label>
+            <input id="code" name="code" type="text" class="form-control mb-3 text-center fs-5 font-monospace" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required />
+            <button class="btn btn-primary w-100" type="submit" name="action" value="verify">Verify and continue</button>
+          </form>
+        )}
+        {setup && factorId && !qr && <a class="link-secondary text-center mt-3" href="/admin/2fa">Restart setup</a>}
+        {!setup && <p class="small text-body-secondary mt-3 mb-0">Lost access to your app? Contact the Supabase project owner to recover access.</p>}
+      </div>
+      <form method="post" action="/api/admin/logout" class="text-center mt-2">
+        <button type="submit" class="btn btn-link link-secondary">Sign out</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

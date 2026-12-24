@@ -11,8 +11,8 @@ test("business privacy, audit and destination credits after the full migration c
   const exec = sql => db.exec(sql);
   const rows = async sql => (await db.query(sql)).rows;
   const id = n => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
-  const signIn = n => exec(`reset role; set role authenticated; set request.jwt.claim.sub = '${id(n)}';`);
-  const asGuest = () => exec("reset role; set role anon; reset request.jwt.claim.sub;");
+  const signIn = (n, aal = "aal2") => exec(`reset role; set role authenticated; set request.jwt.claim.sub = '${id(n)}'; set request.jwt.claim.aal = '${aal}';`);
+  const asGuest = () => exec("reset role; set role anon; reset request.jwt.claim.sub; reset request.jwt.claim.aal;");
   const denied = sql => assert.rejects(exec(sql), { code: "42501" });
 
   await exec(`
@@ -22,6 +22,9 @@ test("business privacy, audit and destination credits after the full migration c
     create table auth.users(id uuid primary key);
     create function auth.uid() returns uuid language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+    $$;
+    create function auth.jwt() returns jsonb language sql stable as $$
+      select jsonb_build_object('aal', nullif(current_setting('request.jwt.claim.aal', true), ''))
     $$;
     grant usage on schema auth to anon, authenticated;
     create schema storage;
@@ -39,6 +42,17 @@ test("business privacy, audit and destination credits after the full migration c
       ('${id(1)}','Owner','super_admin',true), ('${id(2)}','Manager','admin',true),
       ('${id(3)}','Writer','editor',true), ('${id(4)}','Inactive','admin',false);
   `);
+  // Before verification only the caller's staff record is needed for setup.
+  for (const aal of ["", "aal1"]) {
+    for (const user of [1, 2, 3]) {
+      await signIn(user, aal);
+      assert.deepEqual(await rows("select user_id from public.admin_users"), [{ user_id: id(user) }]);
+      await denied("insert into public.site_contact(email) values ('unverified@example.org')");
+      await denied(`select public.update_admin_user('${id(3)}', 'admin', true)`);
+    }
+  }
+  await signIn(1);
+  assert.deepEqual(await rows(`select public.update_admin_user('${id(3)}', 'editor', true) as ok`), [{ ok: true }]);
   // Public contact is independent of all private partner and sign-in details.
   await signIn(1);
   await exec("insert into public.site_contact(email) values ('hello@example.org')");
@@ -65,6 +79,12 @@ test("business privacy, audit and destination credits after the full migration c
     (await db.query("select * from public.affiliate_click_report($1, $2)", [days, program])).rows;
   await signIn(1);
   await exec("insert into partners(name, contact_email, notes) values ('Private', 'test@example.test', 'Confidential')");
+  for (const user of [1, 2, 3]) {
+    await signIn(user, "aal1");
+    assert.deepEqual(await rows("select name from partners"), []);
+    assert.deepEqual(await rows("select action from admin_audit_log"), []);
+    await denied("insert into public.partners(name) values ('Unverified')");
+  }
   await signIn(2);
   const today = "(now() at time zone 'Asia/Phnom_Penh')::date";
   await t.test("homepage schedules, admin permissions and audit history", async () => {

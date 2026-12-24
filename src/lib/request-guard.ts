@@ -20,6 +20,7 @@ export function rollingLimit(max: number, windowMs: number, capacity = 4096) {
 }
 
 export const signInLimit = rollingLimit(8, 5 * 60_000);
+export const verificationLimit = rollingLimit(6, 5 * 60_000);
 export const searchLimit = rollingLimit(60, 60_000);
 export const affiliateClickLimit = rollingLimit(30, 60_000);
 

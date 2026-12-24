@@ -40,6 +40,7 @@ if (post && !error) {
         <div class="list-group-item d-flex justify-content-between"><dt>Name</dt><dd class="mb-0">{context.admin.display_name}</dd></div>
         <div class="list-group-item d-flex justify-content-between"><dt>Email</dt><dd class="mb-0">{context.user.email}</dd></div>
         <div class="list-group-item d-flex justify-content-between"><dt>Role</dt><dd class="mb-0">{adminRoleLabel(context.admin.role)}</dd></div>
+        <div class="list-group-item d-flex flex-wrap justify-content-between gap-2"><dt>Two-step verification</dt><dd class="mb-0">Authenticator app · Active</dd></div>
       </dl>
     </section>
     {canEdit && (
