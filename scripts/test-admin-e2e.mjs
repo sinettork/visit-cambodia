@@ -18,6 +18,7 @@ const userId = "11111111-1111-4111-8111-111111111111";
 const otherUserId = "22222222-2222-4222-8222-222222222222";
 const now = new Date().toISOString();
 const tables = {
+  site_contact: [{ email: "public@example.test" }],
   admin_users: [
     { user_id: userId, display_name: "Test Super Admin", role: "super_admin", is_active: true, created_at: now, updated_at: now },
     { user_id: otherUserId, display_name: "Test Editor", role: "editor", is_active: true, created_at: now, updated_at: now },
@@ -26,14 +27,16 @@ const tables = {
   province_guides: [{ province_id: 1, overview_en: "A sample overview", overview_km: "ទិដ្ឋភាពទូទៅ", attractions_en: "A sample attraction", attractions_km: "កន្លែងទាក់ទាញ", stay_guide_en: "Places to stay", stay_guide_km: "កន្លែងស្នាក់នៅ", food_guide_en: "Local food", food_guide_km: "ម្ហូបក្នុងតំបន់", source_urls: ["https://example.com/source"] }],
   places: [{ id: 1, slug: "sample-place", name_en: "Sample Place", name_km: "កន្លែងសាកល្បង", province_id: 1, listing_type: "attraction", category: "history", publication_status: "published", views: 4, summary_en: "Sample visitor summary", summary_km: "សេចក្ដីសង្ខេប", image_url: "/images/angkor-wat-header.jpg", image_alt_en: "Sample site", image_alt_km: "ទីតាំងសាកល្បង", ticket_status: "free", lat: 13.4, lng: 103.8, source_urls: ["https://example.com/source"], updated_at: now }],
   place_guides: [],
+  homepage_banners: [],
   partners: [],
   partner_campaigns: [],
   admin_audit_log: [],
 };
 const storageFiles = [];
+const storageBytes = new Map();
 const affiliateClicks = [];
 let reportFixtures = [];
-let nextIds = { places: 2, provinces: 2, admin_audit_log: 1, partners: 1, partner_campaigns: 1 };
+let nextIds = { places: 2, provinces: 2, admin_audit_log: 1, partners: 1, partner_campaigns: 1, homepage_banners: 1 };
 let uploadedBytes = 0;
 const json = (res, body, status = 200, headers = {}) => { res.writeHead(status, { "content-type": "application/json", ...headers }); res.end(JSON.stringify(body)); };
 const readBody = async (req) => { const parts = []; for await (const part of req) parts.push(part); return Buffer.concat(parts); };
@@ -61,6 +64,8 @@ const matches = (row, url) => {
       continue;
     }
     if (op === "eq" && String(row[key] ?? "") !== value) return false;
+    if (op === "lte" && row[key] > value) return false;
+    if (op === "gte" && row[key] < value) return false;
     if (op === "is" && value === "null" && row[key] != null) return false;
     if (op === "not" && value === "is.null" && row[key] == null) return false;
     if (op === "not" && value.startsWith("in.(") && value.slice(4, -1).split(",").includes(row[key])) return false;
@@ -142,9 +147,16 @@ const mock = createServer(async (req, res) => {
     return json(res, Boolean(target));
   }
   if (url.pathname.startsWith("/storage/v1/object/list/admin-media")) return json(res, storageFiles);
+  if (url.pathname.startsWith("/storage/v1/object/public/admin-media/")) {
+    const image = storageBytes.get(url.pathname.split("/").at(-1));
+    if (!image) return json(res, {}, 404);
+    res.writeHead(200, { "content-type": "image/webp" });
+    return res.end(image);
+  }
   if (url.pathname.startsWith("/storage/v1/object/admin-media/") && req.method === "POST") {
     const name = decodeURIComponent(url.pathname.split("/").at(-1));
     const bytes = await readBody(req); uploadedBytes = bytes.length;
+    storageBytes.set(name, bytes);
     storageFiles.push({ name, id: String(storageFiles.length + 1), created_at: new Date().toISOString(), metadata: { size: bytes.length, width: 1, height: 1 } });
     res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify({ Key: `admin-media/${name}` }));
   }
@@ -178,7 +190,7 @@ const mock = createServer(async (req, res) => {
           if (old) { Object.assign(old, row); return old; }
         }
         const added = { ...row };
-        if (table === "partners" || table === "partner_campaigns") added.updated_at = new Date().toISOString();
+        if (["partners", "partner_campaigns", "homepage_banners"].includes(table)) added.updated_at = new Date().toISOString();
         if (added.id == null && nextIds[table]) added.id = nextIds[table]++;
         if (table === "admin_audit_log") { added.created_at ??= new Date().toISOString(); }
         rows.push(added); return added;
@@ -186,9 +198,13 @@ const mock = createServer(async (req, res) => {
       if (req.headers.prefer?.includes("return=representation")) return json(res, req.headers.accept?.includes("object+json") ? newRows[0] : newRows, 201);
       res.writeHead(201); return res.end();
     }
+    if (table === "homepage_banners" && req.method === "DELETE") {
+      for (const row of matching) rows.splice(rows.indexOf(row), 1);
+      return json(res, matching);
+    }
     if (req.method === "PATCH") {
       const update = JSON.parse((await readBody(req)).toString() || "{}");
-      if (table === "partners" || table === "partner_campaigns") update.updated_at = new Date().toISOString();
+      if (["partners", "partner_campaigns", "homepage_banners"].includes(table)) update.updated_at = new Date().toISOString();
       matching.forEach((row) => Object.assign(row, update));
       if (req.headers.prefer?.includes("return=representation")) return json(res, matching);
       res.writeHead(204); return res.end();
@@ -204,7 +220,8 @@ let appLogs = "";
 const failures = [];
 const record = (name, fn) => async () => { try { await fn(); console.log(`PASS ${name}`); } catch (error) { failures.push({ name, error }); console.error(`FAIL ${name}: ${error.message}`); } };
 const waitForServer = async (url, processRef, label) => {
-  for (let i = 0; i < 60; i++) {
+  // Vite may need to optimize dependencies before the first request after an install.
+  for (let i = 0; i < 200; i++) {
     if (processRef.exitCode !== null) throw new Error(`${label} exited with code ${processRef.exitCode}`);
     try { const response = await fetch(url, { redirect: "manual" }); if (response.status) return; } catch {}
     await delay(500);
@@ -216,7 +233,10 @@ try {
   await new Promise((resolve, reject) => mock.listen(mockPort, "127.0.0.1", (error) => error ? reject(error) : resolve()));
   app = spawn(process.execPath, ["node_modules/astro/bin/astro.mjs", "dev", "--ignore-lock", "--host", "127.0.0.1", "--port", String(appPort), "--strictPort"], {
     cwd: root,
-    env: { ...process.env, PUBLIC_SUPABASE_URL: `http://127.0.0.1:${mockPort}`, PUBLIC_SUPABASE_PUBLISHABLE_KEY: "mock-publishable-key" },
+    env: {
+      ...process.env, PUBLIC_SUPABASE_URL: `http://127.0.0.1:${mockPort}`,
+      PUBLIC_SUPABASE_PUBLISHABLE_KEY: "mock-publishable-key", PUBLIC_BRANDFETCH_CLIENT_ID: "mock-logo-client",
+    },
     stdio: ["ignore", "pipe", "pipe"],
   });
   app.stdout.on("data", (chunk) => { appLogs += chunk.toString(); });
@@ -246,6 +266,16 @@ try {
 
   // Login once for the rest of the route/action tests.
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  // Exercise both successful and missing images without sending test traffic to Brandfetch.
+  await context.route("https://cdn.brandfetch.io/**", route => {
+    const url = new URL(route.request().url());
+    if (url.search !== "?c=mock-logo-client" || route.request().headers().referer !== origin + "/") return route.abort();
+    if (route.request().frame().url().includes("/booking/") && url.pathname.includes("/agoda.com/")) return route.fulfill({ status: 404 });
+    return route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><circle cx="20" cy="20" r="19" fill="navy"/></svg>',
+    });
+  });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   page.on("dialog", (dialog) => dialog.accept());
@@ -277,22 +307,43 @@ try {
     }
   })();
 
-  await record("sidebar navigation and dropdown", async () => {
+  await record("dashboard shortcuts and place search in both languages", async () => {
+    await page.goto(origin + "/admin");
+    await page.getByRole("heading", { name: "Angkor Wat", exact: true }).waitFor();
+    await page.getByRole("link", { name: "Add event banner" }).click();
+    await page.waitForURL(origin + "/admin/banners/new");
+    await page.goto(origin + "/admin");
+    await page.getByRole("link", { name: "Upload an image" }).click();
+    await page.waitForURL(origin + "/admin/media#media-upload");
+    await page.locator("#media-upload").waitFor();
+    for (const name of ["Sample Place", "កន្លែងសាកល្បង"]) {
+      await page.goto(origin + "/admin");
+      const finder = page.getByRole("searchbox", { name: "Find a place" });
+      await finder.fill(name);
+      await finder.press("Enter");
+      await page.waitForURL(url => url.pathname === "/admin/places" && url.searchParams.get("q") === name);
+      await page.getByRole("link", { name: "Edit Sample Place" }).waitFor();
+    }
+  })();
+
+  await record("sidebar sections start open and remember collapsed groups", async () => {
     await page.goto(`${origin}/admin`);
     const contentGroup = page.locator(".admin-nav-group").first();
     const summary = contentGroup.locator("summary");
-    assert.equal(await contentGroup.evaluate((node) => node.open), false);
-    await summary.click();
-    assert.equal(await contentGroup.evaluate((node) => node.open), true, "content navigation dropdown should open");
+    assert.equal(await contentGroup.evaluate((node) => node.open), true);
     await summary.click();
     assert.equal(await contentGroup.evaluate((node) => node.open), false, "content navigation dropdown should collapse");
+    await page.reload();
+    assert.equal(await contentGroup.evaluate(node => node.open), false);
     await summary.click();
+    assert.equal(await contentGroup.evaluate((node) => node.open), true, "content navigation dropdown should open");
     await page.getByRole("link", { name: "Places", exact: true }).first().click();
     await page.waitForURL(/\/admin\/places/);
   })();
 
   await record("partner and campaign workflow, both languages, desktop and mobile", async () => {
     await page.goto(`${origin}/admin/partners`);
+    await page.locator("img[data-partner-logo].loaded").nth(4).waitFor();
     await page.getByRole("link", { name: "Add organization" }).click();
     await page.getByLabel("Organization name").fill("Private organization");
     await page.getByLabel("Contact email").fill("contact@example.test");
@@ -366,6 +417,8 @@ try {
     await savePartner.click();
     await page.waitForURL(/partners\/2\?saved=1/);
     await page.getByRole("link", { name: "Add campaign" }).click();
+    await page.waitForLoadState("domcontentloaded");
+    await page.locator('#booking-preview [lang="en"] span:not(:empty)').waitFor();
     assert.equal(await page.locator("#kind").inputValue(), "affiliate");
     await page.locator("#kind").selectOption("sponsorship");
     assert.equal(await page.locator("#booking-url").isDisabled(), true);
@@ -573,6 +626,7 @@ try {
       await page.setViewportSize({width: 360, height: 820});
       await page.goto(origin + "/km/destinations/sample-place");
       await assertNoHorizontalOverflow(page, "Khmer guide");
+      if (await page.locator("#cookie-reject").isVisible()) await page.locator("#cookie-reject").click();
       await page.locator(".hotel-action a").click();
       await page.waitForURL(origin + "/km/booking/sample-place");
       await assertNoHorizontalOverflow(page, "Khmer booking options");
@@ -620,6 +674,12 @@ try {
     try {
       await page.goto(`${origin}/admin`);
       assert.equal(await page.locator('a[href="/admin/partners"]').count(), 0);
+      assert.equal(await page.locator('a[href="/admin/banners"]').count(), 0);
+      assert.equal(await page.locator('a[href="/admin/banners/new"]').count(), 0);
+      assert.equal(await page.locator('a[href="/admin/users"]').count(), 0);
+      await page.getByRole("link", { name: "Review place drafts" }).waitFor();
+      assert.equal((await page.goto(origin + "/admin/banners")).status(), 403);
+      assert.equal((await context.request.post(origin + "/admin/banners/new", { headers: { origin }, form: { title_en: "Forbidden" } })).status(), 403);
       assert.equal(await page.locator('a[href="/admin/affiliate-clicks"]').count(), 0);
       assert.equal((await page.goto(origin + "/admin/affiliate-clicks")).status(), 403);
       assert.equal((await page.goto(`${origin}/admin/partners`)).status(), 403);
@@ -779,12 +839,123 @@ try {
     }
   })();
 
+  await record("publish, reorder and pause event designs on both homepages", async () => {
+    const file = async (name, width, height) => ({
+      name: name + ".png", mimeType: "image/png",
+      buffer: await sharp("public/images/travel/" + name + ".webp").resize(width, height).png().toBuffer(),
+    });
+    await page.setViewportSize({ width: 1360, height: 900 });
+    await page.goto(origin + "/admin/banners");
+    await page.getByRole("link", { name: "Add event banner" }).click();
+    await page.locator("#slide-count", { hasText: "of 8 slides" }).waitFor();
+    await page.locator("#event-link").selectOption("khmer-new-year");
+    assert.match(await page.locator("#title_en").inputValue(), /Khmer New Year/);
+    await page.locator("#slide_seconds").fill("3");
+    const slides = page.locator("[data-slide]");
+    const upload = async (n, format, image, message = "Uploaded to the media library") => {
+      const field = slides.nth(n).locator('[data-format="' + format + '"]');
+      await field.locator("input").setInputFiles(image);
+      await field.getByText(message).waitFor();
+    };
+    await upload(0, "desktop", await file("festival", 640, 320), "requires 1920 × 900 px");
+    assert.equal(await slides.first().locator('[name="desktop"]').inputValue(), "");
+    await upload(0, "desktop", await file("angkor-dawn", 1920, 900));
+    await page.locator("#add-slide").click();
+    await upload(1, "desktop", await file("festival", 1920, 900));
+    await upload(1, "mobile", await file("festival", 1080, 1200));
+    await slides.last().getByRole("button", { name: "Move slide up" }).click();
+    await capture(page, "admin-event-banner");
+    await page.locator("#save-banner").click();
+    await page.waitForURL(/banners\/1\?saved=1/);
+    const banner = tables.homepage_banners[0];
+    assert.match(banner.slides[0].desktop, /festival/);
+    assert.match(banner.slides[0].mobile, /1080x1200/);
+    assert.equal(banner.slides[1].mobile, null);
+    await page.goto(origin + "/en");
+    await page.locator(".panorama").waitFor();
+    if (await page.locator("#cookie-reject").isVisible()) await page.locator("#cookie-reject").click();
+    const publish = async status => {
+      await page.goto(origin + "/admin/banners/1");
+      await page.locator("#status").selectOption(status);
+      await page.locator("#save-banner").click();
+      await page.waitForURL(/banners\/1\?saved=1/);
+      assert.equal(banner.status, status);
+    };
+    await publish("published");
+    await page.goto(origin + "/admin");
+    assert.equal(await page.getByRole("link", { name: "Edit banner", exact: true }).getAttribute("href"), "/admin/banners/1");
+    assert.match(await page.locator(".banner-thumb img").getAttribute("src"), /festival/);
+    await page.goto(origin + "/en");
+    const active = page.locator(".event-banners .frame:visible");
+    assert.equal(await active.getAttribute("href"), "/en/events#khmer-new-year");
+    assert.equal(await active.locator("img").evaluate(img => img.naturalWidth), 1920);
+    await capture(page, "event-banner-desktop");
+    await page.locator(".event-banners .counter", { hasText: "2 / 2" }).waitFor();
+    await page.getByRole("button", { name: "Previous slide" }).click();
+    await page.getByRole("button", { name: "Play slideshow" }).waitFor();
+    assert.match(await active.locator("img").getAttribute("src"), /festival/);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(origin + "/km");
+    assert.equal(await active.getAttribute("href"), "/km/events#khmer-new-year");
+    assert.equal(await active.locator("img").getAttribute("alt"), banner.title_km);
+    assert.equal(await active.locator("img").evaluate(img => img.naturalWidth), 1080);
+    await page.locator(".event-banners .paused").waitFor();
+    await assertNoHorizontalOverflow(page, "Khmer mobile banner");
+    await capture(page, "event-banner-mobile");
+    await page.locator(".event-banners [data-next]").click();
+    assert.match(await active.locator("picture img").getAttribute("src"), /angkor-dawn/);
+    const original = banner.slides;
+    banner.slides = [original[1]];
+    await page.goto(origin + "/en");
+    assert.equal(await page.locator(".event-banners .controls").isVisible(), false);
+    assert.equal(await active.locator("img").evaluate(img => img.naturalWidth), 1920);
+    banner.slides = [{ desktop: "banner-1920x900_missing.webp", mobile: null }];
+    await page.goto(origin + "/en");
+    await page.locator(".panorama").waitFor();
+    banner.slides = original;
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await publish("paused");
+    await assertNoHorizontalOverflow(page, "mobile banner editor");
+    await page.goto(origin + "/km");
+    await page.locator(".panorama").waitFor();
+    await page.goto(origin + "/admin/banners");
+    await assertNoHorizontalOverflow(page, "mobile banner list");
+    await page.getByRole("link", { name: "Edit", exact: true }).click();
+    await page.locator("#delete-banner").click();
+    await page.waitForURL(/banners\?deleted=1/);
+    assert.equal(tables.homepage_banners.length, 0);
+    await page.setViewportSize({ width: 1440, height: 900 });
+  })();
+
   await record("activity action filter", async () => {
     await page.goto(`${origin}/admin/activity`);
     assert.match(await page.locator("tbody").innerText(), /Upload|Update|Create/);
     await page.locator("#actionFilter").selectOption("publish");
     await page.waitForURL(/action=publish/);
     assert.match(await page.locator("tbody").innerText(), /Publish/);
+  })();
+
+  await record("admin layout and account settings across screen sizes", async () => {
+    try {
+      for (const width of [320, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const path of ["", "/places/1", "/media", "/settings"]) {
+          await page.goto(origin + "/admin" + path);
+          await page.locator("main h1").waitFor();
+          await assertNoHorizontalOverflow(page, "admin" + path + " at " + width);
+          if (path === "/settings") {
+            assert.equal(await page.locator("#contact-email").inputValue(), tables.site_contact[0].email);
+          }
+          if (path === "/places/1") {
+            assert.ok(await page.locator(".admin-section-nav").evaluate(el => el.scrollWidth <= el.clientWidth),
+              "all editor section links should fit at " + width);
+          }
+        }
+      }
+    } finally {
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
   })();
 
   await record("mobile navigation and overflow", async () => {
@@ -802,6 +973,11 @@ try {
     await assertNoHorizontalOverflow(page, "mobile places list");
     await page.goto(`${origin}/admin`);
     await assertNoHorizontalOverflow(page, "mobile dashboard");
+    await page.getByRole("button", { name: "Open navigation" }).click();
+    await page.locator('#adminNavigation.show a[href="/admin/banners"]').click();
+    await page.waitForURL(origin + "/admin/banners");
+    await page.getByRole("button", { name: "Open navigation" }).click();
+    await page.locator('#adminNavigation.show a[href="/admin/banners"][aria-current="page"]').waitFor();
   })();
 
   await record("logout", async () => {

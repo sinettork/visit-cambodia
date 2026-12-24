@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      homepage_banners: {
+        Row: {
+          id: number
+          title_en: string
+          title_km: string
+          event_slug: string | null
+          slides: { desktop: string; mobile: string | null }[]
+          status: string
+          starts_on: string
+          ends_on: string
+          sort_order: number
+          slide_seconds: number
+          updated_at: string
+        }
+        Insert: Omit<Database["public"]["Tables"]["homepage_banners"]["Row"], "id" | "updated_at">
+        Update: Partial<Database["public"]["Tables"]["homepage_banners"]["Insert"]>
+        Relationships: []
+      }
       site_contact: {
         Row: { singleton: boolean; email: string }
         Insert: { singleton?: boolean; email: string }

@@ -1,6 +1,7 @@
 ---
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import AdminPager from "../../components/admin/AdminPager.astro";
+import PartnerLogo from "../../components/ui/PartnerLogo.astro";
 import { businessContext, businessError } from "../../lib/admin-business";
 import { affiliatePrograms, applicationStages, recordId } from "../../lib/partnerships";
 
@@ -34,12 +35,12 @@ const [{ data: partners, count, error }, programs] = await Promise.all([
       </div>
       {programs.error ? <p class="alert alert-warning mb-0" role="alert">{businessError(programs.error)}</p> :
         <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-2">
-          {Object.entries(affiliatePrograms).map(([domain, program]) => {
+          {Object.keys(affiliatePrograms).map(domain => {
             const partner = programs.data.find(row => row.affiliate_program === domain);
             return <div class="col">
-              <a class="btn btn-outline-secondary text-start w-100 py-2"
+              <a class="program-link d-flex flex-column gap-1 p-2"
                 href={partner ? "/admin/partners/" + partner.id : "/admin/partners/new?program=" + domain}>
-                <span class="d-block fw-semibold">{program.name}</span>
+                <PartnerLogo domain={domain} variant="logo" />
                 <small>{partner ? applicationStages[partner.affiliate_status as keyof typeof applicationStages] : "+ Add program"}</small>
               </a>
             </div>;
@@ -52,7 +53,7 @@ const [{ data: partners, count, error }, programs] = await Promise.all([
           <label for="q" class="form-label">Organization name</label>
           <input id="q" type="search" name="q" maxlength="100" class="form-control" value={q} />
         </div>
-        <button class="btn btn-primary">Search</button>
+        <button class="btn btn-outline-secondary">Search</button>
         {q && <a class="btn btn-outline-secondary" href="/admin/partners">Clear</a>}
       </form>
       {error ? <p class="alert alert-warning" role="alert">{businessError(error)}</p>
@@ -76,3 +77,13 @@ const [{ data: partners, count, error }, programs] = await Promise.all([
     </section>
   </section>
 </AdminLayout>
+
+<style>
+  .program-link {
+    color: var(--bs-body-color);
+    border-bottom: 2px solid var(--bs-border-color);
+    text-decoration: none;
+  }
+  .program-link:is(:hover, :focus-visible) { border-color: var(--bs-primary); background: var(--admin-page); }
+  .program-link small { color: var(--bs-secondary-color); }
+</style>

@@ -1,0 +1,49 @@
+---
+import { getProgram, partnerLogoUrl } from "../../lib/partnerships";
+
+interface Props {
+  domain: string | null;
+  variant?: "logo" | "icon";
+}
+
+const { domain, variant = "icon" } = Astro.props;
+const name = getProgram(domain)?.name;
+const logos = import.meta.glob<string>("/src/assets/partners/*.png", { eager: true, query: "?url", import: "default" });
+const local = variant === "logo" && name && logos["/src/assets/partners/" + domain + ".png"];
+const src = local || partnerLogoUrl(domain, import.meta.env.PUBLIC_BRANDFETCH_CLIENT_ID, variant);
+---
+{variant === "logo" ? (
+  <strong class="partner-wordmark" lang="en">
+    {src && <img data-partner-logo src={src} width="125" height="34" alt="" referrerpolicy="strict-origin" loading="lazy" decoding="async" />}
+    <span>{name}</span>
+  </strong>
+) : src && (
+  <img data-partner-logo class="partner-icon" src={src} width="22" height="22" alt="" referrerpolicy="strict-origin" loading="lazy" decoding="async" />
+)}
+
+<script>
+  // Keep the name readable until the image is ready, including when scripts are blocked.
+  for (const image of document.querySelectorAll<HTMLImageElement>("img[data-partner-logo]")) {
+    const reveal = () => {
+      if (image.naturalWidth) image.classList.add("loaded");
+      else image.remove();
+    };
+    if (image.complete) reveal();
+    else {
+      image.addEventListener("load", reveal, { once: true });
+      image.addEventListener("error", () => image.remove(), { once: true });
+    }
+  }
+</script>
+
+<style>
+  img[data-partner-logo] { object-fit: contain; opacity: 0; }
+  img[data-partner-logo].loaded { opacity: 1; }
+  .partner-icon { flex: none; width: 22px; height: 22px; border-radius: 4px; background: white; vertical-align: middle; }
+  .partner-wordmark { position: relative; display: flex; align-items: center; width: min(125px, 100%); min-height: 34px; font-size: 19px; }
+  .partner-wordmark img { position: absolute; inset: 0; width: 100%; height: 100%; object-position: left center; }
+  .partner-wordmark .loaded + span { opacity: 0; }
+  @media (max-width: 760px) {
+    .partner-wordmark { font-size: 17px; }
+  }
+</style>

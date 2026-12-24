@@ -70,12 +70,11 @@ const sourceUrls = Array.isArray(place.source_urls) ? place.source_urls.filter((
         <p>{place.slug} · <span class="badge text-bg-secondary">{place.publication_status}</span></p>
       </div>
       <div class="d-flex flex-wrap gap-2">
-        <a class="btn btn-outline-secondary" href={"/admin/places/" + id + "/preview"} target="_blank" rel="noreferrer"><i class="fa-solid fa-eye me-2" aria-hidden="true"></i>Preview</a>
         {place.publication_status === "published" && <a class="btn btn-outline-secondary" href={publicUrl} target="_blank" rel="noreferrer"><i class="fa-solid fa-arrow-up-right-from-square me-2" aria-hidden="true"></i>Public page</a>}
       </div>
     </header>
 
-    <nav class="admin-section-nav mb-3" aria-label="Place sections">
+    <nav class="admin-section-nav mb-1" aria-label="Place sections">
       <a href="#editor-section-identity">Identity</a>
       <a href="#editor-section-classification">Classification</a>
       <a href="#editor-section-visitor">Visitor information</a>
@@ -114,7 +113,7 @@ const sourceUrls = Array.isArray(place.source_urls) ? place.source_urls.filter((
             <a class="btn btn-outline-secondary" href="/admin/places"><i class="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>Back</a>
             <a class="btn btn-outline-secondary" href={"/admin/places/" + id + "/preview"} target="_blank" rel="noreferrer"><i class="fa-solid fa-eye me-2" aria-hidden="true"></i>Preview</a>
             <button class="btn btn-outline-secondary" type="submit" name="intent" value="save"><i class="fa-solid fa-floppy-disk me-2" aria-hidden="true"></i>Save changes</button>
-            <button class="btn btn-primary" type="submit" name="intent" value="draft"><i class="fa-solid fa-floppy-disk me-2" aria-hidden="true"></i>Save draft</button>
+            <button class:list={["btn", canPublish ? "btn-outline-secondary" : "btn-primary"]} type="submit" name="intent" value="draft"><i class="fa-solid fa-floppy-disk me-2" aria-hidden="true"></i>Save draft</button>
             {canPublish
               ? <>
                   <button class="btn btn-primary" type="submit" name="intent" value="publish" data-publish-button><i class="fa-solid fa-paper-plane me-2" aria-hidden="true"></i>Publish</button>
@@ -124,7 +123,7 @@ const sourceUrls = Array.isArray(place.source_urls) ? place.source_urls.filter((
             </div>
           </div>
           <div class="mb-4" id="editor-section-identity">
-            <h2 class="h2 fs-5 mb-3">Identity</h2>
+            <h2>Identity</h2>
             <div class="row g-3">
               <label class="col-md-6"><span class="form-label ">Name (English)</span><input name="name_en" value={place.name_en} required class="form-control" /></label>
               <label class="col-md-6"><span class="form-label ">Name (Khmer)</span><input name="name_km" value={place.name_km} required class="form-control" /></label>
@@ -134,7 +133,7 @@ const sourceUrls = Array.isArray(place.source_urls) ? place.source_urls.filter((
           </div>
 
           <div class="mb-4" id="editor-section-classification">
-            <h2 class="h2 fs-5 mb-3">Classification</h2>
+            <h2>Classification</h2>
             <div class="row g-3">
               <label class="col-md-6"><span class="form-label ">Listing type</span><select name="listing_type" class="form-select"><option value="attraction" selected={place.listing_type === "attraction"}>Attraction</option><option value="accommodation" selected={place.listing_type === "accommodation"}>Accommodation</option><option value="restaurant" selected={place.listing_type === "restaurant"}>Restaurant</option></select></label>
               <label class="col-md-6"><span class="form-label ">Category</span><select name="category" class="form-select"><option value="history" selected={place.category === "history"}>History</option><option value="nature" selected={place.category === "nature"}>Nature</option><option value="beach" selected={place.category === "beach"}>Beach</option><option value="adventure" selected={place.category === "adventure"}>Adventure</option><option value="culture" selected={place.category === "culture"}>Culture</option><option value="food" selected={place.category === "food"}>Food</option></select></label>
@@ -143,7 +142,7 @@ const sourceUrls = Array.isArray(place.source_urls) ? place.source_urls.filter((
           </div>
 
           <div class="mb-4" id="editor-section-visitor">
-            <h2 class="h2 fs-5 mb-3">Visitor information</h2>
+            <h2>Visitor information</h2>
             <div class="row g-3">
               <label class="col-md-6 col-12"><span class="form-label ">Summary (English)</span><textarea id="summary_en" name="summary_en" rows="5" class="form-control" data-publish-required>{place.summary_en ?? ""}</textarea></label>
               <label class="col-md-6 col-12"><span class="form-label ">Summary (Khmer)</span><textarea id="summary_km" name="summary_km" rows="5" class="form-control" data-publish-required>{place.summary_km ?? ""}</textarea></label>
@@ -158,7 +157,7 @@ const sourceUrls = Array.isArray(place.source_urls) ? place.source_urls.filter((
           </div>
 
           <div class="mb-4" id="editor-section-media">
-            <h2 class="h2 fs-5 mb-3">Location & media</h2>
+            <h2>Location & media</h2>
             <div class="row g-3">
               <div class="col-md-6 col-12"><AdminMediaUrlField id="placeImageUrl" name="image_url" label="Image" value={place.image_url} assets={mediaAssets} /></div>
               <label class="col-md-6 col-12"><span class="form-label">Image alt text (English)</span><input id="image_alt_en" name="image_alt_en" value={place.image_alt_en ?? ""} maxlength="240" class="form-control" data-publish-required /></label>
@@ -171,7 +170,7 @@ const sourceUrls = Array.isArray(place.source_urls) ? place.source_urls.filter((
           </div>
 
           <section class="mb-4" id="editor-section-guide">
-            <h2 class="h2 fs-5 mb-3">Guide content</h2>
+            <h2>Guide content</h2>
             <div class="row g-3">
               <label class="col-md-6 col-12"><span class="form-label ">About (English)</span><textarea name="guide_about_en" rows="5" class="form-control">{guide?.about_en ?? ""}</textarea></label>
               <label class="col-md-6 col-12"><span class="form-label ">About (Khmer)</span><textarea name="guide_about_km" rows="5" class="form-control">{guide?.about_km ?? ""}</textarea></label>

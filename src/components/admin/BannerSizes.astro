@@ -1,0 +1,33 @@
+---
+import { bannerSizes, dimensions, formats } from "../../lib/banner-sizes";
+interface Props { includeGuide?: boolean }
+const sizes = Astro.props.includeGuide ? [...formats, "guide" as const] : formats;
+---
+<ul class="design-sizes">
+  {sizes.map(format => (
+    <li>
+      <div class="size-icon" aria-hidden="true">
+        <span class:list={{ portrait: format === "mobile" }} style={{ aspectRatio: bannerSizes[format].width + " / " + bannerSizes[format].height }}></span>
+      </div>
+      <div>
+        <div class="small text-body-secondary">{bannerSizes[format].label}{format === "mobile" && " (optional)"}</div>
+        <strong class="d-block">{dimensions(format)}</strong>
+        <a class="small" href={"/banner-templates/" + format + ".svg"} download>Download SVG template</a>
+      </div>
+    </li>
+  ))}
+</ul>
+<style>
+  .design-sizes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+    list-style: none;
+    padding: 0;
+    margin-bottom: 12px;
+    gap: 16px;
+  }
+  .design-sizes li { display: flex; align-items: center; gap: 14px; }
+  .size-icon { flex: 0 0 48px; display: grid; place-items: center; }
+  .size-icon span { width: 100%; border-radius: 3px; border: 1.5px solid var(--admin-muted); background: var(--admin-page); }
+  .size-icon .portrait { width: 32px; }
+</style>

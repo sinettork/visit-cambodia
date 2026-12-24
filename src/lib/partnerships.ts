@@ -27,6 +27,14 @@ export function getProgram(domain: string | null) {
     ? affiliatePrograms[domain as keyof typeof affiliatePrograms] : null;
 }
 
+export function partnerLogoUrl(domain: string | null, clientId: string | undefined, variant: "logo" | "icon") {
+  const id = clientId?.trim();
+  if (!id || !getProgram(domain)) return undefined;
+  // Only send the program domain. Booking links can contain tracking IDs and stay details.
+  const asset = variant === "logo" ? "w/250/h/68/theme/dark/fallback/404/logo" : "w/44/h/44/fallback/404/icon";
+  return `https://cdn.brandfetch.io/domain/${domain}/${asset}.webp?c=${encodeURIComponent(id)}`;
+}
+
 export function validAffiliateUrl(domain: string | null, url: string) {
   // Preserve the program's query string exactly. Third-party redirects need separate review.
   return !!getProgram(domain) && url.length <= 2048 && !/[\s\\\p{Cc}]/u.test(url)

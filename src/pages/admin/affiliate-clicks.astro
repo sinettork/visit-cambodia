@@ -1,5 +1,6 @@
 ---
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import PartnerLogo from "../../components/ui/PartnerLogo.astro";
 import { businessContext, businessError } from "../../lib/admin-business";
 import { getProgram } from "../../lib/partnerships";
 
@@ -73,7 +74,8 @@ const number = new Intl.NumberFormat("en");
                   <li class="position-relative">
                     <div class="d-flex justify-content-between gap-3">
                       {row.category === "partner" ?
-                        <a class="stretched-link" href={reportUrl(days, row.label) + "#destinations"} aria-current={program === row.label ? "true" : undefined}>
+                        <a class="stretched-link d-inline-flex align-items-center gap-2" href={reportUrl(days, row.label) + "#destinations"} aria-current={program === row.label ? "true" : undefined}>
+                          <PartnerLogo domain={row.label} />
                           {getProgram(row.label)?.name ?? row.label}
                         </a> : <span class="text-break">{row.label}</span>}
                       <strong>{number.format(row.clicks)}</strong>

@@ -67,6 +67,39 @@ test("business privacy, audit and destination credits after the full migration c
   await exec("insert into partners(name, contact_email, notes) values ('Private', 'test@example.test', 'Confidential')");
   await signIn(2);
   const today = "(now() at time zone 'Asia/Phnom_Penh')::date";
+  await t.test("homepage schedules, admin permissions and audit history", async () => {
+    const insert = `insert into homepage_banners(title_en,title_km,slides,starts_on,ends_on)
+      values ('New Year','ចូលឆ្នាំ','[{"desktop":"banner-1920x900_celebration.webp","mobile":null}]',${today},${today})`;
+    await exec(insert);
+    const visible = () => rows("select title_en from homepage_banners");
+    await asGuest();
+    await denied(insert);
+    await denied("delete from homepage_banners");
+    assert.deepEqual(await visible(), []);
+    await signIn(1);
+    for (const change of ["slides='[]'", "slides='[{}]'", "slides='[{\"desktop\":\"https://example.org/a.webp\"}]'",
+      "slides='[{\"desktop\":\"banner-1920x900_a.webp\",\"mobile\":\"banner-1920x900_b.webp\"}]'",
+      "slide_seconds=0", "ends_on=starts_on-1"]) {
+      await assert.rejects(exec("update homepage_banners set " + change), { code: "23514" });
+    }
+    for (const [status, shift] of [["paused", 0], ["published", 1], ["published", -1], ["published", 0]]) {
+      await signIn(2);
+      await exec(`update homepage_banners set status='${status}', starts_on=${today}+(${shift}), ends_on=${today}+(${shift})`);
+      await asGuest();
+      assert.deepEqual(await visible(), status === "published" && !shift ? [{ title_en: "New Year" }] : []);
+    }
+    for (const user of [3,4,5]) {
+      await signIn(user);
+      await denied(insert);
+      assert.deepEqual(await rows("update homepage_banners set status='paused' returning id"), []);
+      assert.deepEqual(await rows("delete from homepage_banners returning id"), []);
+      assert.deepEqual(await rows("select action from admin_audit_log where entity_type='banner'"), []);
+    }
+    await signIn(2);
+    await exec("delete from homepage_banners");
+    const actions = await rows("select action from admin_audit_log where entity_type='banner' order by id");
+    assert.deepEqual(actions.map(row => row.action), ["create","update","update","update","update","delete"]);
+  });
   await exec(`insert into partner_campaigns(partner_id, title, kind, starts_on, ends_on, place_id, credit_en, credit_km)
     values (1,'Internal','sponsorship',${today},${today},${place.id},'Brand','ម៉ាក')`);
   await denied("delete from partners");

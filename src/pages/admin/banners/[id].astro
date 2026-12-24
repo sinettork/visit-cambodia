@@ -1,0 +1,234 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import BannerSlide from "../../../components/admin/BannerSlide.astro";
+import BannerSizes from "../../../components/admin/BannerSizes.astro";
+import { sampleEvents } from "../../../data/events-data";
+import { adminFormContext, conflictMessage } from "../../../lib/admin-business";
+import { getAdminMediaOptions } from "../../../lib/admin-media";
+import { bannerFields, bannerStage, bannerStates, cambodiaDay } from "../../../lib/homepage-banners";
+import { formats, isBannerFile, maxSlides } from "../../../lib/banner-sizes";
+import { recordId } from "../../../lib/partnerships";
+
+const ctx = await adminFormContext(Astro);
+if (ctx instanceof Response) return ctx;
+const { supabase, form } = ctx;
+const id = recordId(Astro.params.id);
+if (!id && Astro.params.id !== "new") return Astro.redirect("/admin/banners", 303);
+const { data: current, error: loadError } = id
+  ? await supabase.from("homepage_banners").select("*").eq("id", id).maybeSingle()
+  : { data: null, error: null };
+if (id && !current) return new Response(loadError ? "Banner unavailable" : "Banner not found", { status: loadError ? 503 : 404 });
+
+const today = cambodiaDay();
+const defaults = new URLSearchParams({
+  status: "draft", sort_order: "10", slide_seconds: "6", starts_on: today, ends_on: today,
+});
+const { values, error: validation } = bannerFields(form ?? defaults);
+const banner = !form && current ? current : values;
+const version = form ? form.get("version") : current?.updated_at;
+let error = "";
+if (form) {
+  if (current && current.updated_at !== version) error = conflictMessage;
+  else if (current && form.get("action") === "delete") {
+    const result = await supabase.from("homepage_banners").delete()
+      .eq("id", current.id).eq("updated_at", current.updated_at).select("id").maybeSingle();
+    if (result.data) return Astro.redirect("/admin/banners?deleted=1", 303);
+    error = result.error ? "Unable to delete this banner." : conflictMessage;
+  } else if (validation) error = validation;
+  else {
+    const result = current
+      ? await supabase.from("homepage_banners").update(values).eq("id", current.id).eq("updated_at", current.updated_at).select("id").maybeSingle()
+      : await supabase.from("homepage_banners").insert(values).select("id").single();
+    if (result.data) return Astro.redirect("/admin/banners/" + result.data.id + "?saved=1", 303);
+    error = result.error ? "Unable to save this banner. Please try again." : conflictMessage;
+  }
+}
+const assets = await getAdminMediaOptions(supabase);
+const slides = banner.slides.length ? banner.slides.slice(0, maxSlides) : [undefined];
+// Older uploads may no longer be in the most recent library results.
+for (const slide of slides) {
+  for (const format of formats) {
+    const file = slide?.[format];
+    if (file && isBannerFile(file, format) && !assets.some(asset => asset.title === file)) {
+      assets.push({ title: file, url: supabase.storage.from("admin-media").getPublicUrl(file).data.publicUrl });
+    }
+  }
+}
+---
+<AdminLayout {...ctx.layout}>
+  <section class="container-fluid">
+    <header>
+      <a href="/admin/banners" class="small">← Homepage banners</a>
+      <h1 class="mt-2">{current ? "Edit event banner" : "Add event banner"}</h1>
+    </header>
+    {!form && current && Astro.url.searchParams.has("saved") &&
+      <p class="alert alert-success" role="status">Banner saved · {bannerStage(current, today)}. <a href="/en" target="_blank" rel="noreferrer">View homepage</a></p>}
+    {error && <p class="alert alert-danger" role="alert">{error}</p>}
+    <form method="post" id="banner-form">
+      {current && <input type="hidden" name="version" value={version} />}
+      <section class="admin-form-panel">
+        <h2>Event details</h2>
+        <div class="row g-3">
+          <div class="col-lg-4">
+            <label class="form-label" for="event-link">Event guide link (optional)</label>
+            <select id="event-link" class="form-select" name="event_slug">
+              <option value="">Custom event · no link</option>
+              {sampleEvents.map(event => <option value={event.slug} selected={event.slug === banner.event_slug}
+                data-en={event.title_en} data-km={event.title_km}>{event.title_en}</option>)}
+            </select>
+          </div>
+          {(["en","km"] as const).map(lang => (
+            <div class="col-md-6 col-lg-4">
+              <label class="form-label" for={"title_" + lang}>Event title ({lang === "en" ? "English" : "Khmer"})</label>
+              <input id={"title_" + lang} name={"title_" + lang} lang={lang} class="form-control" required maxlength="150"
+                value={banner[lang === "en" ? "title_en" : "title_km"]} />
+            </div>
+          ))}
+        </div>
+        <p class="form-text mb-0">Choose a festival to fill in blank titles, or enter your own. Each title appears below the design in its language.</p>
+      </section>
+      <section class="admin-form-panel">
+        <h2>Schedule</h2>
+        <div class="row g-3 align-items-end">
+          <div class="col-sm-6 col-lg-3">
+            <label class="form-label" for="status">Status</label>
+            <select class="form-select" name="status" id="status">
+              {Object.entries(bannerStates).map(([key, label]) => <option value={key} selected={banner.status === key}>{label}</option>)}
+            </select>
+          </div>
+          <div class="col-sm-6 col-lg">
+            <label class="form-label" for="starts_on">First day</label>
+            <input class="form-control" type="date" required id="starts_on" name="starts_on" value={banner.starts_on} />
+          </div>
+          <div class="col-sm-6 col-lg">
+            <label class="form-label" for="ends_on">Last day</label>
+            <input class="form-control" type="date" required id="ends_on" name="ends_on" value={banner.ends_on} />
+          </div>
+          <div class="col-6 col-lg-2">
+            <label class="form-label" for="sort_order">Display order</label>
+            <input class="form-control" type="number" min="0" max="999" required id="sort_order" name="sort_order" value={banner.sort_order} />
+          </div>
+          <div class="col-6 col-lg">
+            <label class="form-label" for="slide_seconds">Seconds per slide</label>
+            <input class="form-control" type="number" min="3" max="30" required id="slide_seconds" name="slide_seconds" value={banner.slide_seconds} />
+          </div>
+        </div>
+        <p class="form-text mb-0">Published banners run through the last day in Cambodia. Use the same date for one day. When events overlap, lower numbers appear first.</p>
+      </section>
+      <section class="admin-form-panel">
+        <h2>Slide designs</h2>
+        <BannerSizes />
+        <p class="form-text my-3">Upload JPEG, PNG or WebP files up to 4 MB each. Remove template guides before export. Without a mobile image the full desktop design scales down.</p>
+        <div id="slide-list">{slides.map((slide, index) => <BannerSlide {slide} {index} {assets} />)}</div>
+        <template id="slide-template"><BannerSlide {assets} /></template>
+        <button class="btn btn-outline-secondary" type="button" id="add-slide"><i class="fa-solid fa-plus me-2" aria-hidden="true"></i>Add slide</button>
+        <span class="form-text ms-2" id="slide-count" role="status"></span>
+      </section>
+      <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-primary" type="submit" id="save-banner">Save banner</button>
+        <a class="btn btn-outline-secondary" href="/admin/banners">Cancel</a>
+        {current && <button name="action" value="delete" class="btn btn-outline-danger ms-auto" id="delete-banner" type="submit" formnovalidate>Delete banner</button>}
+      </div>
+    </form>
+  </section>
+</AdminLayout>
+
+<script>
+  import { maxSlides } from "../../../lib/banner-sizes";
+
+  const form = document.querySelector<HTMLFormElement>("#banner-form")!;
+  const guide = form.querySelector<HTMLSelectElement>("#event-link")!;
+  let lastGuide = guide.selectedOptions[0];
+  guide.addEventListener("change", () => {
+    for (const lang of ["en", "km"]) {
+      const input = form.querySelector<HTMLInputElement>("#title_" + lang)!;
+      if (!input.value || input.value === lastGuide.dataset[lang]) input.value = guide.selectedOptions[0].dataset[lang] ?? "";
+    }
+    lastGuide = guide.selectedOptions[0];
+  });
+  const start = form.querySelector<HTMLInputElement>("#starts_on")!;
+  const end = form.querySelector<HTMLInputElement>("#ends_on")!;
+  start.addEventListener("change", () => { if (end.value < start.value) end.value = start.value; });
+
+  const list = form.querySelector<HTMLElement>("#slide-list")!;
+  const add = form.querySelector<HTMLButtonElement>("#add-slide")!;
+  const save = form.querySelector<HTMLButtonElement>("#save-banner")!;
+  const template = form.querySelector<HTMLTemplateElement>("#slide-template")!;
+  const refresh = () => {
+    const slides = list.querySelectorAll<HTMLElement>("[data-slide]");
+    slides.forEach((slide, index) => {
+      slide.querySelector("[data-number]")!.textContent = "Slide " + (index + 1);
+      slide.querySelector<HTMLButtonElement>('[data-move="-1"]')!.disabled = !index;
+      slide.querySelector<HTMLButtonElement>('[data-move="1"]')!.disabled = index === slides.length - 1;
+      slide.querySelector<HTMLButtonElement>("[data-remove]")!.disabled = slides.length === 1;
+    });
+    add.disabled = slides.length >= maxSlides;
+    form.querySelector("#slide-count")!.textContent = slides.length + " of " + maxSlides + " slides";
+  };
+  refresh();
+  add.addEventListener("click", () => {
+    list.append(template.content.cloneNode(true));
+    refresh();
+    list.lastElementChild!.querySelector<HTMLInputElement>("input")!.focus();
+  });
+  list.addEventListener("click", event => {
+    const button = (event.target as Element).closest("button");
+    const row = button?.closest<HTMLElement>("[data-slide]");
+    if (!row || !button) return;
+    if (button.hasAttribute("data-remove")) row.remove();
+    else if (button.dataset.move === "-1" && row.previousElementSibling) row.previousElementSibling.before(row);
+    else if (button.dataset.move === "1" && row.nextElementSibling) row.nextElementSibling.after(row);
+    refresh();
+    if (row.isConnected) row.scrollIntoView({ block: "center" });
+  });
+
+  let pending = 0;
+  list.addEventListener("change", async event => {
+    const input = event.target as HTMLInputElement | HTMLSelectElement;
+    const field = input.closest<HTMLElement>("[data-format]")!;
+    const select = field.querySelector("select")!;
+    const preview = field.querySelector("img")!;
+    const feedback = field.querySelector<HTMLElement>("[data-feedback]")!;
+    feedback.classList.remove("text-danger");
+    feedback.textContent = "";
+    if (input instanceof HTMLInputElement) {
+      const file = input.files?.[0];
+      if (!file) return;
+      input.disabled = select.disabled = save.disabled = true;
+      pending++;
+      feedback.textContent = "Uploading…";
+      try {
+        const data = new FormData();
+        data.append("file", file);
+        const response = await fetch("/api/admin/media?banner=" + field.dataset.format, { method: "POST", body: data });
+        const result = await response.json();
+        if (!response.ok || !result.filename) {
+          feedback.classList.add("text-danger");
+          feedback.textContent = result.error || "Upload failed.";
+          return;
+        }
+        const option = new Option(file.name, result.filename, false, true);
+        option.dataset.url = result.url;
+        select.add(option);
+        feedback.textContent = "Uploaded to the media library.";
+      } catch {
+        feedback.classList.add("text-danger");
+        feedback.textContent = "Upload failed. Check the connection and sign-in, then try again.";
+        return;
+      } finally {
+        input.value = "";
+        input.disabled = select.disabled = false;
+        save.disabled = --pending > 0;
+      }
+    }
+    const url = select.selectedOptions[0].dataset.url;
+    preview.hidden = !url;
+    if (url) preview.src = url;
+    else preview.removeAttribute("src");
+  });
+  form.addEventListener("submit", event => {
+    if (pending || (event.submitter?.id === "delete-banner" && !confirm("Delete this event banner? Its images will stay in the media library."))) {
+      event.preventDefault();
+    }
+  });
+</script>

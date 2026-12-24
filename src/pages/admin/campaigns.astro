@@ -43,7 +43,7 @@ const loadError = error ?? organization?.error;
             {Object.entries(campaignStates).map(([key, label]) => <option value={key} selected={status === key}>{label}</option>)}
           </select>
         </div>
-        <button class="btn btn-primary" type="submit">Filter</button>
+        <button class="btn btn-outline-secondary" type="submit">Filter</button>
         {(status || partner) && <a class="btn btn-outline-secondary" href="/admin/campaigns">Clear filters</a>}
       </form>
       {loadError ? <p class="alert alert-warning" role="alert">{businessError(loadError)}</p>

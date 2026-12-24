@@ -38,7 +38,7 @@ const { data: provinces, error: provincesError } = await provincesQuery;
           <tbody>
             {(provinces ?? []).map((province) => (
               <tr data-province-search={(province.name_en + " " + province.name_km + " " + province.slug).toLowerCase()}>
-                <td><strong class="d-block">{province.name_en}</strong><small class="d-block text-body-secondary">{province.name_km}</small></td>
+                <td><strong class="d-block">{province.name_en}</strong><small lang="km" class="d-block text-body-secondary">{province.name_km}</small></td>
                 <td data-label="Slug">{province.slug}</td>
                 <td data-label="Banner">{province.banner_image_url ? "Configured" : "Fallback"}</td>
                 <td data-label="Status"><span class={"badge " + (province.publication_status === "published" ? "text-bg-success" : province.publication_status === "draft" ? "text-bg-warning" : "text-bg-secondary")}>{province.publication_status}</span></td>

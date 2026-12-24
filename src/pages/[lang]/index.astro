@@ -3,12 +3,15 @@ import ActionLink from "../../components/ui/ActionLink.astro";
 import CardPhoto from "../../components/ui/CardPhoto.astro";
 import SectionTitle from "../../components/ui/SectionTitle.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
+import HomepageBanners from "../../components/HomepageBanners.astro";
 import TravelShortcuts from "../../components/TravelShortcuts.astro";
 import TravelShowcase from "../../components/TravelShowcase.astro";
 import { sampleEvents } from "../../data/events-data";
 import { T, type Lang } from "../../lib/i18n";
 import { legacyTarget } from "../../lib/legacyRoutes";
 import { responsivePhoto } from "../../lib/responsivePhoto";
+import { homepageSlides } from "../../lib/homepage-banners";
+import { getSupabase } from "../../lib/supabase";
 import Wordmark from "../../components/ui/Wordmark.astro";
 import "../../styles/home.css";
 
@@ -19,18 +22,22 @@ if (Astro.params.lang !== "en" && Astro.params.lang !== "km") {
 const lang: Lang = Astro.params.lang;
 const km = lang === "km";
 const t = T[lang];
+const slides = import.meta.env.PUBLIC_SUPABASE_URL && import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  ? await homepageSlides(getSupabase(), lang) : [];
 const festivals = ["khmer-new-year", "pchum-ben-festival", "water-festival-bon-om-touk"]
   .map(slug => sampleEvents.find(event => event.slug === slug))
   .filter(event => event !== undefined);
 ---
-<SiteLayout lang={lang} image="/images/travel/angkor-dawn.webp" variant="home">
-  <header class="panorama">
-    <img {...responsivePhoto("/images/travel/angkor-dawn.webp", "100vw")} fetchpriority="high"
-      alt={km ? "ថ្ងៃរះនៅប្រាសាទអង្គរវត្ត ខេត្តសៀមរាប" : "Sunrise at Angkor Wat, Siem Reap"} />
-    <h1><Wordmark /></h1>
-    <p>{km ? "មគ្គុទ្ទេសក៍ទេសចរណ៍កម្ពុជា" : "Cambodia Travel Guide"}</p>
-    <ActionLink href={`/${lang}/explore`}>{km ? "ស្វែងរកគោលដៅទេសចរណ៍" : "Explore destinations"}</ActionLink>
-  </header>
+<SiteLayout lang={lang} image={slides[0]?.desktop ?? "/images/travel/angkor-dawn.webp"} variant="home">
+  <HomepageBanners {lang} {slides}>
+    <header class="panorama">
+      <img {...responsivePhoto("/images/travel/angkor-dawn.webp", "100vw")} fetchpriority="high"
+        alt={km ? "ថ្ងៃរះនៅប្រាសាទអង្គរវត្ត ខេត្តសៀមរាប" : "Sunrise at Angkor Wat, Siem Reap"} />
+      <h1><Wordmark /></h1>
+      <p>{km ? "មគ្គុទ្ទេសក៍ទេសចរណ៍កម្ពុជា" : "Cambodia Travel Guide"}</p>
+      <ActionLink href={`/${lang}/explore`}>{km ? "ស្វែងរកគោលដៅទេសចរណ៍" : "Explore destinations"}</ActionLink>
+    </header>
+  </HomepageBanners>
 
   <TravelShortcuts lang={lang} />
   <TravelShowcase lang={lang} />

@@ -1,6 +1,6 @@
 ---
 import AdminLayout from "../../layouts/AdminLayout.astro";
-import { getAdminContext, isAdminRole } from "../../lib/admin";
+import { adminRoleLabel, getAdminContext, isAdminRole } from "../../lib/admin";
 import { isAdminForm } from "../../lib/admin-request";
 import { readAdminForm } from "../../lib/request-guard";
 import { publicAddress } from "../../lib/site-contact";
@@ -32,18 +32,18 @@ if (post && !error) {
 }
 ---
 <AdminLayout email={context.user.email ?? ""} displayName={context.admin.display_name} role={context.admin.role}>
-  <section class="container-fluid">
+  <section class="container-fluid admin-account-page">
     <header class="mb-4"><h1>Account details</h1></header>
-    <section class="mb-4">
+    <section class="admin-panel">
       <h2>Current administrator</h2>
       <dl class="list-group">
         <div class="list-group-item d-flex justify-content-between"><dt>Name</dt><dd class="mb-0">{context.admin.display_name}</dd></div>
         <div class="list-group-item d-flex justify-content-between"><dt>Email</dt><dd class="mb-0">{context.user.email}</dd></div>
-        <div class="list-group-item d-flex justify-content-between"><dt>Role</dt><dd class="mb-0">{context.admin.role}</dd></div>
+        <div class="list-group-item d-flex justify-content-between"><dt>Role</dt><dd class="mb-0">{adminRoleLabel(context.admin.role)}</dd></div>
       </dl>
     </section>
     {canEdit && (
-      <section id="public-contact" class="card card-body">
+      <section id="public-contact" class="admin-panel">
         <h2>Public contact email</h2>
         <p>Visitors can see this address on the <a href="/en/contact">English</a> and <a href="/km/contact">Khmer</a> contact pages. Changing it leaves your sign-in email unchanged.</p>
         {error && <p role="alert" class="alert alert-danger">{error}</p>}

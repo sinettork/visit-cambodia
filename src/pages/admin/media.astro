@@ -1,7 +1,8 @@
 ---
 import { responsivePhoto } from "../../lib/responsivePhoto";
 import AdminLayout from "../../layouts/AdminLayout.astro";
-import { getAdminContext } from "../../lib/admin";
+import { getAdminContext, isAdminRole } from "../../lib/admin";
+import BannerSizes from "../../components/admin/BannerSizes.astro";
 const context = await getAdminContext(Astro.request, Astro.cookies);
 if (!context.user || !context.admin) return Astro.redirect("/admin/login");
 
@@ -54,37 +55,43 @@ const uploadErrorText = uploadError === "file-required"
       {uploadErrorText && <p class="alert alert-danger" role="alert">{uploadErrorText}</p>}
       {storageError && <p class="alert alert-warning" role="status">Uploaded images are unavailable until the admin media storage migration is applied.</p>}
 
-      <form class="row g-3 align-items-end mb-4" method="post" action="/api/admin/media" enctype="multipart/form-data">
-        <div class="col-12 col-md-8">
+      <form class="row g-3 align-items-end mb-2" method="post" action="/api/admin/media" enctype="multipart/form-data">
+        <div class="col-12 col-md">
           <label class="form-label" for="media-upload">Upload an image</label>
           <input class="form-control" id="media-upload" name="file" type="file" accept="image/jpeg,image/png,image/webp" required />
-          <div class="form-text">JPEG, PNG or WebP, up to 4 MB. Images are resized to fit 1920 × 1800 px and saved as WebP up to 280 KB without location metadata.</div>
         </div>
         <div class="col-12 col-md-auto"><button class="btn btn-primary" type="submit"><i class="fa-solid fa-upload me-2" aria-hidden="true"></i>Upload image</button></div>
       </form>
+      <p class="form-text">JPEG, PNG or WebP up to 4 MB. Images are resized to fit 1920 × 1800 px and saved as WebP up to 280 KB without location metadata.</p>
+    </section>
+    <section class="admin-panel">
+      <h2>Banner design sizes</h2>
+      <BannerSizes includeGuide />
+      {isAdminRole(context.admin.role) && <p class="form-text mb-0">Upload event designs in <a href="/admin/banners">Homepage banners</a> to check their dimensions and schedule them.</p>}
+    </section>
+    <section class="admin-panel">
 
-      <div class="row g-3 align-items-end mb-3">
+      <div class="row g-3 align-items-center mb-3">
         <div class="col-12 col-md">
           <h2 class="h4 mb-0">Assets <span class="text-body-secondary">({media.length})</span></h2>
         </div>
         <div class="col-12 col-md-6">
-          <label class="form-label" for="media-search">Search</label>
-          <input class="form-control" id="media-search" type="search" placeholder="Name or file path" />
+          <label class="visually-hidden" for="media-search">Search</label>
+          <input class="form-control" id="media-search" type="search" placeholder="Search by name or file path" />
         </div>
       </div>
 
       <div class="table-responsive">
         <table class="table table-striped table-hover align-middle admin-mobile-table">
           <caption class="visually-hidden">Media assets</caption>
-          <thead class="table-light"><tr><th scope="col">Preview</th><th scope="col">Name</th><th scope="col">Dimensions</th><th scope="col">Size</th><th scope="col">File</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+          <thead class="table-light"><tr><th scope="col">Preview</th><th scope="col">Name</th><th scope="col">Dimensions</th><th scope="col">Size</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
           <tbody>
             {media.map((item) => (
               <tr data-media-search={(item.title + " " + item.path).toLowerCase()}>
                 <td data-label="Preview"><img {...responsivePhoto(item.path, "64px", 256)} alt="" width="64" height="48" loading="lazy" class="img-thumbnail" /></td>
-                <th scope="row" data-label="Name">{item.title}</th>
+                <th scope="row" class="text-break" data-label="Name" title={item.path}>{item.title}</th>
                 <td data-label="Dimensions">{item.dimensions}</td>
                 <td data-label="Size">{item.size}</td>
-                <td data-label="File"><code class="text-break">{item.path}</code></td>
                 <td class="text-end text-nowrap" data-label="Actions">
                   <div class="d-inline-flex gap-2">
                     <a class="btn btn-sm btn-outline-secondary" href={item.path} target="_blank" rel="noreferrer"><i class="fa-solid fa-arrow-up-right-from-square me-1" aria-hidden="true"></i>Open</a>

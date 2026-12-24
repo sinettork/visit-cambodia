@@ -1,6 +1,7 @@
 ---
 import AdminLayout from "../../../layouts/AdminLayout.astro";
 import PartnerCredit from "../../../components/ui/PartnerCredit.astro";
+import PartnerLogo from "../../../components/ui/PartnerLogo.astro";
 import { businessContext, conflictMessage } from "../../../lib/admin-business";
 import { bookingActions, campaignFields, campaignKinds, campaignStates, campaignStage, commissionNotice, getProgram, recordId } from "../../../lib/partnerships";
 import { restrictedTemples } from "../../../data/travel-essentials";
@@ -23,7 +24,8 @@ const [partner, destinations] = await Promise.all([
 if (partner.error || !partner.data) return new Response("Organization unavailable", { status: partner.error ? 503 : 404 });
 
 const listUrl = "/admin/campaigns?partner=" + partnerId;
-const program = getProgram(partner.data.affiliate_program);
+const programDomain = partner.data.affiliate_program;
+const program = getProgram(programDomain);
 const defaults = new URLSearchParams({ kind: program ? "affiliate" : "collaboration", status: "draft" });
 if (program) defaults.set("affiliate_action", program.actions[0]);
 const { values, error: validation } = campaignFields(form ?? defaults, partner.data);
@@ -126,9 +128,9 @@ if (form && !destinations.error && !error) {
                 <input id="booking-url" name="affiliate_url" class="form-control" type="url" maxlength="2048"
                   autocomplete="off" spellcheck="false" value={campaign.affiliate_url} disabled={!affiliate} aria-describedby="url-hint" />
                 <p class="form-text mb-0" id="url-hint">
-                  {partner.data.affiliate_program === "booking.com"
+                  {programDomain === "booking.com"
                     ? "Paste a direct Booking.com property link with your affiliate ID. Leave dates and guests out so visitors can supply their own."
-                    : "Paste the full HTTPS tracking link from " + partner.data.affiliate_program + " or www." + partner.data.affiliate_program + ". Leave blank for a draft."}
+                    : "Paste the full HTTPS tracking link from " + programDomain + " or www." + programDomain + ". Leave blank for a draft."}
                 </p>
               </div>
             </>}
@@ -142,7 +144,7 @@ if (form && !destinations.error && !error) {
             {(["en", "km"] as const).map(lang =>
               <div lang={lang} class="mt-2">
                 <small class="d-block text-body-secondary">{commissionNotice[lang]}</small>
-                <strong class="text-danger"><span></span> {program.name} ↗</strong>
+                <strong class="text-danger"><PartnerLogo domain={programDomain} /> <span></span> {program.name} ↗</strong>
               </div>)}
           </div>}
           <div id="credit-preview" class="border-top mt-3 pt-3" hidden={affiliate || !campaign.credit_en || !campaign.credit_km}>

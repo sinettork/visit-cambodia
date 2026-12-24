@@ -59,12 +59,11 @@ const created = Astro.url.searchParams.get("created") === "1";
         <p class="mb-0"><span class="badge text-bg-secondary">{province.publication_status}</span></p>
       </div>
       <div class="d-flex flex-wrap gap-2">
-        <a class="btn btn-outline-secondary" href={"/admin/provinces/" + id + "/preview"} target="_blank" rel="noreferrer"><i class="fa-solid fa-eye me-2" aria-hidden="true"></i>Preview</a>
         <a class="btn btn-outline-secondary" href={"/en/regions/" + province.slug} target="_blank" rel="noreferrer"><i class="fa-solid fa-arrow-up-right-from-square me-2" aria-hidden="true"></i>Public page</a>
       </div>
     </header>
 
-    <nav class="admin-section-nav mb-3" aria-label="Province sections">
+    <nav class="admin-section-nav mb-1" aria-label="Province sections">
       <a href="#editor-section-identity">Identity</a>
       <a href="#editor-section-guide">Guide content</a>
     </nav>
@@ -95,13 +94,13 @@ const created = Astro.url.searchParams.get("created") === "1";
             <div class="d-none d-md-flex flex-wrap justify-content-end align-items-center gap-2">
             <a class="btn btn-outline-secondary" href="/admin/provinces"><i class="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>Back</a>
             <a class="btn btn-outline-secondary" href={"/admin/provinces/" + id + "/preview"} target="_blank" rel="noreferrer"><i class="fa-solid fa-eye me-2" aria-hidden="true"></i>Preview</a>
-            <button class="btn btn-outline-secondary" type="submit" name="intent" value="draft"><i class="fa-solid fa-floppy-disk me-2" aria-hidden="true"></i>Save draft</button>
+            <button class:list={["btn", canPublish ? "btn-outline-secondary" : "btn-primary"]} type="submit" name="intent" value="draft"><i class="fa-solid fa-floppy-disk me-2" aria-hidden="true"></i>Save draft</button>
             {canPublish && province.publication_status !== "draft" ? <button class="btn btn-outline-secondary" type="submit" name="intent" value="save"><i class="fa-solid fa-floppy-disk me-2" aria-hidden="true"></i>Save changes</button> : null}
             {canPublish ? <button class="btn btn-primary" type="submit" name="intent" value="publish"><i class="fa-solid fa-paper-plane me-2" aria-hidden="true"></i>Publish province</button> : null}
             </div>
           </div>
           <div class="mb-4" id="editor-section-identity">
-            <h2 class="h2 fs-5 mb-3">Identity</h2>
+            <h2>Identity</h2>
             <div class="row g-3">
               <label class="col-md-6"><span class="form-label ">Name (English)</span><input name="name_en" value={province.name_en} required class="form-control" /></label>
               <label class="col-md-6"><span class="form-label ">Name (Khmer)</span><input name="name_km" value={province.name_km} required class="form-control" /></label>
@@ -113,7 +112,7 @@ const created = Astro.url.searchParams.get("created") === "1";
           </div>
 
           <div class="mb-4" id="editor-section-guide">
-            <h2 class="h2 fs-5 mb-3">Guide content</h2>
+            <h2>Guide content</h2>
             <div class="row g-3">
               <label class="col-md-6 col-12"><span class="form-label ">Overview (English)</span><textarea id="overview_en" name="overview_en" rows="5" class="form-control" data-publish-required>{guide?.overview_en ?? ""}</textarea></label>
               <label class="col-md-6 col-12"><span class="form-label ">Overview (Khmer)</span><textarea id="overview_km" name="overview_km" rows="5" class="form-control" data-publish-required>{guide?.overview_km ?? ""}</textarea></label>

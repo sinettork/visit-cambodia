@@ -42,7 +42,7 @@ if (form && !loadError && !error) {
       </div>
       {current && <div class="d-flex flex-wrap gap-2">
         <a class="btn btn-outline-secondary" href={"/admin/campaigns?partner=" + id}>View campaigns</a>
-        <a class="btn btn-primary" href={"/admin/campaigns/new?partner=" + id}>Add campaign</a>
+        <a class="btn btn-outline-secondary" href={"/admin/campaigns/new?partner=" + id}>Add campaign</a>
       </div>}
     </header>
     {loadError ? <p role="alert" class="alert alert-warning">{businessError(loadError)}</p> :

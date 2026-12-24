@@ -47,7 +47,7 @@ const errorText = error === "create-failed" ? "We could not create the place. Ch
             <button class="btn btn-primary" type="submit" disabled={Boolean(provincesError) || !provinces?.length}><i class="fa-solid fa-plus me-2" aria-hidden="true"></i>Create draft</button>
           </div>
           <div class="mb-4">
-            <h2 class="h2 fs-5 mb-3">Identity</h2>
+            <h2>Identity</h2>
             <div class="row g-3">
               <label class="col-md-6"><span class="form-label ">Name (English)</span><input name="name_en" required class="form-control" data-slug-source="placeSlug" /></label>
               <label class="col-md-6"><span class="form-label ">Name (Khmer)</span><input name="name_km" required class="form-control" /></label>
@@ -61,7 +61,7 @@ const errorText = error === "create-failed" ? "We could not create the place. Ch
             <div class="admin-optional-content">
               <p class="small text-body-secondary">You can create the draft first and add these details later.</p>
           <div class="mb-4">
-            <h2 class="h2 fs-5 mb-3">Classification</h2>
+            <h2>Classification</h2>
             <div class="row g-3">
               <label class="col-md-6"><span class="form-label ">Listing type</span><select name="listing_type" class="form-select"><option value="attraction">Attraction</option><option value="accommodation">Accommodation</option><option value="restaurant">Restaurant</option></select></label>
               <label class="col-md-6"><span class="form-label ">Category</span><select name="category" class="form-select"><option value="history">History</option><option value="nature">Nature</option><option value="beach">Beach</option><option value="adventure">Adventure</option><option value="culture">Culture</option><option value="food">Food</option></select></label>
@@ -70,7 +70,7 @@ const errorText = error === "create-failed" ? "We could not create the place. Ch
           </div>
 
           <div class="mb-4">
-            <h2 class="h2 fs-5 mb-3">Visitor content</h2>
+            <h2>Visitor content</h2>
             <div class="row g-3">
               <label class="col-md-6 col-12"><span class="form-label ">Summary (English)</span><textarea id="summary_en" name="summary_en" rows="5" class="form-control"></textarea></label>
               <label class="col-md-6 col-12"><span class="form-label ">Summary (Khmer)</span><textarea id="summary_km" name="summary_km" rows="5" class="form-control"></textarea></label>

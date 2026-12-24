@@ -1,0 +1,47 @@
+---
+import { dimensions, formats, isBannerFile, bannerPrefix } from "../../lib/banner-sizes";
+import type { AdminMediaOption } from "../../lib/admin-media";
+interface Props {
+  slide?: { desktop: string; mobile: string | null };
+  assets: AdminMediaOption[];
+  index?: number;
+}
+const { slide, assets, index = 0 } = Astro.props;
+---
+<fieldset class="banner-slide border rounded p-3 mb-3" data-slide>
+  <legend class="visually-hidden">Event slide</legend>
+  <div class="d-flex gap-2 flex-wrap align-items-center mb-3">
+    <strong class="me-auto" data-number>Slide {index + 1}</strong>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-move="-1" aria-label="Move slide up"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-move="1" aria-label="Move slide down"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+    <button class="btn btn-sm btn-outline-danger" type="button" data-remove>Remove</button>
+  </div>
+  <div class="row g-3">
+    {formats.map(format => {
+      const value = slide?.[format];
+      const options = assets.filter(asset => isBannerFile(asset.title, format));
+      const selected = options.find(asset => asset.title === value);
+      return <div class="col-md-6" data-format={format}>
+        <label class="d-block">
+          <span class="form-label d-block">{format === "desktop" ? "Desktop" : "Mobile (optional)"} · {dimensions(format)}</span>
+          <input class="form-control" type="file" accept="image/jpeg,image/png,image/webp" />
+        </label>
+        <label class="d-block mt-2">
+          <span class="visually-hidden">{format === "desktop" ? "Desktop" : "Mobile"} design</span>
+          <select class="form-select" name={format} required={format === "desktop"}>
+            <option value="">{format === "desktop" ? "Or choose a recent desktop design" : "Use full desktop design"}</option>
+            {options.map(asset => <option value={asset.title} selected={asset.title === value} data-url={asset.url}>
+              {asset.title.slice(bannerPrefix(format).length).replace(/-[a-f0-9-]{36}\.webp$/, "")}
+            </option>)}
+          </select>
+        </label>
+        <div role="status" class="form-text" data-feedback></div>
+        <img hidden={!selected} src={selected?.url} class="preview mt-2" alt={format === "desktop" ? "Desktop preview" : "Mobile preview"} />
+      </div>;
+    })}
+  </div>
+</fieldset>
+
+<style>
+  .preview { width: 100%; height: 190px; object-fit: contain; border-radius: 6px; background: var(--admin-page); }
+</style>

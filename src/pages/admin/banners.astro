@@ -1,0 +1,64 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import AdminPager from "../../components/admin/AdminPager.astro";
+import BannerSizes from "../../components/admin/BannerSizes.astro";
+import { adminFormContext } from "../../lib/admin-business";
+import { bannerStage, cambodiaDay } from "../../lib/homepage-banners";
+import { recordId } from "../../lib/partnerships";
+
+const ctx = await adminFormContext(Astro);
+if (ctx instanceof Response) return ctx;
+const today = cambodiaDay();
+const page = Math.min(recordId(Astro.url.searchParams.get("page") ?? "") ?? 1, 10000);
+const pageSize = 30;
+const { data, count, error } = await ctx.supabase.from("homepage_banners")
+  .select("id,title_en,title_km,slides,starts_on,ends_on,status,sort_order,slide_seconds", { count: "exact" })
+  .order("ends_on", { ascending: false }).order("sort_order").order("id")
+  .range((page - 1) * pageSize, page * pageSize - 1);
+const media = ctx.supabase.storage.from("admin-media");
+---
+<AdminLayout {...ctx.layout}>
+  <section class="container-fluid">
+    <header class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div>
+        <h1>Homepage banners</h1>
+        <p>Today in Cambodia is {today}. The original Angkor Wat banner appears when no events are live.</p>
+      </div>
+      {!error && <a class="btn btn-primary" href="/admin/banners/new"><i class="fa-solid fa-plus me-2" aria-hidden="true"></i>Add event banner</a>}
+    </header>
+    {!error && Astro.url.searchParams.has("deleted") && <p class="alert alert-success" role="status">Banner deleted. Its images are still in the media library.</p>}
+    <section class="admin-panel">
+      <div class="d-flex flex-wrap gap-3 align-items-baseline justify-content-between mb-3">
+        <h2 class="mb-0">Event schedule</h2>
+        <div class="d-flex gap-3 small"><a href="/en" target="_blank" rel="noreferrer">View English homepage</a><a href="/km" target="_blank" rel="noreferrer">View Khmer homepage</a></div>
+      </div>
+      {error ? <p class="alert alert-warning" role="alert">Unable to load banners. Check the homepage banner migration and try again.</p>
+        : !data?.length ? <p class="mb-0 text-body-secondary">No events scheduled. Add an event banner to upload your first design.</p>
+        : <div class="table-responsive">
+          <table class="table table-hover admin-mobile-table align-middle">
+            <thead><tr><th>Event</th><th>Status</th><th>Dates in Cambodia</th><th>Order</th><th>Slideshow</th><th></th></tr></thead>
+            <tbody>{data.map(item => {
+              const stage = bannerStage(item, today);
+              return <tr>
+                <th scope="row"><a class="d-flex align-items-center gap-3 text-break" href={"/admin/banners/" + item.id}>
+                  <img width="96" height="45" loading="lazy" class="rounded" src={media.getPublicUrl(item.slides[0].desktop).data.publicUrl} alt="" />
+                  <span>{item.title_en}<small lang="km" class="d-block fw-normal text-body-secondary">{item.title_km}</small></span>
+                </a></th>
+                <td data-label="Status"><span class:list={["badge", stage === "Live" ? "text-bg-success" : stage === "Scheduled" ? "text-bg-primary" : "text-bg-secondary"]}>{stage}</span></td>
+                <td data-label="Dates in Cambodia">{item.starts_on}{item.ends_on !== item.starts_on && " – " + item.ends_on}</td>
+                <td data-label="Order">{item.sort_order}</td>
+                <td data-label="Slideshow">{item.slides.length} {item.slides.length === 1 ? "slide" : "slides"} · {item.slide_seconds}s</td>
+                <td data-label="Actions"><a class="btn btn-outline-secondary btn-sm" href={"/admin/banners/" + item.id}>Edit</a></td>
+              </tr>;
+            })}</tbody>
+          </table>
+        </div>}
+      {!error && <AdminPager page={page} pageSize={pageSize} total={count ?? 0} />}
+    </section>
+    <section class="admin-panel">
+      <h2>Design sizes</h2>
+      <BannerSizes />
+      <p class="form-text mb-0">Use these sizes for each slide. Remove the template guides before exporting. The title and controls appear below the artwork.</p>
+    </section>
+  </section>
+</AdminLayout>

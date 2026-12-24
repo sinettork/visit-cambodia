@@ -1,5 +1,6 @@
 ---
 import type { AdminMediaOption } from "../../lib/admin-media";
+import { bannerSizes, dimensions } from "../../lib/banner-sizes";
 
 interface Props {
   id: string;
@@ -15,7 +16,9 @@ const { id, name, label, value = "", assets } = Astro.props;
 <div>
   <label class="form-label" for={id}>{label}</label>
   <input id={id} name={name} type="text" inputmode="url" value={value ?? ""} class="form-control" data-media-url-input />
-  <div class="form-text">Choose a recent image or paste a URL.</div>
+  <div class="form-text">Design at {dimensions("guide")}. Keep the subject centered for smaller screens.
+    <a href="/banner-templates/guide.svg" download>Download SVG template</a>
+  </div>
   <div class="input-group mt-2">
     <label class="input-group-text" for={id + "Picker"}>Media library</label>
     <select id={id + "Picker"} class="form-select" data-media-url-picker data-target={id}>
@@ -23,8 +26,9 @@ const { id, name, label, value = "", assets } = Astro.props;
       {assets.map((asset) => <option value={asset.url} selected={asset.url === value}>{asset.title}</option>)}
     </select>
   </div>
-  <div class="mt-2" data-media-preview-wrap hidden>
+  <div class="mt-2" data-media-preview-wrap hidden data-width={bannerSizes.guide.width} data-height={bannerSizes.guide.height}>
     <img class="img-thumbnail" style="max-height: 8rem; max-width: 14rem; object-fit: cover;" alt="Selected image preview" data-media-preview />
+    <div class="form-text" role="status"></div>
   </div>
 </div>
 
@@ -34,11 +38,18 @@ const { id, name, label, value = "", assets } = Astro.props;
     const input = targetId ? document.getElementById(targetId) as HTMLInputElement | null : null;
     const wrap = picker.parentElement?.parentElement?.querySelector<HTMLElement>("[data-media-preview-wrap]");
     const preview = wrap?.querySelector<HTMLImageElement>("[data-media-preview]");
+    const status = wrap?.querySelector<HTMLElement>('[role="status"]');
+    if (preview && status && wrap) preview.addEventListener("load", () => {
+      const matches = preview.naturalWidth === Number(wrap.dataset.width) && preview.naturalHeight === Number(wrap.dataset.height);
+      status.textContent = preview.naturalWidth + " × " + preview.naturalHeight + " px" + (matches ? " · Matches design size" : " · May be cropped in the guide");
+    });
 
     const renderPreview = () => {
       const value = input?.value.trim() ?? "";
       if (!wrap || !preview) return;
-      preview.src = value;
+      if (status) status.textContent = "";
+      if (value) preview.src = value;
+      else preview.removeAttribute("src");
       wrap.hidden = !value;
     };
 

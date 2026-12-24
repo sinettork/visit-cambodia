@@ -2,6 +2,10 @@ import { createServerSupabase } from "./supabase";
 
 export type AdminRole = "super_admin" | "admin" | "editor";
 
+export function adminRoleLabel(role: string) {
+  return role.charAt(0).toUpperCase() + role.slice(1).replaceAll("_", " ");
+}
+
 export async function getAdminContext(request: Request, cookies: Parameters<typeof createServerSupabase>[0]["cookies"]) {
   const supabase = createServerSupabase({ request, cookies });
   const { data: { user } } = await supabase.auth.getUser();

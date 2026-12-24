@@ -10,6 +10,7 @@
 - Supabase Storage for production media
 - Vercel adapter
 - The public site uses Huawei Sans for English. Khmer text across the site and admin uses the locally hosted [Google Sans](https://fonts.google.com/specimen/Google+Sans) Khmer subset (weights 400–700, [SIL Open Font License](public/fonts/google-sans-OFL.txt)). The public site keeps Noto Sans Khmer as a fallback.
+- Admin pages and sign-in use Open Sans for English, bundled locally with `@fontsource-variable/open-sans`. The CamboQuest wordmark keeps its original typeface.
 
 The local preview uses the regular and bold Huawei Sans web fonts from [Huawei’s English homepage](https://www.huawei.com/en/). Confirm web embedding and redistribution rights before publishing. See [travel photography credits](docs/travel-photos.md) for the local images.
 
@@ -66,12 +67,27 @@ Admin tables:
 
 - admin_users
 - admin_audit_log
+- homepage_banners
 - partners
 - partner_campaigns
 
 See [staff setup and partner campaigns](docs/admin-production-readiness.md#partners-and-sponsors) for the first administrator, private contacts, bilingual guide credits, [affiliate programs](docs/admin-production-readiness.md#affiliate-programs) and [click reports](docs/admin-production-readiness.md#affiliate-clicks).
 
 RLS is enabled on all exposed application tables.
+
+## Homepage event banners
+
+Apply `supabase/migrations/20261224013734_homepage_event_banners.sql` after the existing admin migrations. An admin or super admin can open **Content → Homepage banners** at `/admin/banners`. Choose a festival such as Khmer New Year to link the relevant guide and fill both titles, or enter a custom event in English and Khmer.
+
+Upload one to eight slides per event. Use the arrows to order them, choose 3–30 seconds per slide and set the first and last days in Cambodia. Set both dates to the same day for a one-day event. Choose **Published** and save. Overlapping events play in ascending display order. Drafts, paused events and dates outside the schedule leave the original Angkor Wat banner in place unless another event is live. Changes appear on the next homepage cache refresh.
+
+| Design | Canvas | How it displays |
+| --- | --- | --- |
+| Homepage desktop | 1920 × 900 px | Required for every slide. The title and controls sit below the image. |
+| Homepage mobile | 1080 × 1200 px | Optional up to 680 CSS pixels wide. Phones otherwise show the complete desktop artwork. |
+| Province and place photo | 1740 × 1200 px | Recommended source size. Keep subjects near the center for square crops. |
+
+Download SVG templates from **Media library** or the banner editor. Remove guides before exporting JPEG, PNG or WebP files up to 4 MB each. Use the banner editor to upload homepage artwork so the server checks the exact dimensions. Uploaded files are public media, including those attached to drafts. Removing a slide or deleting an event leaves the files available for reuse.
 
 ## Migration status
 

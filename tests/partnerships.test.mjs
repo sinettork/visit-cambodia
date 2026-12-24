@@ -1,6 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { affiliateOffer, affiliatePrograms, campaignFields, campaignState, partnerFields, recordId } from "../src/lib/partnerships.ts";
+import { affiliateOffer, affiliatePrograms, campaignFields, campaignState, partnerFields, partnerLogoUrl, recordId } from "../src/lib/partnerships.ts";
+
+test("partner artwork uses only a known domain and the public Logo API client ID", () => {
+  for (const domain of Object.keys(affiliatePrograms)) {
+    for (const variant of ["icon", "logo"]) {
+      const url = new URL(partnerLogoUrl(domain, " my-public-id ", variant));
+      assert.equal(url.origin, "https://cdn.brandfetch.io");
+      assert.ok(url.pathname.startsWith("/domain/" + domain + "/"));
+      assert.ok(url.pathname.endsWith("/fallback/404/" + variant + ".webp"));
+      assert.deepEqual([...url.searchParams], [["c", "my-public-id"]]);
+    }
+  }
+  for (const unknown of [null, "constructor", "unknown.com", "booking.com/example?aid=123"]) {
+    assert.equal(partnerLogoUrl(unknown, "public-id", "icon"), undefined);
+  }
+  for (const missing of [undefined, "", "  "]) assert.equal(partnerLogoUrl("booking.com", missing, "logo"), undefined);
+});
 
 test("only known private fields are saved and contact data is bounded", () => {
   const form = new URLSearchParams({ name: " Brand ", notes: "  ", id: "5", show_credit: "yes" });

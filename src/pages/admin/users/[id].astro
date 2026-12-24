@@ -21,7 +21,7 @@ const isSelf = adminUser.user_id === context.user.id;
 ---
 
 <AdminLayout email={context.user.email ?? ""} displayName={context.admin.display_name} role={context.admin.role}>
-  <section class="container-fluid">
+  <section class="container-fluid admin-account-page">
     <nav class="mb-3" aria-label="Breadcrumb">
       <a class="link-secondary" href="/admin/users">Administrators</a>
       <span class="text-body-secondary mx-2">/</span><span>{adminUser.display_name}</span>

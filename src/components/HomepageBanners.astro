@@ -1,0 +1,154 @@
+---
+import type { EventSlide } from "../lib/homepage-banners";
+import type { Lang } from "../lib/i18n";
+import { bannerSizes } from "../lib/banner-sizes";
+import ActionLink from "./ui/ActionLink.astro";
+
+interface Props { slides: EventSlide[]; lang: Lang }
+const { slides, lang } = Astro.props;
+const km = lang === "km";
+const hasMobile = slides.some(slide => slide.mobile);
+const { desktop, mobile } = bannerSizes;
+---
+{!slides.length ? <slot /> : (
+  <header class="event-banners" aria-label={km ? "ព្រឹត្តិការណ៍នៅកម្ពុជា" : "Events in Cambodia"}>
+    <h1 class="sr-only">{km ? "មគ្គុទ្ទេសក៍ទេសចរណ៍កម្ពុជា" : "Cambodia Travel Guide"}</h1>
+    <div class:list={["artwork", { "has-mobile": hasMobile }]}>
+      {slides.map((slide, i) => {
+        const Frame = slide.href ? "a" : "div";
+        return <Frame href={slide.href} class="frame" data-seconds={slide.seconds} hidden={i !== 0}>
+          <picture>
+            {slide.mobile && <source media="(max-width: 680px)" srcset={slide.mobile} width={mobile.width} height={mobile.height} />}
+            <img src={slide.desktop} width={desktop.width} height={desktop.height} alt={slide.title}
+              loading={i === 0 ? "eager" : "lazy"} fetchpriority={i === 0 ? "high" : "low"} />
+          </picture>
+          {hasMobile && !slide.mobile && <img class="backdrop" src={slide.desktop} alt="" loading="lazy" />}
+        </Frame>;
+      })}
+    </div>
+    <div class="event-bar wrap">
+      <div class="titles">
+        {slides.map((slide, i) => (
+          <div data-caption hidden={i !== 0}>
+            {slide.href ? <a href={slide.href}>{slide.title}<span class="chevron" aria-hidden="true"></span></a> : slide.title}
+          </div>
+        ))}
+      </div>
+      <div class="controls" hidden>
+        <button type="button" data-prev aria-label={km ? "រូបភាពមុន" : "Previous slide"}><span class="chevron chevron-prev" aria-hidden="true"></span></button>
+        <span class="counter" aria-hidden="true"></span>
+        <button type="button" data-next aria-label={km ? "រូបភាពបន្ទាប់" : "Next slide"}><span class="chevron" aria-hidden="true"></span></button>
+        <button type="button" data-toggle data-play={km ? "ចាប់ផ្ដើមបញ្ចាំងរូបភាព" : "Play slideshow"} data-pause={km ? "ផ្អាកការបញ្ចាំងរូបភាព" : "Pause slideshow"}>
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <path class="pause" d="M3 2h3v12H3zm7 0h3v12h-3z"/><path class="play" d="M3 1v14l11-7z"/>
+          </svg>
+        </button>
+        <span class="sr-only" aria-live="polite" data-announce></span>
+      </div>
+      <ActionLink href={`/${lang}/explore`}>{km ? "ស្វែងរកគោលដៅទេសចរណ៍" : "Explore destinations"}</ActionLink>
+    </div>
+    <template><slot /></template>
+  </header>
+)}
+
+<script>
+  const root = document.querySelector<HTMLElement>(".event-banners");
+  if (root) {
+    const captions = root.querySelectorAll<HTMLElement>("[data-caption]");
+    const slides = Array.from(root.querySelectorAll<HTMLElement>(".frame"), (frame, i) => ({
+      frame, caption: captions[i], image: frame.querySelector("img")!,
+    }));
+    const controls = root.querySelector<HTMLElement>(".controls")!;
+    const toggle = controls.querySelector<HTMLButtonElement>("[data-toggle]")!;
+    const count = controls.querySelector(".counter")!;
+    const announce = controls.querySelector("[data-announce]")!;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let paused = motion.matches;
+    let current = 0;
+    let timer: number | undefined;
+    const schedule = () => {
+      clearTimeout(timer);
+      toggle.classList.toggle("paused", paused);
+      toggle.setAttribute("aria-label", (paused ? toggle.dataset.play : toggle.dataset.pause)!);
+      if (slides.length < 2 || paused || document.hidden) return;
+      timer = window.setTimeout(() => show(current + 1), Number(slides[current].frame.dataset.seconds) * 1000);
+    };
+    const show = (index: number, manual = false) => {
+      if (!slides.length) {
+        clearTimeout(timer);
+        root.replaceWith(root.querySelector("template")!.content);
+        return;
+      }
+      current = (index + slides.length) % slides.length;
+      slides.forEach(({ frame, caption }, i) => frame.hidden = caption.hidden = i !== current);
+      controls.hidden = slides.length < 2;
+      count.textContent = current + 1 + " / " + slides.length;
+      if (manual) {
+        paused = true;
+        announce.textContent = slides[current].image.alt + " " + count.textContent;
+      }
+      schedule();
+    };
+    controls.querySelector("[data-prev]")!.addEventListener("click", () => show(current - 1, true));
+    controls.querySelector("[data-next]")!.addEventListener("click", () => show(current + 1, true));
+    toggle.addEventListener("click", () => { paused = !paused; schedule(); });
+    root.addEventListener("focusin", event => {
+      if ((event.target as Element).matches(":focus-visible")) { paused = true; schedule(); }
+    });
+    motion.addEventListener("change", () => { if (motion.matches) { paused = true; schedule(); } });
+    document.addEventListener("visibilitychange", schedule);
+    // An unavailable mobile file can use the desktop design. Drop broken slides
+    // and restore the original homepage if the entire event is unavailable.
+    for (const slide of [...slides]) {
+      const unavailable = () => {
+        const source = slide.frame.querySelector("source");
+        if (source && slide.image.currentSrc === source.srcset) {
+          source.remove();
+          return;
+        }
+        const index = slides.indexOf(slide);
+        if (index < 0) return;
+        slides.splice(index, 1);
+        slide.frame.remove();
+        slide.caption.remove();
+        show(index < current ? current - 1 : current);
+      };
+      slide.image.addEventListener("error", unavailable);
+      if (slide.image.complete && !slide.image.naturalWidth) unavailable();
+    }
+    if (slides.length) show(current);
+  }
+</script>
+
+<style>
+  .artwork { aspect-ratio: 1920 / 900; background: var(--paper); }
+  .frame, picture, img { display: block; width: 100%; height: 100%; }
+  img { object-fit: contain; }
+  .backdrop { display: none; }
+  .frame:focus-visible { outline-offset: -4px; }
+  .event-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; padding-block: 16px; border-bottom: 1px solid var(--line); }
+  .titles { flex: 1 1 260px; min-width: 0; font-size: clamp(20px, 2vw, 32px); line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
+  .titles:lang(km) { line-height: 1.7; }
+  .titles .chevron { display: inline-block; color: var(--red); margin-inline-start: 14px; vertical-align: .12em; }
+  .controls { display: flex; align-items: center; gap: 4px; }
+  .controls button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+  .controls button:hover { background: var(--paper); }
+  .controls .chevron-prev { transform: rotate(135deg); }
+  .controls svg { fill: currentColor; }
+  .controls [data-toggle] { border: 1px solid var(--line); }
+  .controls .paused .pause, .controls :not(.paused)[data-toggle] .play { display: none; }
+  .counter { font-size: 15px; font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: no-preference) {
+    .frame:not([hidden]) { animation: reveal-slide .32s ease-out; }
+    @keyframes reveal-slide { from { opacity: .35; } }
+  }
+  @media (max-width: 680px) {
+    .has-mobile { aspect-ratio: 1080 / 1200; }
+    .has-mobile .frame { position: relative; isolation: isolate; overflow: hidden; }
+    .backdrop { display: block; position: absolute; inset: 0; z-index: -1; object-fit: cover; filter: blur(20px) brightness(.65); transform: scale(1.2); }
+    .event-bar { column-gap: 10px; justify-content: space-between; }
+    .titles { flex-basis: 100%; }
+    .controls { gap: 0; }
+    .event-bar :global(.travel-link) { font-size: 14px; }
+  }
+</style>
