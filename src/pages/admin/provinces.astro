@@ -15,13 +15,15 @@ const { data: provinces, error: provincesError } = await provincesQuery;
       <h1>Provinces</h1>
       <a class="btn btn-primary" href="/admin/provinces/new"><i class="fa-solid fa-plus me-2" aria-hidden="true"></i>New province</a>
     </header>
-    <section class="mb-4">
+    <section class="admin-panel">
       {loadFailed && <p class="alert alert-danger" role="alert">The province could not be loaded. Refresh the page; if the problem continues, contact an administrator.</p>}
       <ul class="nav nav-tabs mb-3" aria-label="Province status">
-        <li class="nav-item"><a class={"nav-link" + (!status ? " active" : "")} href="/admin/provinces">All</a></li>
-        <li class="nav-item"><a class={"nav-link" + (status === "published" ? " active" : "")} href="/admin/provinces?status=published">Published</a></li>
-        <li class="nav-item"><a class={"nav-link" + (status === "draft" ? " active" : "")} href="/admin/provinces?status=draft">Drafts</a></li>
-        <li class="nav-item"><a class={"nav-link" + (status === "paused" ? " active" : "")} href="/admin/provinces?status=paused">Paused</a></li>
+        {Object.entries({ "": "All", published: "Published", draft: "Drafts", paused: "Paused" }).map(([value, label]) => (
+          <li class="nav-item">
+            <a class:list={["nav-link", {active: status === value}]} aria-current={status === value ? "page" : undefined}
+              href={"/admin/provinces" + (value ? "?status=" + value : "")}>{label}</a>
+          </li>
+        ))}
       </ul>
       {provincesError && <p class="alert alert-danger" role="alert">Provinces could not be loaded. Refresh the page; if the problem continues, contact an administrator.</p>}
       <div class="row g-3 align-items-end mb-3">
@@ -38,11 +40,16 @@ const { data: provinces, error: provincesError } = await provincesQuery;
           <tbody>
             {(provinces ?? []).map((province) => (
               <tr data-province-search={(province.name_en + " " + province.name_km + " " + province.slug).toLowerCase()}>
-                <td><strong class="d-block">{province.name_en}</strong><small lang="km" class="d-block text-body-secondary">{province.name_km}</small></td>
+                <td>
+                  <a class="link-body-emphasis text-decoration-none" href={"/admin/provinces/" + province.id}>
+                    <strong class="d-block">{province.name_en}</strong>
+                    <small lang="km" class="d-block text-body-secondary">{province.name_km}</small>
+                  </a>
+                </td>
                 <td data-label="Slug">{province.slug}</td>
                 <td data-label="Banner">{province.banner_image_url ? "Configured" : "Fallback"}</td>
                 <td data-label="Status"><span class={"badge " + (province.publication_status === "published" ? "text-bg-success" : province.publication_status === "draft" ? "text-bg-warning" : "text-bg-secondary")}>{province.publication_status}</span></td>
-                <td class="text-end" data-label="Actions"><a class="btn btn-sm btn-outline-secondary" href={"/admin/provinces/" + province.id}><i class="fa-solid fa-pen-to-square me-1" aria-hidden="true"></i>Edit</a></td>
+                <td class="text-end" data-label="Actions"><a class="btn btn-sm btn-outline-secondary" href={"/admin/provinces/" + province.id} aria-label={"Edit " + province.name_en}><i class="fa-solid fa-pen-to-square me-1" aria-hidden="true"></i>Edit</a></td>
               </tr>
             ))}
           </tbody>
@@ -52,20 +59,39 @@ const { data: provinces, error: provincesError } = await provincesQuery;
     </section>
   </section>
   <script>
+    import { searchKey } from "../../lib/search-index";
     const search = document.querySelector<HTMLInputElement>("#provinceSearch");
     const rows = [...document.querySelectorAll<HTMLTableRowElement>("[data-province-search]")];
+    const keys = rows.map(row => searchKey(row.dataset.provinceSearch ?? ""));
     const empty = document.querySelector<HTMLElement>("#province-empty");
     const count = document.querySelector<HTMLElement>("#provinceCount");
-    search?.addEventListener("input", () => {
-      const query = search.value.trim().toLowerCase();
+    const tabs = document.querySelectorAll<HTMLAnchorElement>('[aria-label="Province status"] a');
+    function filterProvinces() {
+      if (!search || search.disabled) return;
+      const term = search.value.trim();
+      const query = searchKey(term);
+      const current = new URL(location.href);
+      for (const target of [current, ...tabs]) {
+        const params = new URLSearchParams(target.search);
+        if (term) params.set("q", term);
+        else params.delete("q");
+        target.search = params.toString();
+      }
+      if (current.href !== location.href) history.replaceState(history.state, "", current);
+
       let visible = 0;
-      rows.forEach((row) => {
-        const show = !query || (row.dataset.provinceSearch ?? "").includes(query);
+      rows.forEach((row, i) => {
+        const show = !query || keys[i].includes(query);
         row.hidden = !show;
         if (show) visible++;
       });
       if (count) count.textContent = `${visible} ${visible === 1 ? "province" : "provinces"}`;
       if (empty) empty.hidden = visible !== 0;
-    });
+    }
+    if (search) {
+      search.value = new URLSearchParams(location.search).get("q") ?? "";
+      filterProvinces();
+      search.addEventListener("input", filterProvinces);
+    }
   </script>
 </AdminLayout>

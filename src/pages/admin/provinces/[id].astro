@@ -1,6 +1,8 @@
 ---
+import EditorToolbar from "../../../components/admin/EditorToolbar.astro";
 import AdminLayout from "../../../layouts/AdminLayout.astro";
 import { getAdminContext, isAdminRole } from "../../../lib/admin";
+import { isAdminForm } from "../../../lib/admin-request";
 import AdminMediaUrlField from "../../../components/admin/AdminMediaUrlField.astro";
 import { getAdminMediaOptions } from "../../../lib/admin-media";
 
@@ -19,6 +21,11 @@ const guideUnavailable = Boolean(guideError);
 
 const message = Astro.url.searchParams.get("saved");
 const errorCode = Astro.url.searchParams.get("error");
+const submittedForm = errorCode && isAdminForm(Astro.request) ? await Astro.request.formData() : null;
+const fieldValue = (name: string, fallback: string | null | undefined) => {
+  const submitted = submittedForm?.get(name);
+  return typeof submitted === "string" ? submitted : fallback ?? "";
+};
 const errorLabels: Record<string, string> = {
   "publish-forbidden": "Your role cannot publish content.",
   "names-required": "Both English and Khmer names are required.",
@@ -29,6 +36,8 @@ const errorLabels: Record<string, string> = {
 const errorText = errorCode ? errorLabels[errorCode] ?? "We could not save this province guide. Review the form and try again." : "";
 const missingFieldNames = (Astro.url.searchParams.get("missing") ?? "").split(",").filter(Boolean);
 const publishFieldLabels: Record<string, string> = {
+  name_en: "English name",
+  name_km: "Khmer name",
   banner_image_url: "A valid banner image URL",
   banner_image_alt_en: "Banner image alt text (English)",
   banner_image_alt_km: "Banner image alt text (Khmer)",
@@ -48,124 +57,76 @@ const created = Astro.url.searchParams.get("created") === "1";
 
 <AdminLayout email={context.user.email ?? ""} displayName={context.admin.display_name} role={context.admin.role}>
   <section class="container-fluid">
-    <nav class="mb-3" aria-label="Breadcrumb">
-      <a class="link-secondary" href="/admin/provinces"> Provinces</a>
-      <span class="text-body-secondary mx-2">/</span><span>{province.name_en}</span>
+    <nav class="editor-links" aria-label="Related pages">
+      <a data-back-to-list href="/admin/provinces"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Provinces</a>
+      {province.publication_status === "published" && <a href={"/en/regions/" + province.slug} target="_blank" rel="noreferrer"><i class="fa-solid fa-arrow-up-right-from-square " aria-hidden="true"></i>Public page</a>}
     </nav>
-
-    <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-      <div>
-        <h1>{province.name_en}</h1>
-        <p class="mb-0"><span class="badge text-bg-secondary">{province.publication_status}</span></p>
-      </div>
-      <div class="d-flex flex-wrap gap-2">
-        <a class="btn btn-outline-secondary" href={"/en/regions/" + province.slug} target="_blank" rel="noreferrer"><i class="fa-solid fa-arrow-up-right-from-square me-2" aria-hidden="true"></i>Public page</a>
-      </div>
+    <header class="d-flex flex-wrap align-items-center gap-2 mb-4">
+      <h1>{province.name_en}</h1>
+      <span class={"badge " + (province.publication_status === "published" ? "text-bg-success" : province.publication_status === "draft" ? "text-bg-warning" : "text-bg-secondary")}>{province.publication_status}</span>
     </header>
 
-    <nav class="admin-section-nav mb-1" aria-label="Province sections">
-      <a href="#editor-section-identity">Identity</a>
-      <a href="#editor-section-guide">Guide content</a>
-    </nav>
-
-    {errorText && <div class="alert alert-danger " role="alert">{errorText}</div>}
-    {errorCode === "publish-requirements" && <div class="alert alert-warning" role="alert"><strong>Complete these items before publishing:</strong><ul class="mb-0 mt-2">{missingFieldNames.map((field) => <li>{publishFieldLabels[field] ?? field}</li>)}</ul></div>}
+    {errorText && <div class="alert alert-danger" role="alert">{errorText}</div>}
     {guideUnavailable && <div class="alert alert-danger" role="alert">Guide content could not be loaded. Editing is paused to protect the existing content. Refresh the page; if the problem continues, contact an administrator.</div>}
     {created && <div class="alert alert-info" role="status">This province is a draft and is hidden from the public site until an admin publishes the completed guide.</div>}
-    {message && <div class="alert alert-success " role="status">{message === "published" ? "Province guide published." : message === "draft" ? "Province draft saved." : "Province guide saved."}</div>}
+    {message && <div class="alert alert-success" role="status">{message === "published" ? "Province guide published." : message === "draft" ? "Province draft saved." : "Province guide saved."}</div>}
 
     <form method="post" action={"/api/admin/provinces/" + id} class="admin-editor-form" id="province-editor-form" data-status={province.publication_status} data-publish-on-save={canPublish && province.publication_status === "published" ? "true" : "false"}>
       <fieldset disabled={guideUnavailable} class="admin-editor-fieldset">
-      <div >
-        <section class="mb-4">
-          <div class="admin-save-bar d-flex justify-content-end align-items-center gap-2">
-            <div class="d-md-none d-flex align-items-center gap-2">
-              <details class="admin-save-more">
-                <summary class="btn btn-outline-secondary">More actions</summary>
-                <div class="admin-save-menu">
-                  <a class="btn btn-outline-secondary" href="/admin/provinces">Back to provinces</a>
-                  <a class="btn btn-outline-secondary" href={"/admin/provinces/" + id + "/preview"} target="_blank" rel="noreferrer">Preview</a>
-                  {canPublish && province.publication_status === "draft" && <button class="btn btn-outline-secondary" type="submit" name="intent" value="publish">Publish province</button>}
-                  {canPublish && province.publication_status !== "draft" && <button class="btn btn-outline-secondary" type="submit" name="intent" value="save">Save changes</button>}
-                </div>
-              </details>
-              <button class="btn btn-primary" type="submit" name="intent" value={canPublish && province.publication_status !== "draft" ? "publish" : "draft"}>{canPublish && province.publication_status !== "draft" ? "Publish" : "Save draft"}</button>
-            </div>
-            <div class="d-none d-md-flex flex-wrap justify-content-end align-items-center gap-2">
-            <a class="btn btn-outline-secondary" href="/admin/provinces"><i class="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>Back</a>
-            <a class="btn btn-outline-secondary" href={"/admin/provinces/" + id + "/preview"} target="_blank" rel="noreferrer"><i class="fa-solid fa-eye me-2" aria-hidden="true"></i>Preview</a>
-            <button class:list={["btn", canPublish ? "btn-outline-secondary" : "btn-primary"]} type="submit" name="intent" value="draft"><i class="fa-solid fa-floppy-disk me-2" aria-hidden="true"></i>Save draft</button>
-            {canPublish && province.publication_status !== "draft" ? <button class="btn btn-outline-secondary" type="submit" name="intent" value="save"><i class="fa-solid fa-floppy-disk me-2" aria-hidden="true"></i>Save changes</button> : null}
-            {canPublish ? <button class="btn btn-primary" type="submit" name="intent" value="publish"><i class="fa-solid fa-paper-plane me-2" aria-hidden="true"></i>Publish province</button> : null}
+        <EditorToolbar kind="provinces" id={id} canPublish={canPublish} status={province.publication_status}
+          labels={publishFieldLabels} missing={errorCode === "publish-requirements" ? missingFieldNames : []}>
+          <div class="mb-4" id="editor-section-identity">
+            <h2>Basic information</h2>
+            <div class="row g-3">
+              <label class="col-md-6"><span class="form-label">Name (English)</span><input name="name_en" value={fieldValue("name_en", province.name_en)} required class="form-control" /></label>
+              <label class="col-md-6"><span class="form-label">Name (Khmer)</span><input name="name_km" value={fieldValue("name_km", province.name_km)} required class="form-control" /></label>
             </div>
           </div>
-          <div class="mb-4" id="editor-section-identity">
-            <h2>Identity</h2>
+
+          <div class="mb-4" id="editor-section-media">
+            <h2>Image &amp; credits</h2>
             <div class="row g-3">
-              <label class="col-md-6"><span class="form-label ">Name (English)</span><input name="name_en" value={province.name_en} required class="form-control" /></label>
-              <label class="col-md-6"><span class="form-label ">Name (Khmer)</span><input name="name_km" value={province.name_km} required class="form-control" /></label>
-              <div class="col-md-6 col-12"><AdminMediaUrlField id="provinceBannerImage" name="banner_image_url" label="Banner image" value={province.banner_image_url} assets={mediaAssets} /></div>
-              <label class="col-md-6 col-12"><span class="form-label">Banner image alt text (English)</span><input id="banner_image_alt_en" name="banner_image_alt_en" value={province.banner_image_alt_en ?? ""} maxlength="240" class="form-control" data-publish-required /></label>
-              <label class="col-md-6 col-12"><span class="form-label">Banner image alt text (Khmer)</span><input id="banner_image_alt_km" name="banner_image_alt_km" value={province.banner_image_alt_km ?? ""} maxlength="240" class="form-control" data-publish-required /></label>
-              <label class="col-md-6 col-12"><span class="form-label">Photo credit</span><input name="banner_image_credit" value={province.banner_image_credit ?? ""} maxlength="160" class="form-control" placeholder="Photographer or source" /></label>
+              <div class="col-md-6 col-12"><AdminMediaUrlField id="provinceBannerImage" name="banner_image_url" label="Banner image" value={fieldValue("banner_image_url", province.banner_image_url)} assets={mediaAssets} /></div>
+              <label class="col-md-6 col-12"><span class="form-label">Photo credit</span><input name="banner_image_credit" value={fieldValue("banner_image_credit", province.banner_image_credit)} maxlength="160" class="form-control" placeholder="Photographer or source" /></label>
+              <label class="col-md-6 col-12"><span class="form-label">Banner image alt text (English)</span><input id="banner_image_alt_en" name="banner_image_alt_en" value={fieldValue("banner_image_alt_en", province.banner_image_alt_en)} maxlength="240" class="form-control" /></label>
+              <label class="col-md-6 col-12"><span class="form-label">Banner image alt text (Khmer)</span><input id="banner_image_alt_km" name="banner_image_alt_km" value={fieldValue("banner_image_alt_km", province.banner_image_alt_km)} maxlength="240" class="form-control" /></label>
             </div>
           </div>
 
           <div class="mb-4" id="editor-section-guide">
             <h2>Guide content</h2>
             <div class="row g-3">
-              <label class="col-md-6 col-12"><span class="form-label ">Overview (English)</span><textarea id="overview_en" name="overview_en" rows="5" class="form-control" data-publish-required>{guide?.overview_en ?? ""}</textarea></label>
-              <label class="col-md-6 col-12"><span class="form-label ">Overview (Khmer)</span><textarea id="overview_km" name="overview_km" rows="5" class="form-control" data-publish-required>{guide?.overview_km ?? ""}</textarea></label>
-              <label class="col-md-6"><span class="form-label ">History (English)</span><textarea name="history_en" rows="5" class="form-control">{guide?.history_en ?? ""}</textarea></label>
-              <label class="col-md-6"><span class="form-label ">History (Khmer)</span><textarea name="history_km" rows="5" class="form-control">{guide?.history_km ?? ""}</textarea></label>
-              <label class="col-md-6"><span class="form-label ">Culture (English)</span><textarea name="culture_en" rows="5" class="form-control">{guide?.culture_en ?? ""}</textarea></label>
-              <label class="col-md-6"><span class="form-label ">Culture (Khmer)</span><textarea name="culture_km" rows="5" class="form-control">{guide?.culture_km ?? ""}</textarea></label>
-              <label class="col-md-6"><span class="form-label ">Travel plan (English)</span><textarea name="travel_en" rows="5" class="form-control">{guide?.travel_en ?? ""}</textarea></label>
-              <label class="col-md-6"><span class="form-label ">Travel plan (Khmer)</span><textarea name="travel_km" rows="5" class="form-control">{guide?.travel_km ?? ""}</textarea></label>
-              <label class="col-md-6"><span class="form-label ">Things to do intro (English)</span><textarea id="attractions_en" name="attractions_en" rows="4" class="form-control" data-publish-required>{guide?.attractions_en ?? ""}</textarea></label>
-              <label class="col-md-6"><span class="form-label ">Things to do intro (Khmer)</span><textarea id="attractions_km" name="attractions_km" rows="4" class="form-control" data-publish-required>{guide?.attractions_km ?? ""}</textarea></label>
-              <label class="col-md-6"><span class="form-label ">Stay guide (English)</span><textarea id="stay_guide_en" name="stay_guide_en" rows="4" class="form-control" data-publish-required>{guide?.stay_guide_en ?? ""}</textarea></label>
-              <label class="col-md-6"><span class="form-label ">Stay guide (Khmer)</span><textarea id="stay_guide_km" name="stay_guide_km" rows="4" class="form-control" data-publish-required>{guide?.stay_guide_km ?? ""}</textarea></label>
-              <label class="col-md-6"><span class="form-label ">Food guide (English)</span><textarea id="food_guide_en" name="food_guide_en" rows="4" class="form-control" data-publish-required>{guide?.food_guide_en ?? ""}</textarea></label>
-              <label class="col-md-6"><span class="form-label ">Food guide (Khmer)</span><textarea id="food_guide_km" name="food_guide_km" rows="4" class="form-control" data-publish-required>{guide?.food_guide_km ?? ""}</textarea></label>
-              <label class="col-md-6 col-12"><span class="form-label ">Content sources</span><textarea id="source_urls" name="source_urls" rows="4" class="form-control" placeholder="One http or https URL per line" data-publish-required>{Array.isArray(guide?.source_urls) ? guide.source_urls.join("\n") : ""}</textarea></label>
+              <label class="col-md-6 col-12"><span class="form-label">Overview (English)</span><textarea id="overview_en" name="overview_en" rows="5" class="form-control">{fieldValue("overview_en", guide?.overview_en)}</textarea></label>
+              <label class="col-md-6 col-12"><span class="form-label">Overview (Khmer)</span><textarea id="overview_km" name="overview_km" rows="5" class="form-control">{fieldValue("overview_km", guide?.overview_km)}</textarea></label>
+              <label class="col-md-6"><span class="form-label">History (English)</span><textarea name="history_en" rows="5" class="form-control">{fieldValue("history_en", guide?.history_en)}</textarea></label>
+              <label class="col-md-6"><span class="form-label">History (Khmer)</span><textarea name="history_km" rows="5" class="form-control">{fieldValue("history_km", guide?.history_km)}</textarea></label>
+              <label class="col-md-6"><span class="form-label">Culture (English)</span><textarea name="culture_en" rows="5" class="form-control">{fieldValue("culture_en", guide?.culture_en)}</textarea></label>
+              <label class="col-md-6"><span class="form-label">Culture (Khmer)</span><textarea name="culture_km" rows="5" class="form-control">{fieldValue("culture_km", guide?.culture_km)}</textarea></label>
             </div>
           </div>
-        </section>
-      </div>
+
+          <div class="mb-4" id="editor-section-visiting">
+            <h2>Travel & attractions</h2>
+            <div class="row g-3">
+              <label class="col-md-6"><span class="form-label">Travel plan (English)</span><textarea name="travel_en" rows="5" class="form-control">{fieldValue("travel_en", guide?.travel_en)}</textarea></label>
+              <label class="col-md-6"><span class="form-label">Travel plan (Khmer)</span><textarea name="travel_km" rows="5" class="form-control">{fieldValue("travel_km", guide?.travel_km)}</textarea></label>
+              <label class="col-md-6"><span class="form-label">Things to do intro (English)</span><textarea id="attractions_en" name="attractions_en" rows="4" class="form-control">{fieldValue("attractions_en", guide?.attractions_en)}</textarea></label>
+              <label class="col-md-6"><span class="form-label">Things to do intro (Khmer)</span><textarea id="attractions_km" name="attractions_km" rows="4" class="form-control">{fieldValue("attractions_km", guide?.attractions_km)}</textarea></label>
+            </div>
+          </div>
+
+          <div class="mb-4" id="editor-section-stay">
+            <h2>Stay & food</h2>
+            <div class="row g-3">
+              <label class="col-md-6"><span class="form-label">Stay guide (English)</span><textarea id="stay_guide_en" name="stay_guide_en" rows="4" class="form-control">{fieldValue("stay_guide_en", guide?.stay_guide_en)}</textarea></label>
+              <label class="col-md-6"><span class="form-label">Stay guide (Khmer)</span><textarea id="stay_guide_km" name="stay_guide_km" rows="4" class="form-control">{fieldValue("stay_guide_km", guide?.stay_guide_km)}</textarea></label>
+              <label class="col-md-6"><span class="form-label">Food guide (English)</span><textarea id="food_guide_en" name="food_guide_en" rows="4" class="form-control">{fieldValue("food_guide_en", guide?.food_guide_en)}</textarea></label>
+              <label class="col-md-6"><span class="form-label">Food guide (Khmer)</span><textarea id="food_guide_km" name="food_guide_km" rows="4" class="form-control">{fieldValue("food_guide_km", guide?.food_guide_km)}</textarea></label>
+              <label class="col-12"><span class="form-label">Content sources</span><textarea id="source_urls" name="source_urls" rows="4" class="form-control" placeholder="One http or https URL per line">{fieldValue("source_urls", Array.isArray(guide?.source_urls) ? guide.source_urls.join("\n") : "")}</textarea></label>
+            </div>
+          </div>
+        </EditorToolbar>
       </fieldset>
     </form>
   </section>
-  <script>
-    const form = document.querySelector<HTMLFormElement>("#province-editor-form");
-    form?.addEventListener("submit", (event) => {
-      const submitter = (event as SubmitEvent).submitter as HTMLButtonElement | null;
-      const mustPublish = submitter?.value === "publish" || (form.dataset.publishOnSave === "true" && submitter?.value === "save");
-      if (!mustPublish) return;
-      const missing = [...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("[data-publish-required]")]
-        .filter((input) => !input.value.trim())
-        .map((input) => input.id || input.name);
-      const image = form.querySelector<HTMLInputElement>("#provinceBannerImage");
-      const imageValue = image?.value.trim() ?? "";
-      let validImage = imageValue.startsWith("/images/") && !imageValue.includes("..");
-      try { validImage ||= new URL(imageValue).protocol === "https:"; } catch { /* Not an absolute HTTPS URL. */ }
-      if (!validImage) missing.push("banner_image_url");
-      const sourceField = form.querySelector<HTMLTextAreaElement>("#source_urls");
-      if (sourceField && !sourceField.value.split(/\r?\n/).some((value) => /^https?:\/\//i.test(value.trim()))) missing.push("source_urls");
-      if (missing.length) {
-        event.preventDefault();
-        const fieldLabels: Record<string, string> = { banner_image_url: "A valid banner image URL", banner_image_alt_en: "Banner image alt text (English)", banner_image_alt_km: "Banner image alt text (Khmer)", overview_en: "English overview", overview_km: "Khmer overview", attractions_en: "English things to do guide", attractions_km: "Khmer things to do guide", stay_guide_en: "English stay guide", stay_guide_km: "Khmer stay guide", food_guide_en: "English food guide", food_guide_km: "Khmer food guide", source_urls: "At least one content source URL" };
-        const alert = document.createElement("div");
-        alert.className = "alert alert-warning";
-        alert.setAttribute("role", "alert");
-        alert.innerHTML = `<strong>Complete these items before publishing:</strong><ul class="mb-0 mt-2">${[...new Set(missing)].map((field) => `<li>${fieldLabels[field] ?? field}</li>`).join("")}</ul>`;
-        form.querySelector("[data-publish-alert]")?.remove();
-        alert.dataset.publishAlert = "true";
-        form.prepend(alert);
-        form.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${CSS.escape(missing[0])}`)?.focus();
-        alert.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
-    });
-  </script>
-
 </AdminLayout>

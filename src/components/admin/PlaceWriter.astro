@@ -1,0 +1,98 @@
+---
+import { getSecret } from "astro:env/server";
+import { limits, placeFields, writingFields, languages } from "../../lib/admin-writer";
+import AdminIcon from "./AdminIcon.astro";
+import GeminiNotice from "./GeminiNotice.astro";
+interface Props { disabled?: boolean }
+const ready = Boolean(getSecret("GEMINI_API_KEY")?.trim());
+---
+<button type="button" class="btn btn-outline-secondary ms-auto" data-place-writer
+  aria-controls="place-writer" aria-haspopup="dialog" disabled={Astro.props.disabled}>
+  <AdminIcon name="writer" /> Generate all content
+</button>
+<dialog id="place-writer" aria-labelledby="place-writer-title">
+  <div class="bar">
+    <strong id="place-writer-title">Generate all content</strong>
+    <button type="button" class="close-writer" aria-label="Close place writer" data-close>×</button>
+  </div>
+  <div class="content">
+    <p class="intro">One Gemini request for six sections in English and Khmer.</p>
+    <p class="sections">{placeFields.map(id => writingFields[id]).join(" · ")}</p>
+    <label for="place-notes">Place name and verified notes</label>
+    <textarea class="form-control" id="place-notes" maxlength={limits.place} rows="5"
+      placeholder="Add the location, history, things to see and tips for visitors."></textarea>
+    <label for="place-instructions">Optional instructions · <span lang="km">សំណើបន្ថែម</span></label>
+    <textarea class="form-control" id="place-instructions" maxlength={limits.message} rows="2"
+      placeholder="ឧទាហរណ៍ សរសេរឱ្យខ្លី និងងាយយល់សម្រាប់ភ្ញៀវមកលើកដំបូង។"></textarea>
+    <GeminiNotice ready={ready} />
+    <div class="actions">
+      <button type="button" class="btn btn-primary" data-run disabled={!ready}>Generate all content</button>
+    </div>
+    <div role="status" aria-live="polite" data-job-status></div>
+    <div data-results hidden>
+      <strong>Review drafts</strong>
+      <p>Check the facts and uncheck any language or section you want to skip. Applying only fills the form.</p>
+      {placeFields.map(id => (
+        <section data-result={id}>
+          <strong>{writingFields[id]}</strong>
+          <div class="draft-pair">
+            {(["en", "km"] as const).map(lang => (
+              <div>
+                <label><input type="checkbox" data-include={lang} aria-label={"Include " + writingFields[id] + " " + lang} />
+                  <span lang={lang}>{languages[lang]}</span></label>
+                <textarea class="form-control" data-text={lang} rows="4" lang={lang}
+                  aria-label={writingFields[id] + " " + (lang === "en" ? "English" : "Khmer") + " draft"}></textarea>
+              </div>
+            ))}
+          </div>
+          <p data-missing hidden>Add verified facts for this section or write it manually.</p>
+        </section>
+      ))}
+      <div class="actions footer">
+        <button type="button" class="btn btn-outline-secondary" data-undo hidden>Undo changes</button>
+        <button type="button" class="btn btn-primary" data-fill>Apply all</button>
+      </div>
+      <div role="status" aria-live="polite" data-apply-status></div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import "../../scripts/place-writer";
+</script>
+
+<style>
+  dialog {
+    color: var(--admin-text); border: 0; padding: 0; margin: auto; width: min(840px, calc(100% - 24px));
+    max-height: 92dvh; overscroll-behavior: contain; border-radius: var(--admin-radius);
+    font-size: 14px; line-height: 1.6; background: var(--admin-surface); box-shadow: 0 12px 64px #0002;
+  }
+  dialog::backdrop { background: rgb(25 25 28 / 42%); }
+  :global(body:has(#place-writer[open])) { overflow: hidden; }
+  .content { padding: 0 18px 16px; }
+  .bar, .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .bar { position: sticky; top: 0; background: var(--admin-surface); padding: 10px 18px; font-size: 16px; z-index: 2; }
+  .close-writer { margin-left: auto; width: 38px; height: 38px; font-size: 24px; line-height: 1; border: 0; background: var(--admin-page); color: inherit; border-radius: 50%; }
+  .actions { justify-content: flex-end; }
+  .content p { color: var(--admin-muted); margin: 0 0 8px; }
+  .sections { font-size: 13px; }
+  label { display: block; margin: 10px 0 4px; font-weight: 600; }
+  textarea.form-control { font-size: 14px; line-height: 1.7; }
+  [role=status]:not(:empty) { margin-top: 8px; font-weight: 600; }
+  .error { color: var(--admin-primary-hover); }
+  [data-results] { margin-top: 16px; scroll-margin-top: 108px; }
+  section { background: var(--admin-page); border-radius: 8px; padding: 12px; margin: 10px 0; }
+  .draft-pair { display: grid; gap: 12px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .draft-pair textarea { background: var(--admin-surface); }
+  .draft-pair label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .draft-pair input { width: 16px; height: 16px; accent-color: var(--admin-primary); }
+  .footer { padding: 6px 0; }
+  @media(max-width: 650px) {
+    dialog { max-width: none; width: calc(100% - 12px); max-height: 96dvh; }
+    .content { padding: 0 12px 12px; }
+    .bar { padding: 6px 12px; }
+    .draft-pair { grid-template-columns: minmax(0,1fr); }
+    textarea.form-control { font-size: 16px; }
+    .close-writer, .actions .btn { min-height: 44px; }
+  }
+</style>

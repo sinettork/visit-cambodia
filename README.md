@@ -40,6 +40,20 @@ Public routes use /en/... and /km/....
 
 Admin uses /admin with Supabase Auth and role-based access through PostgreSQL RLS.
 
+## Admin AI writer
+
+**Local setup**
+
+1. Sign in to [Google AI Studio](https://aistudio.google.com/apikey). Use a dedicated **Free Tier** project with billing disabled. Complete [project verification](https://aistudio.google.com/docs/verification) if requested.
+2. Create a Gemini API key for that project. In the project root, set `GEMINI_API_KEY` in the ignored `.env.local` file. Keep the key on the server and never prefix it with `PUBLIC_`.
+3. Restart the development server with Node 24 and `npm run dev`. Open **Content → Places** and choose a place or **New place**.
+
+**Generate all content** opens an editable preview of the place name, province and current guide text. Add verified facts, then generate the summary, about, history, highlights, visit plan and traveler tips in English and Khmer. One request produces up to twelve drafts. Uncheck any fields you want to keep. **Apply all** or **Apply selected** only changes the form. You can undo the most recent application. Save separately after checking the facts and translations.
+
+**Content → AI writer** and the individual **AI writer** buttons in place, province and homepage banner forms also support single-field drafts, translation and editing. **Copy prompt** still works without a key. Paste a reply with `EN:` and `KM:` headings into either box to separate the drafts.
+
+Generation sends the visible notes and instructions to Google. Use only public information. [Google's unpaid service terms](https://aistudio.google.com/docs/terms#unpaid-services) describe how prompts and replies may be used. The server calls [Gemini 3.1 Flash-Lite](https://aistudio.google.com/docs/pricing#gemini-3.1-flash-lite) with no tools, automatic retries or paid fallback. It cannot determine your billing tier from a key. A paid project can incur charges. Check the [active quota](https://aistudio.google.com/rate-limit) if requests are limited. The app also limits generation to ten requests per minute per staff account on each server instance.
+
 ## Search indexing
 
 Use `https://www.camboquest.site` for both languages. The permanent redirect in `vercel.json` keeps old links working and leaves the Google and Bing verification files accessible on the previous host. Keep those files in `public/`.

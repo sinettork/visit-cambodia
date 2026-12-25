@@ -1,0 +1,18 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import WritingAssistant from "../../components/admin/WritingAssistant.astro";
+import { getAdminContext } from "../../lib/admin";
+
+const { user, admin } = await getAdminContext(Astro.request, Astro.cookies);
+if (!user || !admin) return Astro.redirect("/admin/login");
+Astro.response.headers.set("Cache-Control", "private, no-store");
+---
+<AdminLayout email={user.email ?? ""} displayName={admin.display_name} role={admin.role}>
+  <section class="container-fluid admin-account-page">
+    <header>
+      <h1>AI writer</h1>
+      <p>Draft and translate with Gemini. To generate a complete bilingual guide, open a <a href="/admin/places">place</a> or <a href="/admin/places/new">create a new place</a>.</p>
+    </header>
+    <WritingAssistant />
+  </section>
+</AdminLayout>

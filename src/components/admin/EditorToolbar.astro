@@ -1,0 +1,162 @@
+---
+interface Props {
+  kind: "places" | "provinces";
+  id: string | number;
+  canPublish: boolean;
+  status: string;
+  labels: Record<string, string>;
+  missing: string[];
+}
+const { kind, id, canPublish, status, labels, missing } = Astro.props;
+const place = kind === "places";
+const preview = `/admin/${kind}/${id}/preview`;
+const draft = !canPublish || (!place && status === "draft");
+const canPause = canPublish && place && status === "published";
+const canGoLive = canPublish && status !== "published";
+const publishLabel = place ? "Publish" : "Publish province";
+---
+<div class="alert alert-warning" tabindex="-1" role="alert" data-publish-alert
+  data-labels={JSON.stringify(labels)} hidden={!missing.length}>
+  <strong>Complete these items before publishing</strong>
+  <ul class="mb-0 mt-2">{missing.map(field => <li data-field={field}>{Object.hasOwn(labels, field) ? labels[field] : field}</li>)}</ul>
+</div>
+<div class="admin-save-bar editor-toolbar">
+  <div class="admin-section-nav" hidden>
+    <select aria-label="Edit section" class="form-select">
+      <option value="">All sections</option>
+    </select>
+    <button type="button" class="step" aria-label="Previous section" data-step="-1"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+    <button type="button" class="step" aria-label="Next section" data-step="1"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+  </div>
+  <div class="editor-actions">
+    <!-- The first submit control is also the default when Enter is pressed in a field. -->
+    <button class="btn btn-primary order-last" type="submit" name="intent" value={draft ? "draft" : "save"}>
+      <i class="fa-solid fa-floppy-disk me-2" aria-hidden="true"></i>{draft ? "Save draft" : "Save changes"}
+    </button>
+    <details class="admin-save-more d-xl-none">
+      <summary class="btn btn-outline-secondary">More actions</summary>
+      <div class="admin-save-menu">
+        <a class="btn btn-outline-secondary" data-back-to-list href={"/admin/" + kind}>Back to {kind}</a>
+        <a class="btn btn-outline-secondary" href={preview} target="_blank" rel="noreferrer">Preview</a>
+        {canPublish && status !== "draft" && <button type="submit" class="btn btn-outline-secondary" name="intent" value="draft">Save draft</button>}
+        {canGoLive && <button type="submit" class="btn btn-outline-secondary" name="intent" value="publish">{publishLabel}</button>}
+        {canPause && <button type="submit" class="btn btn-outline-secondary" name="intent" value="pause">Pause</button>}
+      </div>
+    </details>
+    <a class="btn btn-outline-secondary d-none d-xl-block" href={preview} target="_blank" rel="noreferrer">Preview</a>
+    {canPause && <button type="submit" class="btn btn-outline-secondary d-none d-xl-block" name="intent" value="pause">Pause</button>}
+    {canPublish && status !== "draft" && <button type="submit" class="btn btn-outline-secondary d-none d-xl-block" name="intent" value="draft">Save draft</button>}
+    {canGoLive && <button type="submit" class="btn btn-outline-secondary d-none d-xl-block" name="intent" value="publish">{publishLabel}</button>}
+  </div>
+</div>
+{!canPublish && <p class="form-text">Editors can save drafts. An administrator must publish them.</p>}
+<slot />
+<div class="editor-progress" hidden>
+  <span aria-live="polite"></span>
+  <button type="button" class="btn btn-outline-secondary"><span></span> <i class="fa-solid fa-arrow-right ms-1" aria-hidden="true"></i></button>
+</div>
+
+<script>
+  import { findPublishIssues, showPublishIssues } from "../../scripts/admin-publish-issues";
+  const toolbar = document.querySelector<HTMLElement>(".editor-toolbar")!;
+  const form = toolbar.closest("form")!;
+  const navigation = toolbar.querySelector<HTMLElement>(".admin-section-nav")!;
+  const selector = navigation.querySelector("select")!;
+  const steps = navigation.querySelectorAll<HTMLButtonElement>("[data-step]");
+  const menu = toolbar.querySelector("details")!;
+  const sections = [...form.querySelectorAll<HTMLElement>('[id^="editor-section-"]')];
+  const progress = form.querySelector<HTMLElement>(".editor-progress")!;
+  const nextButton = progress.querySelector("button")!;
+  const notice = form.querySelector<HTMLElement>("[data-publish-alert]")!;
+  const labels = JSON.parse(notice.dataset.labels!);
+  const disabled = selector.matches(":disabled");
+  sections.forEach((section, index) => {
+    const title = section.querySelector("h2")!.textContent;
+    selector.add(new Option(`${index + 1}. ${title}`, section.id));
+  });
+  navigation.hidden = disabled;
+
+  function showSection(id: string, scroll = true) {
+    selector.value = !disabled && sections.some(section => section.id === id) ? id : "";
+    for (const section of sections) {
+      // Hidden fields stay in the same form and retain their unsaved values.
+      section.hidden = !!selector.value && section.id !== selector.value;
+    }
+    for (const button of steps) {
+      const next = selector.selectedIndex + Number(button.dataset.step);
+      button.disabled = next < 1 || next >= selector.length;
+    }
+    const index = selector.selectedIndex;
+    progress.hidden = !index;
+    progress.querySelector("span")!.textContent = `Section ${index} of ${sections.length}`;
+    nextButton.hidden = index >= sections.length;
+    const next = sections[index]?.querySelector("h2")?.textContent;
+    nextButton.querySelector("span")!.textContent = next ? "Next · " + next : "";
+    menu.open = false;
+    if (scroll) toolbar.scrollIntoView({ block: "start" });
+  }
+  nextButton.addEventListener("click", () => {
+    showSection(sections[selector.selectedIndex].id);
+    selector.focus({ preventScroll: true });
+  });
+  selector.addEventListener("change", () => showSection(selector.value));
+  for (const button of steps) button.addEventListener("click", () => {
+    const option = selector.options[selector.selectedIndex + Number(button.dataset.step)];
+    if (option) showSection(option.value);
+  });
+  const params = new URLSearchParams(location.search);
+  const backLinks = document.querySelectorAll<HTMLAnchorElement>("[data-back-to-list]");
+  const previous = document.referrer ? new URL(document.referrer) : null;
+  let filters = previous?.origin === location.origin && previous.pathname === backLinks[0].pathname ? previous.search : "";
+  let initial = params.has("error") ? "" : sections[0]?.id;
+  // Carry only the list filters and section ID across a save, never form contents.
+  const key = "admin.editor.return";
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key) || "null");
+    sessionStorage.removeItem(key);
+    if (saved?.path === location.pathname && (params.has("saved") || params.has("error"))) {
+      filters = saved.filters;
+      if (params.has("saved")) initial = saved.section;
+    }
+  } catch { /* Storage is optional. */ }
+  for (const link of backLinks) link.search = filters;
+  showSection(location.hash.slice(1) || initial || "", false);
+  window.addEventListener("hashchange", () => showSection(location.hash.slice(1)));
+  form.addEventListener("invalid", () => showSection("", false), true);
+  if (!notice.hidden && !disabled) {
+    const fields = [...notice.querySelectorAll<HTMLElement>("[data-field]")].map(item => item.dataset.field!);
+    showPublishIssues(form, fields, labels);
+  }
+  notice.addEventListener("click", event => {
+    if (event.target instanceof HTMLButtonElement) showSection("", false);
+  }, true);
+  form.addEventListener("submit", event => {
+    menu.open = false;
+    const intent = (event.submitter as HTMLButtonElement | null)?.value;
+    if (intent === "publish" || (intent === "save" && form.dataset.publishOnSave === "true")) {
+      const missing = findPublishIssues(form);
+      if (missing.length) {
+        event.preventDefault();
+        showSection("", false);
+        showPublishIssues(form, missing, labels);
+        return;
+      }
+      if (intent === "publish" && form.id === "place-editor-form" && !window.confirm("Publish this place to the public site?")) {
+        event.preventDefault();
+        return;
+      }
+    }
+    try {
+      sessionStorage.setItem(key, JSON.stringify({ path: location.pathname, filters, section: selector.value }));
+    } catch { /* Saving still works without browser storage. */ }
+  });
+  document.addEventListener("click", event => {
+    if (event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+  });
+  menu.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      menu.open = false;
+      menu.querySelector("summary")?.focus();
+    }
+  });
+</script>

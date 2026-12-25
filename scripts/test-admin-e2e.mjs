@@ -458,6 +458,15 @@ async function runTests() {
     await page.getByText("Campaign saved.", { exact: true }).waitFor();
     assert.equal(tables.partner_campaigns[0].status, "approved");
     await assertNoHorizontalOverflow(page, "campaign editor");
+    await page.goto(`${origin}/admin/campaigns?partner=1`);
+    assert.equal(await page.getByRole("link", { name: "View English guide for Sample Place" }).getAttribute("href"), "/en/destinations/sample-place");
+    assert.equal(await page.getByRole("link", { name: "View Khmer guide for Sample Place" }).getAttribute("href"), "/km/destinations/sample-place");
+    tables.places[0].publication_status = "draft";
+    await page.reload();
+    assert.equal(await page.locator('td[data-label="Guide"] a').count(), 0);
+    await page.getByText("Not published", { exact: true }).waitFor();
+    tables.places[0].publication_status = "published";
+    await assertNoHorizontalOverflow(page, "campaign list");
     for (const [lang, expected] of [["en", "Sponsored by Public brand"], ["km", "ឧបត្ថម្ភដោយ ម៉ាក"]]) {
       await page.goto(`${origin}/${lang}/destinations/sample-place`);
       assert.equal(await page.locator(".partner-credit").innerText(), expected);
@@ -499,19 +508,28 @@ async function runTests() {
     await page.waitForLoadState("domcontentloaded");
     await page.locator('#booking-preview [lang="en"] span:not(:empty)').waitFor();
     assert.equal(await page.locator("#kind").inputValue(), "affiliate");
+    assert.equal(await page.locator("#start").evaluate(input => input.required), false);
+    assert.match(await page.locator(".alert-info").innerText(), /Campaign dates control when the link appears/);
+    await page.locator('input[name="show_credit"]').check();
+    assert.equal(await page.locator("#start").evaluate(input => input.required), true);
+    await page.locator('input[name="show_credit"]').uncheck();
+    assert.equal(await page.locator("#start").evaluate(input => input.required), false);
     await page.locator("#kind").selectOption("sponsorship");
     assert.equal(await page.locator("#booking-url").isDisabled(), true);
     assert.equal(await page.locator("#credit_en").isVisible(), true);
     await page.locator("#kind").selectOption("affiliate");
     assert.equal(await page.locator("#credit_en").isDisabled(), true);
     await page.getByLabel("Internal campaign title").fill("Internal tour offer");
-    await page.getByLabel("Destination", { exact: true }).selectOption("1");
+    await page.getByLabel("Published destination / hotel guide").selectOption("1");
+    assert.equal(await page.getByRole("link", { name: "Preview English guide", exact: true }).getAttribute("href"), "/en/destinations/sample-place");
+    assert.equal(await page.getByRole("link", { name: "Preview Khmer guide", exact: true }).getAttribute("href"), "/km/destinations/sample-place");
     await page.getByLabel("Booking option").selectOption("tour");
     await saveCampaign.click();
     await page.waitForURL(/campaigns\/2\?saved=1/);
     await page.getByLabel("Status").selectOption("approved");
-    await page.getByLabel("Start date").fill("2026-01-01");
-    await page.getByLabel("End date").fill("2030-12-31");
+    assert.equal(await page.locator("#start").evaluate(input => input.required), true);
+    await page.getByLabel("Show link from").fill("2026-01-01");
+    await page.getByLabel("Show link through").fill("2030-12-31");
     await page.getByRole("checkbox").check();
     const url = "https://www.klook.com/activity/123?aid=456&sub=a%2Bb";
     await page.getByLabel("Klook affiliate link").fill(url);
@@ -524,8 +542,8 @@ async function runTests() {
     await page.waitForURL(/partners\/2\?saved=1/);
     await page.goto(origin + "/admin/campaigns/2");
     await page.getByLabel("Status").selectOption("approved");
-    await page.getByLabel("Start date").fill("2026-01-01");
-    await page.getByLabel("End date").fill("2030-12-31");
+    await page.getByLabel("Show link from").fill("2026-01-01");
+    await page.getByLabel("Show link through").fill("2030-12-31");
     await page.getByRole("checkbox").check();
     await page.getByLabel("Klook affiliate link").fill(url);
     await saveCampaign.click();
@@ -538,7 +556,8 @@ async function runTests() {
       const link = page.locator('a[data-affiliate="klook.com"]');
       assert.equal(await link.getAttribute("href"), url);
       assert.equal(await link.getAttribute("rel"), "sponsored nofollow noopener noreferrer");
-      assert.equal(await link.locator("span:first-child").innerText(), label);
+      assert.equal(await link.locator("span:first-of-type").innerText(), label);
+      await link.locator("img[data-partner-logo].loaded").waitFor();
       assert.ok((await page.locator(".booking-links").innerText()).includes(disclosure));
       assert.equal(await page.locator(".partner-credit").count(), 0);
       assert.doesNotMatch(await page.content(), /Internal network ID|Internal tour offer/);
@@ -697,6 +716,11 @@ async function runTests() {
       assert.equal(await page.locator('meta[name="robots"]').getAttribute("content"), "noindex,follow");
       assert.equal(await page.locator("main h1").innerText(), "Booking options");
       assert.equal(await page.locator(".partner-list li").count(), 2);
+      await link.locator("img[data-partner-logo].loaded").waitFor();
+      const fallback = page.locator('a[data-affiliate="agoda.com"]');
+      await fallback.locator("img").waitFor({ state: "detached" });
+      assert.equal(await fallback.locator("strong").innerText(), "Agoda");
+      assert.equal(await fallback.locator("strong span").evaluate(node => getComputedStyle(node).opacity), "1");
       assert.equal(await page.locator('a[data-affiliate="agoda.com"]').getAttribute("href"), other);
       assert.equal(await link.getAttribute("href"), expected);
       assert.equal(await checkin.isVisible(), false);
@@ -708,6 +732,7 @@ async function runTests() {
       if (await page.locator("#cookie-reject").isVisible()) await page.locator("#cookie-reject").click();
       await page.locator(".hotel-action a").click();
       await page.waitForURL(origin + "/km/booking/sample-place");
+      await link.locator("img[data-partner-logo].loaded").waitFor();
       await assertNoHorizontalOverflow(page, "Khmer booking options");
       assert.equal(await link.getAttribute("href"), expected);
       await fields.locator("summary").click();
@@ -793,6 +818,18 @@ async function runTests() {
     await page.waitForURL(/\/admin\/places\/\d+\?created=1/);
     createdPlaceId = Number(new URL(page.url()).pathname.split("/").at(-1));
     assert.ok(tables.places.some((place) => place.id === createdPlaceId && place.publication_status === "draft"));
+    await page.goto(`${origin}/admin/places/new`);
+    await page.getByLabel("Name (English)").fill("Retained Place");
+    await page.getByLabel("Name (Khmer)").fill("ទីតាំងដែលរក្សាទុក");
+    await page.getByLabel("Province").selectOption("1");
+    await page.locator(".admin-optional-fields summary").click();
+    await page.getByLabel("Summary (English)").fill("Keep this summary after validation.");
+    await page.getByLabel("Content sources").fill("not-a-url");
+    await page.getByRole("button", { name: "Create draft" }).click();
+    await page.waitForURL(/\/admin\/places\/new\?error=/);
+    assert.equal(await page.getByLabel("Name (English)").inputValue(), "Retained Place");
+    assert.equal(await page.getByLabel("Summary (English)").inputValue(), "Keep this summary after validation.");
+    assert.equal(await page.locator(".admin-optional-fields").getAttribute("open"), "");
   })();
 
   await record("edit, publish validation, publish, pause, save draft", async () => {
@@ -805,8 +842,14 @@ async function runTests() {
     await page.getByLabel("Image", { exact: true }).fill("/images/angkor-wat-header.jpg");
     await page.getByLabel("Image alt text (English)").fill("Automation image");
     await page.getByLabel("Image alt text (Khmer)").fill("រូបភាពសាកល្បង");
-    await page.getByLabel("Content sources").fill("https://example.com/automation");
+    await page.getByLabel("Content sources").fill("not-a-url");
     await page.getByLabel("Name (English)").fill("Automation Place Updated");
+    await page.getByRole("button", { name: "Save changes", exact: true }).last().click();
+    await page.waitForURL(new RegExp(`/admin/places/${createdPlaceId}\\?error=invalid-source-url`));
+    assert.equal(await page.getByLabel("Name (English)").inputValue(), "Automation Place Updated");
+    assert.equal(await page.getByLabel("Summary (Khmer)").inputValue(), "សេចក្ដីសង្ខេបសម្រាប់តេស្ត");
+    assert.equal(await page.getByLabel("Content sources").inputValue(), "not-a-url");
+    await page.getByLabel("Content sources").fill("https://example.com/automation");
     await page.getByRole("button", { name: "Save changes", exact: true }).last().click();
     await page.waitForURL(new RegExp(`/admin/places/${createdPlaceId}\\?saved=draft`));
     assert.equal(tables.places.find((place) => place.id === createdPlaceId).name_en, "Automation Place Updated");
@@ -838,6 +881,8 @@ async function runTests() {
     await page.getByRole("button", { name: "Create province" }).click();
     await page.waitForURL(/duplicate-slug/);
     assert.match(await page.locator("body").innerText(), /already in use/);
+    assert.equal(await page.getByLabel("Name (English)").inputValue(), "Duplicate province");
+    assert.equal(await page.getByLabel("Slug").inputValue(), "sample-province");
   })();
 
   await record("province draft and publish requirements UX", async () => {
@@ -863,9 +908,13 @@ async function runTests() {
       "Food guide (Khmer)": "សាកល្បងម្ហូបក្នុងតំបន់",
     };
     for (const [label, value] of Object.entries(content)) await page.getByLabel(label).fill(value);
-    const sources = page.getByLabel("Content sources", { exact: true });
-    if (await sources.count()) await sources.fill("https://example.com/province-test");
-    else await page.locator('[name="source_urls"]').fill("https://example.com/province-test");
+    const sourceInput = page.locator('[name="source_urls"]');
+    await sourceInput.fill("not-a-url");
+    await saveDraft.click();
+    await page.waitForURL(new RegExp(`/admin/provinces/${createdProvinceId}\\?error=invalid-source-url`));
+    assert.equal(await page.getByLabel("Overview (English)").inputValue(), content["Overview (English)"]);
+    assert.equal(await sourceInput.inputValue(), "not-a-url");
+    await sourceInput.fill("https://example.com/province-test");
     await page.getByRole("button", { name: "Publish province", exact: true }).last().click();
     await page.waitForURL(new RegExp(`/admin/provinces/${createdProvinceId}\\?saved=published`));
     assert.equal(tables.provinces.find((province) => province.id === createdProvinceId).publication_status, "published");
@@ -908,7 +957,7 @@ async function runTests() {
     await page.waitForURL(/uploaded=1/);
     assert.ok(uploadedBytes > 0, "optimized image should be uploaded to mock storage");
     assert.match(await page.locator("body").innerText(), /optimized and uploaded as WebP/i);
-    await page.getByLabel(/search/i).fill("automation-");
+    await page.getByRole("searchbox", { name: "Search" }).fill("automation-");
     assert.match(await page.locator("body").innerText(), /automation-/);
     const copy = page.locator("[data-copy-url]").first();
     if (await copy.count()) {

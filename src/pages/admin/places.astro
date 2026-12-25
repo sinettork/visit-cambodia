@@ -74,7 +74,14 @@ const pageHref = (page: number) => {
 };
 const firstRecord = total === 0 ? 0 : (page - 1) * pageSize + 1;
 const lastRecord = Math.min(page * pageSize, total);
-const hasFilters = Boolean(status || attention || q || provinceId || type);
+const extraFilters = [attention, provinceId, type].filter(Boolean).length;
+const hasFilters = Boolean(status || q || extraFilters);
+const statusHref = (value: string) => {
+  const params = new URLSearchParams(filterParams);
+  if (value) params.set("status", value);
+  else params.delete("status");
+  return "/admin/places" + (params.size ? "?" + params : "");
+};
 ---
 
 <AdminLayout email={context.user.email ?? ""} displayName={context.admin.display_name} role={context.admin.role}>
@@ -84,58 +91,64 @@ const hasFilters = Boolean(status || attention || q || provinceId || type);
       <a class="btn btn-primary" href="/admin/places/new"><i class="fa-solid fa-plus me-2" aria-hidden="true"></i>New place</a>
     </header>
 
-    <section class="mb-4">
+    <section class="admin-panel">
       {loadError && <p class="alert alert-danger" role="alert">Places could not be loaded. Refresh the page; if the problem continues, contact an administrator.</p>}
       <ul class="nav nav-tabs mb-3" aria-label="Publication status">
-        <li class="nav-item"><a class={"nav-link" + (!status ? " active" : "")} aria-current={!status ? "page" : undefined} href="/admin/places">All</a></li>
-        <li class="nav-item"><a class={"nav-link" + (status === "published" ? " active" : "")} aria-current={status === "published" ? "page" : undefined} href="/admin/places?status=published">Published</a></li>
-        <li class="nav-item"><a class={"nav-link" + (status === "draft" ? " active" : "")} aria-current={status === "draft" ? "page" : undefined} href="/admin/places?status=draft">Drafts</a></li>
-        <li class="nav-item"><a class={"nav-link" + (status === "paused" ? " active" : "")} aria-current={status === "paused" ? "page" : undefined} href="/admin/places?status=paused">Paused</a></li>
+        {Object.entries({ "": "All", published: "Published", draft: "Drafts", paused: "Paused" }).map(([value, label]) => (
+          <li class="nav-item">
+            <a class:list={["nav-link", {active: status === value}]} aria-current={status === value ? "page" : undefined}
+              href={statusHref(value)}>{label}</a>
+          </li>
+        ))}
       </ul>
-
-      <nav class="admin-quick-filters" aria-label="Quick filters">
-        <span class="small text-body-secondary">Quick filters</span>
-        <a aria-current={attention === "no-photo" ? "true" : undefined} href="/admin/places?attention=no-photo">No listing photo</a>
-        <a aria-current={attention === "missing-image" ? "true" : undefined} href="/admin/places?attention=missing-image">Missing photo or alt text</a>
-        <a aria-current={attention === "missing-coordinates" ? "true" : undefined} href="/admin/places?attention=missing-coordinates">Missing coordinates</a>
-        {attention && <a class="link-secondary" href="/admin/places">Clear quick filter</a>}
-      </nav>
 
       <form class="admin-filter-form" method="get" action="/admin/places">
         {status && <input type="hidden" name="status" value={status} />}
-        {attention && <input type="hidden" name="attention" value={attention} />}
-        <div>
-          <label class="form-label" for="placeSearch">Search</label>
-          <input id="placeSearch" class="form-control" name="q" value={q} placeholder="Name or slug" />
+        <div class="place-search">
+          <label class="visually-hidden" for="placeSearch">Search</label>
+          <input id="placeSearch" type="search" data-live-search="places" class="form-control" name="q" value={q} maxlength="100" placeholder="Search by name or slug" />
         </div>
-        <div>
-          <label class="form-label" for="placeProvince">Province</label>
-          <select id="placeProvince" class="form-select" name="province">
-            <option value="0">All provinces</option>
-            {(provinces ?? []).map((province) => <option value={province.id} selected={province.id === provinceId}>{province.name_en}</option>)}
-          </select>
-        </div>
-        <div>
-          <label class="form-label" for="placeType">Type</label>
-          <select id="placeType" class="form-select" name="type">
-            <option value="">All types</option>
-            <option value="attraction" selected={type === "attraction"}>Attraction</option>
-            <option value="accommodation" selected={type === "accommodation"}>Accommodation</option>
-            <option value="restaurant" selected={type === "restaurant"}>Restaurant</option>
-          </select>
-        </div>
-        <div class="d-flex gap-2">
-          <button class="btn btn-outline-secondary" type="submit"><i class="fa-solid fa-filter me-2" aria-hidden="true"></i>Apply</button>
-          {(q || provinceId || type) && <a class="btn btn-outline-secondary" href={status ? "/admin/places?status=" + status : "/admin/places"}><i class="fa-solid fa-xmark me-2" aria-hidden="true"></i>Clear</a>}
-        </div>
+        <details open={extraFilters > 0}>
+          <summary><i class="fa-solid fa-sliders" aria-hidden="true"></i>Filters{extraFilters > 0 && " (" + extraFilters + ")"}</summary>
+          <div class="place-filters">
+            <label>
+              <span class="form-label">Province</span>
+              <select id="placeProvince" class="form-select" name="province">
+                <option value="">All provinces</option>
+                {(provinces ?? []).map(province => <option value={province.id} selected={province.id === provinceId}>{province.name_en}</option>)}
+              </select>
+            </label>
+            <label>
+              <span class="form-label">Type</span>
+              <select id="placeType" class="form-select" name="type">
+                <option value="">All types</option>
+                <option value="attraction" selected={type === "attraction"}>Attraction</option>
+                <option value="accommodation" selected={type === "accommodation"}>Accommodation</option>
+                <option value="restaurant" selected={type === "restaurant"}>Restaurant</option>
+              </select>
+            </label>
+            <label>
+              <span class="form-label">Needs review</span>
+              <select class="form-select" name="attention">
+                <option value="">Any</option>
+                <option value="no-photo" selected={attention === "no-photo"}>No listing photo</option>
+                <option value="missing-image" selected={attention === "missing-image"}>Missing photo or alt text</option>
+                <option value="missing-coordinates" selected={attention === "missing-coordinates"}>Missing coordinates</option>
+              </select>
+            </label>
+          </div>
+        </details>
+        <button class="btn btn-outline-secondary" type="submit">Apply</button>
       </form>
-
-      {!loadError && totalPages > 1 && <p class="small text-body-secondary mb-2">Showing {firstRecord}–{lastRecord} of {total} places</p>}
+      <div class="place-results">
+        {!loadError && <span role="status">{totalPages > 1 ? firstRecord + "–" + lastRecord + " of " : ""}{total} {total === 1 ? "place" : "places"}</span>}
+        {hasFilters ? <a href="/admin/places">Reset all</a> : <a href="/admin/places?attention=no-photo"><i class="fa-solid fa-filter me-1" aria-hidden="true"></i>No listing photo</a>}
+      </div>
       {!loadError && places.length > 0 && <div class="table-responsive">
-        <table class="table table-striped table-hover align-middle mb-0 admin-mobile-table">
+        <table class="table table-striped table-hover align-middle mb-0 admin-mobile-table place-list">
           <caption class="visually-hidden">Places in the catalogue</caption>
           <thead>
-            <tr><th scope="col">Name</th><th scope="col">Province</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col" class="text-end">Views</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+            <tr><th scope="col">Name</th><th scope="col">Province</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col" class="text-end">Views</th><th scope="col" class="text-end">Actions</th></tr>
           </thead>
           <tbody>
             {places.map((place) => (
@@ -145,15 +158,16 @@ const hasFilters = Boolean(status || attention || q || provinceId || type);
                     <strong class="d-block">{place.name_en}</strong>
                     <small lang="km" class="d-block text-body-secondary">{place.name_km}</small>
                   </a>
+                  <small class="d-md-none text-body-secondary">{place.province?.name_en ?? "—"} · {place.listing_type}</small>
                 </td>
-                <td data-label="Province">{place.province?.name_en ?? "—"}</td>
-                <td data-label="Type">{place.listing_type}</td>
+                <td class="d-none d-md-table-cell" data-label="Province">{place.province?.name_en ?? "—"}</td>
+                <td class="d-none d-md-table-cell" data-label="Type">{place.listing_type}</td>
                 <td data-label="Status">
                   <span class={"badge " + (place.publication_status === "published" ? "text-bg-success" : place.publication_status === "draft" ? "text-bg-warning" : "text-bg-secondary")}>
                     {place.publication_status}
                   </span>
                 </td>
-                <td class="text-end" data-label="Views">{place.views ?? 0}</td>
+                <td class="text-end" data-label="Views"><span>{place.views ?? 0} <span class="d-md-none">views</span></span></td>
                 <td class="text-end text-nowrap" data-label="Actions">
                   <div class="d-inline-flex gap-2">
                     <a class="btn btn-sm btn-outline-secondary" href={"/admin/places/" + place.id} aria-label={"Edit " + place.name_en}><i class="fa-solid fa-pen-to-square me-1" aria-hidden="true"></i>Edit</a>

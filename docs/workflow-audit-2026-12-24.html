@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CamboQuest · ការងារ Admin និងគេហទំព័រ · 24 Dec 2026</title>
+<style>
+:root{--brand:#c7000b;--ink:#202128;--muted:#555862;--paper:#f5f5f6;--line:#e7e7eb;--soft:#fff1f1}
+*{box-sizing:border-box}
+html{scroll-padding:15px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.85 "Segoe UI","Noto Sans Khmer","Khmer OS Siemreap","Leelawadee UI",sans-serif;overflow-wrap:anywhere}
+a{color:#ad0010;text-underline-offset:4px}a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid #226aab;outline-offset:3px}
+header,section,footer{background:white}
+.wrap{width:min(1064px,92%);margin:auto}
+nav,.row,.filters{display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap}
+nav{justify-content:space-between;padding:19px 0}
+nav a,.row a,.open{text-decoration:none;font-weight:600}
+nav a:hover,.row a:hover,.open:hover{text-decoration:underline}
+.brand{font:700 24px/1.25 "Segoe UI",Arial,sans-serif;letter-spacing:-1px}
+.brand span{color:var(--brand)}.brand b{font-weight:400}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.62;margin:5px 0 8px}
+h2{font-size:23px;line-height:1.65;margin:0 0 8px}
+h3{font-size:17px;margin:4px 0}
+.hero{padding:22px 0 29px;max-width:870px}
+.meta,.note,footer,small{font-size:14px;color:var(--muted)}
+.meta{font-weight:650;letter-spacing:.4px}
+section{margin:20px 0;border-radius:13px;padding:clamp(15px,3vw,32px)}
+.danger{background:var(--soft);padding:20px 24px}
+.danger h2{font-size:19px;color:#a1000d}
+.grid{display:grid;grid-template-columns:1.45fr 1fr;gap:26px}
+.steps{padding-left:22px;margin:9px 0}
+.steps li::marker{color:var(--brand);font-weight:700}
+li+li{margin-top:8px}
+aside{border-radius:10px;background:var(--paper);padding:16px 20px;align-self:start}
+aside p,.body p+p,#scope p+p{margin-top:9px}
+aside a{display:block;margin:6px 0}
+.button{background:var(--brand);padding:9px 17px;color:white;border-radius:7px}
+.button:hover{background:#92000a}
+.filters{padding:12px 0 7px;gap:9px}
+input,select,button{background:var(--paper);color:var(--ink);font:inherit;border-radius:8px;border:0;min-height:46px;padding:7px 12px;min-width:0;max-width:100%}
+input{flex:2 1 240px}select,button,summary{cursor:pointer}
+button{color:#99000c;font-weight:600}
+button:hover{background:var(--soft)}
+#total{display:block;color:var(--muted);margin-bottom:10px;font-size:14px}
+details{border-top:1px solid var(--line)}
+summary{padding:16px 3px;display:grid;grid-template-columns:46px minmax(0,1fr) 19px;gap:12px;align-items:center;list-style:none}
+summary:hover .title{color:var(--brand)}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";color:var(--muted);font:23px/1 Arial}
+details[open] summary:after{content:"−";color:var(--brand)}
+.tag{font:700 14px/1.4 "Segoe UI",sans-serif;text-align:center;border-radius:6px;padding:7px 0;color:#116154;background:#e5f5ed}
+[data-p="0"] .tag{background:var(--soft);color:#a1000d}
+[data-p="2"] .tag{background:#eeeef1;color:#50515a}
+.title{font-weight:650;font-size:18px;line-height:1.65}
+small{display:block;line-height:1.55;margin-bottom:3px}
+.body{padding:0 32px 22px 61px}
+.body p{max-width:86ch}
+.body b{margin-right:8px}
+.test{background:#f4f8f6;padding:10px 14px;border-radius:9px}
+.refs{margin:10px 0;color:#64666c;font:13px/1.65 Consolas,monospace;overflow-wrap:anywhere}
+.refs code{display:block}
+.road{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:15px 0 5px}
+.road h3{color:#97000b}
+footer{padding:19px 0}
+[hidden]{display:none!important}
+@media(max-width:750px){.grid,.road{grid-template-columns:1fr;gap:14px}.body{padding:0 0 20px}summary{grid-template-columns:37px minmax(0,1fr) 14px;gap:9px;padding:13px 0}.title{font-size:16px}.row{gap:8px 14px}.hero{padding-top:6px}section{margin:12px 0}select{flex:1 1 43%;font-size:15px}nav .row{font-size:14px}h2{font-size:21px}input{flex-basis:100%}aside{padding:12px 14px}.danger{padding:16px}}
+@media print{body{font-size:11pt;background:white}nav .row,.filters,.open,.button,#total,footer{display:none}section,.hero{padding:6px 0}.wrap{width:100%}details{break-inside:avoid}details::details-content{display:block!important;content-visibility:visible!important}summary{padding:6px 0}.body{padding-bottom:8px}.title{font-size:14pt}.refs{font-size:9pt}.danger{background:white}}
+</style>
+</head>
+<body>
+<header id="top"><div class="wrap">
+<nav><div class="brand"><span>Cambo</span><b>Quest</b></div>
+<div class="row"><a href="#banner">របៀបប្ដូររូប</a><a href="#findings">លទ្ធផល ២៩</a><a href="#plan">អាទិភាព</a><a href="#scope">វិធីពិនិត្យ</a></div></nav>
+<div class="hero"><p class="meta">WORKFLOW AUDIT　/　24 DEC 2026　/　LOCAL</p>
+<h1>ធ្វើការប្រចាំថ្ងៃក្នុង Admin ឱ្យលឿន និងមានសុវត្ថិភាព</h1>
+<p>ចាប់ផ្ដើមពីការការពារកំណែដែលកំពុងផ្សាយ។ បន្ទាប់មកបង្រួមការប្ដូរ Banner ការជ្រើសរូប និងការពិនិត្យអត្ថបទពីរភាសា។ របាយការណ៍នេះមាន ២១ ចំណុចសម្រាប់ Admin និង ៨ ចំណុចសម្រាប់អ្នកប្រើគេហទំព័រ។</p></div>
+</div></header>
+<main class="wrap">
+<section class="danger"><h2>ប្រយ័ត្នពេលប្រើ Save draft លើ Place ដែលកំពុង Live</h2>
+<p>ពេលសាកល្បង ការចុច Save draft ធ្វើឱ្យទំព័រសាធារណៈបង្ហាញ 404។ រហូតដល់មានកំណែដាច់ដោយឡែក សូមរៀបចំអត្ថបទថ្មីនៅក្រៅ Form ជាមុន។ ប្រើ Save changes លើទំព័រ Published នៅពេលត្រៀមឱ្យអ្នកទស្សនាឃើញការកែប៉ុណ្ណោះ។</p></section>
+<section id="banner">
+<div class="grid"><div>
+<h2>ប្ដូរ ឬបន្ថែមរូបលើទំព័រដើម</h2>
+<p class="note">សម្រាប់ Admin និង Super admin · តំណក្នុងផ្នែកនេះបើកគម្រោង Local</p>
+<ol class="steps">
+<li>ចូល <b>Content → Homepage banners</b>។ ចុច <b>Edit</b> លើ Event ដែលមាន ឬ <b>Add event banner</b> ដើម្បីបង្កើតថ្មី។</li>
+<li>ជ្រើស Event guide link ដើម្បីបំពេញចំណងជើងពីរភាសា ឬសរសេរដោយខ្លួនឯង។ Custom event គ្មានតំណទៅមគ្គុទ្ទេសក៍។</li>
+<li>នៅ <b>Schedule</b> ជ្រើសថ្ងៃដំបូង និងចុងក្រោយតាមម៉ោងកម្ពុជា។ ប្រើថ្ងៃដូចគ្នាសម្រាប់មួយថ្ងៃ។ លេខ Display order តូចបង្ហាញមុន។</li>
+<li>ចុច <b>Slides</b>។ ប្ដូររូបដោយជ្រើស File ថ្មីនៅ Slide ចាស់ ឬចុច <b>Add slide</b> ដើម្បីបន្ថែម។ បើមាន Mobile ចាស់ ត្រូវប្ដូរវាផង ឬជ្រើស <b>Use full desktop design</b>។ រង់ចាំ Upload រួចពិនិត្យរូប។</li>
+<li>Event ថ្មីចាប់ផ្ដើមជា Draft។ ជ្រើស <b>Published → Save banner</b> ពេលត្រៀមរួច។ បើចាប់ផ្ដើមថ្ងៃក្រោយ វានឹងបង្ហាញ Scheduled។ ជ្រើស Paused ហើយ Save ដើម្បីផ្អាក។</li>
+</ol>
+<div class="row"><a class="button" href="http://127.0.0.1:4321/admin/banners">បើក Homepage banners</a><a href="http://127.0.0.1:4321/admin/banners/new">បន្ថែម Event</a></div>
+</div>
+<aside><h3>ទំហំសម្រាប់អ្នករចនា</h3>
+<a download href="http://127.0.0.1:4321/banner-templates/desktop.svg">Desktop · 1920 × 900 px · SVG</a>
+<a download href="http://127.0.0.1:4321/banner-templates/mobile.svg">Mobile · 1080 × 1200 px · SVG</a>
+<p>Desktop ចាំបាច់សម្រាប់គ្រប់ Slide។ Mobile ជាជម្រើស។ អាចដាក់ ១–៨ Slide ក្នុង Event មួយ និងកំណត់ ៣–៣០ វិនាទីក្នុងមួយ Slide។</p>
+<p>JPEG, PNG ឬ WebP រហូតដល់ 4 MB ក្នុងមួយរូប។ លុបគំនូសណែនាំ SVG មុន Export។ Upload រូប Event តាម Slides ផ្ទាល់។</p>
+<a download href="http://127.0.0.1:4321/banner-templates/guide.svg">Place / Province · 1740 × 1200 px · SVG</a>
+<p>រូបមគ្គុទ្ទេសក៍ប្រើ Media library រួចជ្រើសក្នុង Form របស់ Place ឬ Province។ ទំហំនេះជាទំហំណែនាំ។</p>
+<p><b>ពេលគ្មាន Event កំពុងផ្សាយ</b> រូប Angkor Wat ត្រឡប់មកវិញ។ ការប្ដូរលំនាំដើមជាអចិន្ត្រៃយ៍នៅតែត្រូវកែតាមកូដ។</p>
+<p>ផ្ទៀងផ្ទាត់ទំព័រដើម <a style="display:inline" href="http://127.0.0.1:4321/km">ខ្មែរ</a> និង <a style="display:inline" href="http://127.0.0.1:4321/en">English</a> លើទូរសព្ទ និង Desktop។</p>
+</aside></div></section>
+<section id="plan"><h2>លំដាប់ការងារដែលបានណែនាំ</h2>
+<div class="road"><div><h3>P0 · ការពារការងារ</h3><p>ការពារកំណែ Live រក្សាអត្ថបទពេល Save បរាជ័យ និងការពារការកែជាន់គ្នា។ ត្រូវសាកល្បងជាមួយ Editor និង Admin ដាច់ដោយឡែក។</p></div>
+<div><h3>P1 · កាត់បន្ថយជំហាន</h3><p>ធ្វើ Banner និង Media ជាមុន។ បន្ទាប់មក Preview ពីរភាសា ការងារថ្ងៃនេះ និងស្វែងរក។ វាស់ពេលដែលត្រូវចំណាយសម្រាប់ប្ដូររូប និងពិនិត្យ Place ចំនួន ៥។</p></div>
+<div><h3>P2 · ពង្រីកតាមតម្រូវការ</h3><p>អញ្ជើញបុគ្គលិក ការកែច្រើនជួរ និងរបាយការណ៍។ សាកល្បងឧបករណ៍សម្រាប់អ្នកទេសចរដោយផ្អែកលើការប្រើប្រាស់ជាក់ស្ដែង។</p></div></div></section>
+<section id="findings"><h2>លទ្ធផលតាមលំហូរការងារ</h2>
+<p>ចុចលើចំណុចនីមួយៗដើម្បីមើលអ្វីដែលបានរកឃើញ សំណើកែ និងវិធីសាកល្បង។ តំណទៅអេក្រង់បច្ចុប្បន្នបើកលើ Local។</p>
+<div class="filters" id="filters" hidden>
+<input type="search" id="term" aria-label="ស្វែងរកក្នុងរបាយការណ៍" placeholder="ស្វែងរក Banner, Draft, រូបភាព…">
+<select id="area" aria-label="ផ្នែក"><option value="">គ្រប់ផ្នែក</option><option>Admin</option><option>Website</option></select>
+<select id="priority" aria-label="អាទិភាព"><option value="">គ្រប់អាទិភាព</option><option value="0">P0 · បន្ទាន់</option><option value="1">P1 · ប្រចាំថ្ងៃ</option><option value="2">P2 · បន្ទាប់</option></select>
+<button id="reset">កំណត់ឡើងវិញ</button><button id="expand">បើកទាំងអស់</button>
+</div><output id="total" aria-live="polite"></output>
+
+<details data-area="Admin" data-p="0" id="Admin-1" open>
+<summary><span class="tag">P0</span><span><small>Admin · Places · Provinces　/　Mock · SQL</small><span class="title">រក្សាកំណែ Live ពេលសរសេរ Draft</span></span></summary>
+<div class="body"><p>នៅក្នុងតេស្ត Save draft បានប្ដូរ Place ពី Published ទៅ Draft។ ទំព័រដែលធ្លាប់បើកបានឆ្លើយ 404 រហូតដល់ Publish វិញ។ ខាង Province ក៏សរសេរស្ថានភាព Draft លើកំណត់ត្រាដើមដែរ។ Editor ឃើញ Save draft ជាប៊ូតុងចម្បង។</p><p><b>សំណើកែ</b> បង្ហាញការព្រមានមុនប្ដូរស្ថានភាពភ្លាម។ បន្ទាប់មករក្សាកំណែធ្វើការដាច់ពីកំណែសាធារណៈ។ មានតែអ្នកមានសិទ្ធិទើបអាច Publish ឬដកចេញពីការផ្សាយ។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> Editor កែអត្ថបទខ្មែរ ហើយ Save draft។ URL សាធារណៈទាំងពីរភាសានៅតែបង្ហាញកំណែចាស់ រហូត Admin អនុម័ត។</p>
+<div class="refs"><code>src/components/admin/EditorToolbar.astro</code><code>src/pages/api/admin/provinces/[id].ts</code><code>supabase/migrations/20261222010000_align_admin_publishing.sql</code></div>
+<a class="open" href="http://127.0.0.1:4321/admin/places">បើក /admin/places ↗</a></div>
+</details>
+
+<details data-area="Admin" data-p="0" id="Admin-2">
+<summary><span class="tag">P0</span><span><small>Admin · Editors　/　Mock · Browser</small><span class="title">រក្សាអត្ថបទពេល Save មិនជោគជ័យ</span></span></summary>
+<div class="body"><p>ការផ្ញើ Place ជាមួយតំណប្រភពមិនត្រឹមត្រូវបានបញ្ជូនត្រឡប់ទៅទិន្នន័យចាស់។ អត្ថបទថ្មីដែលបានផ្ញើជាមួយគ្នាបាត់ពី Form។ បន្ថែម Slide ហើយចុច Cancel ក៏ចាកចេញភ្លាម។</p><p><b>សំណើកែ</b> រក្សាតម្លៃក្នុង Form ពេល Server បដិសេធ បង្ហាញកំហុសជាប់វាល និងព្រមានមុនចាកចេញ។ បន្ថែមការស្ដារ Draft លើ Server ក្រោយបំបែកកំណែ Live។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> កែ ៣ វាល ដាក់ URL ខុស ហើយ Save។ កែតែ URL រួចផ្ញើម្ដងទៀតបាន។ ចាកចេញពេលមានការកែដែលមិនទាន់ Save ត្រូវអាចបោះបង់ការចាកចេញបាន។</p>
+<div class="refs"><code>src/pages/api/admin/places/[id].ts</code><code>src/pages/api/admin/provinces/[id].ts</code><code>src/components/admin/EditorToolbar.astro</code><code>src/pages/admin/banners/[id].astro</code></div>
+<a class="open" href="http://127.0.0.1:4321/admin/places">បើក /admin/places ↗</a></div>
+</details>
+
+<details data-area="Admin" data-p="0" id="Admin-3">
+<summary><span class="tag">P0</span><span><small>Admin · Editors　/　Mock · Code</small><span class="title">ទប់ស្កាត់ការសរសេរជាន់គ្នា</span></span></summary>
+<div class="body"><p>ពេលផ្ញើការកែ Place ពីរកំណែជាប់គ្នា Server ទទួលទាំងពីរ ហើយកំណែចុងក្រោយជាន់លើកំណែទីមួយ។ Banner បដិសេធកំណែចាស់បានត្រឹមត្រូវ។ Form Place និង Province មិនផ្ញើលេខកំណែសម្រាប់ប្រៀបធៀបទេ។</p><p><b>សំណើកែ</b> ពិនិត្យកំណែដើមនៅពេលសរសេរ ក្នុងប្រតិបត្តិការតែមួយជាមួយ Guide។ បង្ហាញអ្វីដែលបានផ្លាស់ប្ដូរ និងឱ្យអ្នកកែជ្រើសរើសកំណែ។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> បើកកំណត់ត្រាដូចគ្នាពីរ Tab។ ទីមួយ Save បាន។ ទីពីរឃើញការជូនដំណឹង ហើយអាចចម្លងការកែរបស់ខ្លួនបាន។</p>
+<div class="refs"><code>src/pages/api/admin/places/[id].ts</code><code>src/pages/api/admin/provinces/[id].ts</code><code>src/pages/admin/banners/[id].astro</code></div>
+<a class="open" href="http://127.0.0.1:4321/admin/provinces">បើក /admin/provinces ↗</a></div>
+</details>
+
+<details data-area="Admin" data-p="1" id="Admin-4">
+<summary><span class="tag">P1</span><span><small>Admin · Homepage banners　/　GET · Code</small><span class="title">ប្ដូរ Banner លំនាំដើមឱ្យបានផ្ទាល់</span></span></summary>
+<div class="body"><p>គេហទំព័រទាំងពីរភាសាកំពុងប្រើរូប Angkor Wat លំនាំដើម។ Manage នាំទៅកាលវិភាគ Event។ គ្មានប៊ូតុងកែរូបលំនាំដើម។</p><p><b>សំណើកែ</b> លើ Dashboard បែងចែក Change default image និង Schedule event។ អាចកែរូប Desktop និង Mobile ដាច់គ្នា មាន Preview និង Restore original។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> ប្ដូរលំនាំដើមម្ដង។ Event មានអាទិភាពនៅថ្ងៃផ្សាយ។ ពេលចប់ រូបលំនាំដើមថ្មីត្រឡប់មកវិញដោយស្វ័យប្រវត្តិ។</p>
+<div class="refs"><code>src/pages/[lang]/index.astro</code><code>src/pages/admin/index.astro</code><code>src/components/HomepageBanners.astro</code></div>
+<a class="open" href="http://127.0.0.1:4321/admin/banners">បើក /admin/banners ↗</a></div>
+</details>
+
+<details data-area="Admin" data-p="1" id="Admin-5">
+<summary><span class="tag">P1</span><span><small>Admin · Media · Banners　/　Mock · Code</small><span class="title">ជ្រើសរូបបានពីកន្លែងតែមួយ</span></span></summary>
+<div class="body"><p>រូប 1920 × 900 ដែល Upload តាម Media library ជោគជ័យ មិនមានក្នុង Desktop design។ តាម Slides វាឆ្លងការត្រួតពិនិត្យទំហំ ហើយប្រើបាន។ កន្លែងជ្រើសរូបបង្ហាញត្រឹម ១០០ ឯកសារថ្មី ខណៈ Media ទាញ ៥០០។</p><p><b>សំណើកែ</b> បន្ថែម Use as banner និងប្រអប់ជ្រើសរូបដែលមើលឃើញ Thumbnail។ ផ្ទៀងផ្ទាត់ទំហំរូបពិត និងគុណភាព មុនអនុញ្ញាតឱ្យប្រើឡើងវិញ។ មានការស្វែងរកគ្រប់ទំព័រ។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> រូបដែលសមអាចប្រើឡើងវិញដោយមិន Upload ម្ដងទៀត។ រូបខុសទំហំបង្ហាញទំហំពិត និងទំហំត្រូវការ។ សាកល្បងរូបចាស់ជាង ១០០ ផង។</p>
+<div class="refs"><code>src/pages/api/admin/media.ts</code><code>src/lib/admin-media.ts</code><code>src/components/admin/BannerSlide.astro</code><code>src/pages/admin/media.astro</code></div>
+<a class="open" href="http://127.0.0.1:4321/admin/media">បើក /admin/media ↗</a></div>
+</details>
+
+<details data-area="Admin" data-p="1" id="Admin-6">
+<summary><span class="tag">P1</span><span><small>Admin · Homepage banners　/　Browser · Code</small><span class="title">ឃើញលទ្ធផលមុនបង្ហោះ</span></span></summary>
+<div class="body"><p>ក្នុង Form មាន Thumbnail រូបនីមួយៗ។ View homepage បើកអ្វីដែលកំពុង Live។ មិនអាចសាក Draft ជាមួយអក្សរ តំណ ល្បឿន និង Event ផ្សេងលើថ្ងៃដែលបានជ្រើស។</p><p><b>សំណើកែ</b> បង្កើត Preview ពីការកែបច្ចុប្បន្ន។ អាចប្ដូរថ្ងៃ កុំព្យូទ័រ ឬទូរសព្ទ និង EN ឬខ្មែរ។ បង្ហាញលំដាប់សរុបពេលថ្ងៃផ្សាយជាន់គ្នា។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> Preview ថ្ងៃមុនចាប់ផ្ដើម ថ្ងៃដំបូង ថ្ងៃចុងក្រោយ និងថ្ងៃបន្ទាប់។ គ្រប់ករណីមិនត្រូវប្ដូរទំព័រពិត។</p>
+<div class="refs"><code>src/pages/admin/banners/[id].astro</code><code>src/lib/homepage-banners.ts</code><code>src/components/HomepageBanners.astro</code></div>
+<a class="open" href="http://127.0.0.1:4321/admin/banners/new">បើក /admin/banners/new ↗</a></div>
+</details>
+
+<details data-area="Admin" data-p="1" id="Admin-7">
+<summary><span class="tag">P1</span><span><small>Admin · Homepage banners　/　Browser</small><span class="title">កែ Slide នៅលើទូរសព្ទឱ្យលឿន</span></span></summary>
+<div class="body"><p>Form គំរូ ២ Slide នៅអេក្រង់ 390 × 844 មានកម្ពស់ 3023 px។ Add slide នៅចម្ងាយប្រហែល 2842 px ពីដើមទំព័រ។ តំណ Slides ជួយរំកិល ប៉ុន្តែនៅត្រូវឆ្លងកាត់រូប និងទម្រង់ច្រើន។</p><p><b>សំណើកែ</b> ដាក់បញ្ជីរូបតូច និង Add slide នៅលើផ្នែក Slides។ បើកតែ Slide ដែលកំពុងកែ។ ផ្ដល់ Replace desktop, Replace mobile និង Undo remove។ រក្សាព្រួញរៀបលំដាប់។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> ជ្រើស Slide ទី ៨ ដោយមិនរំកិលកាត់ Form ៧ និងអាចជំនួសរូបមួយដោយទុករូបផ្សេងដដែល។</p>
+<div class="refs"><code>src/pages/admin/banners/[id].astro</code><code>src/components/admin/BannerSlide.astro</code></div>
+<a class="open" href="http://127.0.0.1:4321/admin/banners">បើក /admin/banners ↗</a></div>
+</details>
+
+<details data-area="Admin" data-p="1" id="Admin-8">
+<summary><span class="tag">P1</span><span><small>Admin · Event schedule　/　Code</small><span class="title">ប្រើ Event ចាស់ឡើងវិញ</span></span></summary>
+<div class="body"><p>បញ្ជីរៀបតាមថ្ងៃបញ្ចប់។ មាន ៣០ កំណត់ត្រាក្នុងមួយទំព័រ។ ស្ថានភាព Live, Scheduled, Ended, Paused និង Draft អាចមើលបាន តែមិនមានតម្រងថ្ងៃ ឬឈ្មោះ និងមិនមាន Duplicate។</p><p><b>សំណើកែ</b> បន្ថែម Today, Upcoming, Ended និងប្រអប់ស្វែងរក។ Duplicate as draft ចម្លងរូប និងចំណងជើង ឱ្យជ្រើសថ្ងៃថ្មី។ បង្ហាញសញ្ញាថ្ងៃជាន់គ្នា។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> ចម្លងបុណ្យចូលឆ្នាំចាស់ជាកំណែ Draft កំណត់ថ្ងៃថ្មី ដោយរក្សា Event ដើម និងមិនផ្សាយភ្លាម។</p>
+<div class="refs"><code>src/pages/admin/banners.astro</code><code>src/lib/homepage-banners.ts</code></div>
+<a class="open" href="http://127.0.0.1:4321/admin/banners">បើក /admin/banners ↗</a></div>
+</details>
+
+<details data-area="Admin" data-p="1" id="Admin-9">
+<summary><span class="tag">P1</span><span><small>Admin · Places · Provinces　/　Browser · Code</small><span class="title">ពិនិត្យភាសាខ្មែរ និងអង់គ្លេសមុន Publish</span></span></summary>
+<div class="body"><p>Preview បើកទិន្នន័យដែលបាន Save។ ខ្លឹមសារសំខាន់ៗក្នុង Preview ប្រើភាសាអង់គ្លេស។ Public page ទៅផ្លូវ /en។ លើទូរសព្ទ Preview និង Publish ស្ថិតក្រោម More actions។</p><p><b>សំណើកែ</b> Preview ជាមួយទម្រង់ទំព័រពិតពី Form បច្ចុប្បន្ន អាចប្ដូរភាសា និងទំហំអេក្រង់។ បង្ហាញវាលខ្វះតាមភាសា និងផ្លូវទៅកែផ្ទាល់។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> កែចំណងជើងខ្មែរ ហើយបើក Preview មុន Save។ ត្រូវឃើញអត្ថបទថ្មី អក្សរមិនដាច់ និងការផ្សាយពិតមិនផ្លាស់ប្ដូរ។</p>
+<div class="refs"><code>src/pages/admin/places/[id]/preview.astro</code><code>src/pages/admin/provinces/[id]/preview.astro</code><code>src/components/admin/EditorToolbar.astro</code></div>
+<a class="open" href="http://127.0.0.1:4321/admin/provinces">បើក /admin/provinces ↗</a></div>
+</details>
+
+<details data-area="Admin" data-p="1" id="Admin-10">
+<summary><span class="tag">P1</span><span><small>Admin · Dashboard　/　Browser · Code</small><span class="title">បង្ហាញការងារដែលត្រូវធ្វើថ្ងៃនេះ</span></span></summary>
+<div class="body"><p>មាន Quick actions, ចំនួន Place ខ្វះរូប ព័ត៌មានទីតាំង និង Draft។ Recent activity បង្ហាញលេខកំណត់ត្រា។ ការងារខេត្ត Banner ជិតផុតថ្ងៃ និង Campaign ត្រូវបើកមើលដោយឡែក។</p><p><b>សំណើកែ</b> ដាក់ប្រអប់ Today មានការងារតាមសិទ្ធិ ឈ្មោះកំណត់ត្រា ថ្ងៃផុតកំណត់ និងតំណទៅកែ។ បន្ថែម Continue editing សម្រាប់កិច្ចការចុងក្រោយ។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> ចុចមួយដងពី Dashboard ទៅវាលដែលខ្វះ ឬ Banner ដែលផុតថ្ងៃស្អែក។ Editor មិនឃើញព័ត៌មាន Business។</p>
+<div class="refs"><code>src/pages/admin/index.astro</code><code>src/lib/admin-business.ts</code></div>
+<a class="open" href="http://127.0.0.1:4321/admin">បើក /admin ↗</a></div>
+</details>
+
+<details data-area="Admin" data-p="1" id="Admin-11">
+<summary><span class="tag">P1</span><span><small>Admin · Places · Media　/　Code</small><span class="title">Upload ពេលកំពុងកែ Place ឬ Province</span></span></summary>
+<div class="body"><p>Form ជ្រើសរូបថ្មីៗ ឬបញ្ចូល URL។ បើមិនទាន់មានរូប ត្រូវបើក Media ផ្សេង។ ទំហំ 1740 × 1200 ជាទំហំណែនាំ។</p><p><b>សំណើកែ</b> បន្ថែម Upload here, Crop preview និងកន្លែងដាក់ Alt EN/KM និង Credit ក្នុងប្រអប់តែមួយ។ អាចជ្រើសរូបដែលមានរួចបាន។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> ចាប់ផ្ដើមពី Place កែអត្ថបទ ជ្រើសរូបថ្មី និងរក្សាទុកដោយមិនចាកចេញពី Form។</p>
+<div class="refs"><code>src/components/admin/AdminMediaUrlField.astro</code><code>src/pages/admin/media.astro</code></div>
+<a class="open" href="http://127.0.0.1:4321/admin/places">បើក /admin/places ↗</a></div>
+</details>
+
+<details data-area="Admin" data-p="1" id="Admin-12">
+<summary><span class="tag">P1</span><span><small>Admin · Global search　/　Code</small><span class="title">ស្វែងរកការងាររបស់ Admin បានផ្ទាល់</span></span></summary>
+<div class="body"><p>ការណែនាំមាន Place, Province, ឈ្មោះដៃគូ និងម៉ឺនុយតាមសិទ្ធិ។ Enter ផ្ញើទៅ Places។ វាយឈ្មោះ Event, Campaign ឬឯកសារមិនអាចបើកកំណត់ត្រាផ្ទាល់។</p><p><b>សំណើកែ</b> ដាក់ក្រុម Results ជាមួយប្រភេទ និងស្ថានភាព បន្ថែម Event, Campaign និងរូប។ បញ្ជាក់ថា Enter នឹងបើកអ្វី និងមានជម្រើស See all តាមប្រភេទ។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> ស្វែងរកឈ្មោះ Event ជាខ្មែរ ហើយចូល Edit តែម្ដង។ សាកល្បងម្តងទៀតជាមួយ Editor ហើយមិនឃើញកំណត់ត្រាហាមឃាត់។</p>
+<div class="refs"><code>src/scripts/live-search.ts</code><code>src/lib/search-catalogue.ts</code><code>src/layouts/AdminLayout.astro</code></div>
+<a class="open" href="http://127.0.0.1:4321/admin">បើក /admin ↗</a></div>
+</details>
+
+<details data-area="Admin" data-p="1" id="Admin-13">
+<summary><span class="tag">P1</span><span><small>Admin · Places · Provinces　/　Code</small><span class="title">ពិនិត្យ Draft ជាបន្តបន្ទាប់</span></span></summary>
+<div class="body"><p>Places មានតម្រងល្អ បញ្ជី ៥០ ក្នុងមួយទំព័រ និងតំណត្រឡប់ទៅតម្រងដើម។ Next ក្នុង Editor ប្ដូរផ្នែកនៃកំណត់ត្រាដដែល។</p><p><b>សំណើកែ</b> បន្ថែម Save &amp; next place និង Back to review queue ជាមួយលេខរៀង។ រក្សាតម្រង ស្ថានភាព និងទីតាំងអាន។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> កែទិន្នន័យខ្វះរូប ៥ កន្លែងជាប់គ្នាដោយមិនបើកបញ្ជីឡើងវិញ ហើយមិនរំលងជួរដែលបានផ្លាស់ទី។</p>
+<div class="refs"><code>src/pages/admin/places.astro</code><code>src/pages/admin/provinces.astro</code><code>src/components/admin/EditorToolbar.astro</code></div>
+<a class="open" href="http://127.0.0.1:4321/admin/places?attention=missing-image">បើក /admin/places?attention=missing-image ↗</a></div>
+</details>
+
+<details data-area="Admin" data-p="1" id="Admin-14">
+<summary><span class="tag">P1</span><span><small>Admin · Activity log　/　Code</small><span class="title">ស្គាល់អ្នកកែ និងអាចស្ដារកំណែ</span></span></summary>
+<div class="body"><p>បង្ហាញសកម្មភាពចុងក្រោយ ១០០ មានតម្រង Action។ មិនបង្ហាញឈ្មោះអ្នកកែ។ Banner នាំទៅបញ្ជីរួម។ គ្មានជម្រើសមើលតម្លៃមុនកែ ឬស្ដារកំណែ។</p><p><b>សំណើកែ</b> បង្ហាញឈ្មោះអ្នកកែតាមសិទ្ធិ ឈ្មោះមាតិកា ម៉ោងកម្ពុជា តម្រងថ្ងៃ និងប្រវត្តិតាមកំណត់ត្រា។ ប្រៀបធៀប ហើយស្ដារជា Draft។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> រកកំហុសមួយតាមថ្ងៃ និងឈ្មោះ។ ត្រឡប់ទៅកំណែត្រឹមត្រូវដោយរក្សាប្រវត្តិ និងមិនបង្ហាញទំនាក់ទំនងឯកជន។</p>
+<div class="refs"><code>src/pages/admin/activity.astro</code><code>src/lib/admin-business.ts</code></div>
+<a class="open" href="http://127.0.0.1:4321/admin/activity">បើក /admin/activity ↗</a></div>
+</details>
+
+<details data-area="Admin" data-p="1" id="Admin-15">
+<summary><span class="tag">P1</span><span><small>Admin · Events · Content　/　Browser · Code</small><span class="title">បង្កើតទំព័រព្រឹត្តិការណ៍ពី Admin</span></span></summary>
+<div class="body"><p>Custom event មានរូប និងចំណងជើង តែគ្មានតំណ។ Event guide link យកពីបញ្ជីក្នុងកូដ។ ទំព័របុណ្យប្រើថ្ងៃធម្មតាប្រចាំឆ្នាំ ខុសពីថ្ងៃដែលកំណត់លើ Banner។</p><p><b>សំណើកែ</b> បង្កើត Events មានថ្ងៃពិត ទីតាំង អត្ថបទពីរភាសា ប្រភព និងស្ថានភាពផ្សាយ។ ភ្ជាប់ Banner ទៅ Event មួយដោយប្រើទិន្នន័យដូចគ្នា។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> ចុច Banner ដែលទើបបង្កើតនៅ /km និង /en ទៅថ្ងៃនិងទីតាំងដូចគ្នា។ ការកែថ្ងៃ Event ត្រូវបង្ហាញថាតើប៉ះពាល់ដល់ Banner ណាខ្លះ។</p>
+<div class="refs"><code>src/pages/admin/banners/[id].astro</code><code>src/pages/[lang]/events.astro</code><code>src/data/events-data.ts</code><code>src/pages/[lang]/index.astro</code></div>
+<a class="open" href="http://127.0.0.1:4321/admin/banners/new">បើក /admin/banners/new ↗</a></div>
+</details>
+
+<details data-area="Admin" data-p="1" id="Admin-16">
+<summary><span class="tag">P1</span><span><small>Admin · Partners · Campaigns　/　Mock · SQL</small><span class="title">ដឹងហេតុអ្វី Campaign មិនទាន់បង្ហាញ</span></span></summary>
+<div class="body"><p>កំណត់អង្គភាពមុន បន្ទាប់មកបង្កើត Campaign។ ស្ថានភាព Active មិនបញ្ជាក់ថាបង្ហាញសាធារណៈជានិច្ចទេ។ ត្រូវពិនិត្យ Show credit, ថ្ងៃ Place, Province និងសិទ្ធិរបស់កម្មវិធី Affiliate។</p><p><b>សំណើកែ</b> បន្ថែមផ្ទាំង Public visibility បង្ហាញមូលហេតុនីមួយៗ និងតំណទៅកែ។ ផ្ដល់ការស្វែងរកតាមឈ្មោះ ស្ថានភាពជាក់ស្ដែង និងថ្ងៃ។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> បើក Campaign អនុម័តហើយ តែមិនបានធីកបង្ហាញ។ គួរឃើញ Private និងជំហានបន្ទាប់។ កុំបើកការបង្ហាញដោយស្វ័យប្រវត្តិ។</p>
+<div class="refs"><code>src/pages/admin/campaigns.astro</code><code>src/pages/admin/campaigns/[id].astro</code><code>src/lib/partnerships.ts</code><code>supabase/migrations/20261223020154_affiliate_campaigns.sql</code></div>
+<a class="open" href="http://127.0.0.1:4321/admin/campaigns">បើក /admin/campaigns ↗</a></div>
+</details>
+
+<details data-area="Admin" data-p="2" id="Admin-17">
+<summary><span class="tag">P2</span><span><small>Admin · Affiliate clicks　/　Code</small><span class="title">ធ្វើរបាយការណ៍ប្រចាំខែ</span></span></summary>
+<div class="body"><p>មាន Today, 7, 30, 90 ថ្ងៃ និង All time ព្រមទាំងតម្រងដៃគូ។ គ្មានកាលបរិច្ឆេទជាក់លាក់ ឬទាញ CSV ពីផ្ទាំងនេះ។</p><p><b>សំណើកែ</b> បន្ថែម This month, Last month, ចន្លោះថ្ងៃ និង CSV សម្រាប់ទិន្នន័យសរុប។ បញ្ជាក់ថាវាជាចំនួនចុច។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> ទាញ CSV ខែមុន ហើយផ្ទៀងផ្ទាត់ចំនួនសរុបនឹងតារាងក្រោមតម្រងដូចគ្នា។</p>
+<div class="refs"><code>src/pages/admin/affiliate-clicks.astro</code></div>
+<a class="open" href="http://127.0.0.1:4321/admin/affiliate-clicks">បើក /admin/affiliate-clicks ↗</a></div>
+</details>
+
+<details data-area="Admin" data-p="2" id="Admin-18">
+<summary><span class="tag">P2</span><span><small>Admin · Staff · Sign in　/　Code</small><span class="title">បន្ថែមបុគ្គលិក និងស្ដារគណនី</span></span></summary>
+<div class="body"><p>Super admin អាចប្ដូរ Role និង Active សម្រាប់គណនីដែលបានភ្ជាប់។ គ្មាន Invite នៅក្នុង Administrators និងគ្មាន Forgot password នៅទំព័រ Login។</p><p><b>សំណើកែ</b> បន្ថែម Invite ជាមួយអ៊ីមែល សិទ្ធិ រយៈពេល និងប្រវត្តិ។ ផ្ដល់ Forgot password និងដំណើរការស្ដារតាមអ៊ីមែល។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> សាក Invite, ផុតកំណត់, លុបចោល និងស្ដារគណនីគំរូក្នុងបរិស្ថានសាកល្បង។ រក្សាការការពារ Super admin ចុងក្រោយ។</p>
+<div class="refs"><code>src/pages/admin/login.astro</code><code>src/pages/admin/users.astro</code><code>src/pages/api/admin/users/[id].ts</code></div>
+<a class="open" href="http://127.0.0.1:4321/admin/users">បើក /admin/users ↗</a></div>
+</details>
+
+<details data-area="Admin" data-p="2" id="Admin-19">
+<summary><span class="tag">P2</span><span><small>Admin · Settings · Contact　/　Code</small><span class="title">រកការកំណត់ព័ត៌មានទំនាក់ទំនងឱ្យឆាប់</span></span></summary>
+<div class="body"><p>ម៉ឺនុយ Settings បើកទំព័រ Account details។ នៅក្រោមគណនីផ្ទាល់ខ្លួនមានវាល Public contact email សម្រាប់ Admin។</p><p><b>សំណើកែ</b> បែងចែក My account និង Site settings។ បង្ហាញទីតាំងដែលប្រើអ៊ីមែលព្រមទាំងតំណ EN/KM។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> ស្វែងរក Contact ក្នុង Admin បាន ហើយអាចទៅកែអាសយដ្ឋានសាធារណៈដោយមិនច្រឡំជាមួយអ៊ីមែល Login។</p>
+<div class="refs"><code>src/pages/admin/settings.astro</code><code>src/layouts/AdminLayout.astro</code></div>
+<a class="open" href="http://127.0.0.1:4321/admin/settings#public-contact">បើក /admin/settings#public-contact ↗</a></div>
+</details>
+
+<details data-area="Admin" data-p="2" id="Admin-20">
+<summary><span class="tag">P2</span><span><small>Admin · Catalogue　/　Code</small><span class="title">កែតម្រូវកំណត់ត្រាច្រើនក្នុងមួយលើក</span></span></summary>
+<div class="body"><p>បញ្ជី Places និង Provinces កែម្ដងមួយ។ មិនមានជម្រើសជ្រើសច្រើន ឬគំរូនាំចូល CSV ក្នុង Admin។</p><p><b>សំណើកែ</b> ចាប់ផ្ដើមពី Export និង Assign for review។ បន្ថែម Import as drafts ជាមួយតារាងបង្ហាញការប្រែប្រួល Duplicate និងកំហុសមុនរក្សាទុក។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> CSV មានជួរស្ទួន និងខុស ត្រូវបង្ហាញលេខជួរ។ ទិន្នន័យត្រឹមត្រូវរក្សាទុកជា Draft ដោយមិនជាន់កំណែ Live។</p>
+<div class="refs"><code>src/pages/admin/places.astro</code><code>src/pages/admin/provinces.astro</code></div>
+<a class="open" href="http://127.0.0.1:4321/admin/places">បើក /admin/places ↗</a></div>
+</details>
+
+<details data-area="Admin" data-p="2" id="Admin-21">
+<summary><span class="tag">P2</span><span><small>Admin · Admin · Language　/　Browser · Code</small><span class="title">គាំទ្រអ្នកធ្វើការជាភាសាខ្មែរ</span></span></summary>
+<div class="body"><p>មាតិកាមានពីរភាសា ប៉ុន្តែម៉ឺនុយ និងសារជួយក្នុង Admin ភាគច្រើនជាអង់គ្លេស។</p><p><b>សំណើកែ</b> ចាប់ផ្ដើមបកប្រែសកម្មភាពសំខាន់ៗ ស្ថានភាព និងសារកំហុស។ តម្រង Missing Khmer និង Missing English ជួយពិនិត្យពាក្យបកប្រែ។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> អ្នកប្រើ UI ខ្មែរអាចធ្វើការពីបញ្ជី Draft រហូតដល់ Preview ទាំងពីរភាសានៅអេក្រង់ 390 px។</p>
+<div class="refs"><code>src/layouts/AdminLayout.astro</code><code>src/scripts/admin-publish-issues.ts</code></div>
+<a class="open" href="http://127.0.0.1:4321/admin">បើក /admin ↗</a></div>
+</details>
+<details data-area="Website" data-p="1" id="Website-1">
+<summary><span class="tag">P1</span><span><small>Website · Search · Explore　/　Browser · GET</small><span class="title">ឱ្យលទ្ធផលដំបូងស្របគ្នានឹង Search all</span></span></summary>
+<div class="body"><p>វាយ A ឃើញ Angkor Wat មួយ។ ចូល Search all ឃើញ ៤២ ក្នុងចំណោម ៤២។ វាយ អង្គរ ឃើញ ២ ឈ្មោះ តែបញ្ជីពេញមាន ៦។ ប្រអប់ណែនាំស្វែងរកតាមឈ្មោះ ខណៈបញ្ជីពេញស្វែងរកសេចក្ដីសង្ខេបផង។</p><p><b>សំណើកែ</b> ដាក់ឈ្មោះផ្គូផ្គងមុនគេ ក្នុងបញ្ជីពេញនិងការណែនាំ។ សម្រាប់មួយតួអក្សរ កំណត់ត្រឹមឈ្មោះផ្ដើម។ បែងចែកលទ្ធផលដែលផ្គូផ្គងតែក្នុងអត្ថបទ។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> សាក A, អង្គរ, Siem-Reap និងគ្មានលទ្ធផលទាំងពីរភាសា។ Enter រក្សាតម្រង ហើយលទ្ធផលណែនាំមិនត្រូវបាត់ពីជួរដំបូង។</p>
+<div class="refs"><code>src/lib/search-index.ts</code><code>src/lib/catalog.ts</code><code>src/pages/[lang]/explore.astro</code></div>
+<a class="open" href="http://127.0.0.1:4321/en/explore?q=A">បើក /en/explore?q=A ↗</a></div>
+</details>
+
+<details data-area="Website" data-p="1" id="Website-2">
+<summary><span class="tag">P1</span><span><small>Website · Search · Publishing　/　Mock · Code</small><span class="title">ធ្វើបច្ចុប្បន្នភាពលទ្ធផលក្រោយ Publish</span></span></summary>
+<div class="body"><p>សាក Publish ឡើងវិញ ទំព័របើកបាន 200 តែបញ្ជីស្វែងរកសាធារណៈមិនទាន់ឃើញឈ្មោះ។ ពេល Cache ផុត ទើបឃើញវិញ។ ការផ្គូផ្គងពេលវាយកើតនៅលើ Browser។</p><p><b>សំណើកែ</b> កំណត់រយៈពេលដែលទទួលយកបាន និងធ្វើឱ្យបញ្ជីធ្វើបច្ចុប្បន្នភាពក្រោយ Publish ឬ Pause។ បង្ហាញសារ Refreshing public search ក្នុង Admin។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> សាក Publish និង Pause រួចផ្ទៀងផ្ទាត់ក្នុង Browser សាធារណៈដែលបើកស្រាប់ និង Tab ថ្មី។ មិនត្រូវផ្ញើ Draft តាម Public API។</p>
+<div class="refs"><code>src/pages/api/search-index.ts</code><code>src/scripts/live-search.ts</code><code>src/lib/search-catalogue.ts</code></div>
+<a class="open" href="http://127.0.0.1:4321/en/explore">បើក /en/explore ↗</a></div>
+</details>
+
+<details data-area="Website" data-p="1" id="Website-3">
+<summary><span class="tag">P1</span><span><small>Website · Guides · Contact　/　Browser · Code</small><span class="title">តាមដានការស្នើកែព័ត៌មាន</span></span></summary>
+<div class="body"><p>Suggest a correction នាំទៅ Contact ជាមួយតំណ Guide។ អ្នកអានត្រូវបើកកម្មវិធីអ៊ីមែល។ Admin គ្មានបញ្ជីសំណើដែលត្រូវពិនិត្យ។</p><p><b>សំណើកែ</b> រក្សាអ៊ីមែល និងបន្ថែម Form ខ្លីជាមួយតំណទំព័រ ភាសា និងហេតុផល។ កំណត់កម្រិតសំណើ និងបង្កើតបញ្ជី New, Reviewing, Resolved សម្រាប់បុគ្គលិកមានសិទ្ធិ។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> សាកពីទំព័រខ្មែរដោយគ្មានកម្មវិធីអ៊ីមែល។ សំណើបង្ហាញជាមួយតំណកែ Guide ត្រឹមត្រូវ ហើយមិនកែទំព័រដោយស្វ័យប្រវត្តិ។</p>
+<div class="refs"><code>src/pages/[lang]/contact.astro</code><code>src/lib/site-contact.ts</code><code>src/pages/admin/settings.astro</code></div>
+<a class="open" href="http://127.0.0.1:4321/km/contact">បើក /km/contact ↗</a></div>
+</details>
+
+<details data-area="Website" data-p="1" id="Website-4">
+<summary><span class="tag">P1</span><span><small>Website · Places · Tickets　/　Code</small><span class="title">ដឹងតំណណាអ្នកទេសចរនឹងឃើញ</span></span></summary>
+<div class="body"><p>Form ទទួល Ticket URL ប្រភេទ HTTP ឬ HTTPS។ ការបង្ហាញសាធារណៈជ្រើសតែតំណ HTTPS ដែលស្របលក្ខខណ្ឌ gov.kh និងលក្ខខណ្ឌរបស់ Place។ វាល Ticket provider មិនត្រូវបានទាញក្នុង getPlace។</p><p><b>សំណើកែ</b> បង្ហាញស្លាក Internal reference ឬ Eligible for public display មុន Save ជាមួយហេតុផល។ ប្រើច្បាប់បង្ហាញដូចគ្នាក្នុង Preview និងលើទំព័រពិត។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> សាកតំណដែលអាចបង្ហាញ និងតំណសម្រាប់ផ្ទៃក្នុង។ អ្នកកែដឹងលទ្ធផលទាំងពីរដោយមិនចាំបាច់ Publish។</p>
+<div class="refs"><code>src/pages/api/admin/places/[id].ts</code><code>src/lib/content-links.ts</code><code>src/lib/catalog.ts</code><code>src/pages/[lang]/destinations/[slug].astro</code></div>
+<a class="open" href="http://127.0.0.1:4321/en/destinations/angkor-wat">បើក /en/destinations/angkor-wat ↗</a></div>
+</details>
+
+<details data-area="Website" data-p="2" id="Website-5">
+<summary><span class="tag">P2</span><span><small>Website · Map · Saved　/　Browser · Code</small><span class="title">យកកន្លែងដែលបាន Save ទៅរៀបផែនការ</span></span></summary>
+<div class="body"><p>មាន Bookmark, បញ្ជី Saved, ចែករំលែក និង Map ដែលច្រោះតាមខេត្ត ឬប្រភេទ។ ទិន្នន័យផ្ទាល់ខ្លួនរក្សានៅ Browser។ គ្មានផ្លូវផ្ទាល់សម្រាប់មើលតែបញ្ជីផ្ទាល់ខ្លួនលើផែនទី។</p><p><b>សំណើកែ</b> បន្ថែម View saved on map និងតម្រង Saved only។ អាចបង្ហាញកន្លែងគ្មានកូអរដោនេក្នុងបញ្ជី។ មិនត្រូវការទីតាំងអ្នកប្រើដើម្បីមើលកន្លែងដែលបាន Save។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> រក្សាទុក ៣ កន្លែង ហើយបើក Map ប្ដូរភាសា និងត្រឡប់មកវិញ។ បញ្ជីដដែលនៅគង់វង្ស។</p>
+<div class="refs"><code>src/pages/[lang]/map.astro</code><code>src/pages/[lang]/saved.astro</code><code>src/lib/tripStorage.ts</code></div>
+<a class="open" href="http://127.0.0.1:4321/en/saved">បើក /en/saved ↗</a></div>
+</details>
+
+<details data-area="Website" data-p="2" id="Website-6">
+<summary><span class="tag">P2</span><span><small>Website · Stays · Booking　/　GET · Code</small><span class="title">បញ្ជាក់ជម្រើសនៅពេលលទ្ធផលតិច</span></span></summary>
+<div class="body"><p>Stays ស្វែងរកតាមសណ្ឋាគារ ខេត្ត និងទីតាំងទេសចរណ៍។ តំណប្រៀបធៀបត្រឡប់ទៅ Guide បើមានជម្រើសតិចជាងពីរ។ ឧទាហរណ៍ Angkor Wat ទាំងពីរភាសាទទួល 302។</p><p><b>សំណើកែ</b> ពេលត្រឡប់ពីតំណប្រៀបធៀបចាស់ បង្ហាញហេតុផល និងតំណទៅកន្លែងស្នាក់នៅក្នុងខេត្តនោះ។ បង្ហាញជម្រើសថ្មីតាមទិន្នន័យពិត។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> សាក ០, ១ និង ២ ដៃគូ។ ឃើញជំហានបន្ទាប់ច្បាស់ ហើយការចូលទំព័រដោយផ្ទាល់មិនរាប់ជា Affiliate click។</p>
+<div class="refs"><code>src/pages/[lang]/booking/[slug].astro</code><code>src/components/ui/AffiliateLinks.astro</code><code>src/pages/[lang]/explore.astro</code></div>
+<a class="open" href="http://127.0.0.1:4321/en/explore?type=accommodation">បើក /en/explore?type=accommodation ↗</a></div>
+</details>
+
+<details data-area="Website" data-p="2" id="Website-7">
+<summary><span class="tag">P2</span><span><small>Website · Plan · Tools · Budget　/　Code</small><span class="title">រក្សាផែនការ និងថវិកាដែលបានគណនា</span></span></summary>
+<div class="body"><p>Checklist និង Bookmark មានការរក្សាទុកក្នុង Browser។ Budget គណនាឡើងវិញពេលវាយ។ ចូលថ្មីប្រើតម្លៃដើមក្នុងកូដ។ មាន Tools និង Phrasebook ផ្សេងទៀត។</p><p><b>សំណើកែ</b> ផ្ដល់ Save on this device និង Reset ក្នុង Budget។ ភ្ជាប់ទៅផែនការធ្វើដំណើរ និង Saved។ បង្ហាញថាអ្វីខ្លះនឹងរក្សាទុកលើម៉ាស៊ីននេះ។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> ប្ដូរភាសា ឬបើកឡើងវិញក្រោយជ្រើស Save ហើយតម្លៃនៅដដែល។ Reset មិនលុប Saved និង Checklist។</p>
+<div class="refs"><code>src/pages/[lang]/travel-budget.astro</code><code>src/pages/[lang]/plan.astro</code><code>src/lib/tripStorage.ts</code><code>src/pages/[lang]/tools.astro</code></div>
+<a class="open" href="http://127.0.0.1:4321/en/travel-budget">បើក /en/travel-budget ↗</a></div>
+</details>
+
+<details data-area="Website" data-p="2" id="Website-8">
+<summary><span class="tag">P2</span><span><small>Website · Discover · Editorial　/　Code</small><span class="title">ឱ្យអ្នកកែដឹងថាខ្លឹមសារណាកែបាននៅណា</span></span></summary>
+<div class="body"><p>Food, itineraries, វប្បធម៌ និងផ្នែកនានានៃទំព័រដើមយកទិន្នន័យពីឯកសារក្នុងគម្រោង។ មិនមានម៉ឺនុយគ្រប់គ្រងផ្នែកទាំងនេះដូច Places។</p><p><b>សំណើកែ</b> ដាក់បញ្ជីទំព័រដោយបញ្ជាក់ប្រភព ម្ចាស់ការងារ និងថ្ងៃពិនិត្យឡើងវិញ។ ផ្លាស់ទៅ Admin តាមភាពញឹកញាប់នៃការកែ ដោយចាប់ផ្ដើមពី Events និងជម្រើសលើទំព័រដើម។</p>
+<p class="test"><b>សាកល្បងក្រោយកែ</b> អ្នកកែអាចរកប្រភពនៃការណែនាំមួយ និងអ្នកទទួលខុសត្រូវបានពី Admin។ រក្សាការត្រួតពិនិត្យប្រភពមុនបង្ហោះ។</p>
+<div class="refs"><code>src/pages/[lang]/index.astro</code><code>src/pages/[lang]/food.astro</code><code>src/pages/[lang]/itineraries.astro</code><code>src/pages/[lang]/khmer-language-culture.astro</code></div>
+<a class="open" href="http://127.0.0.1:4321/en/discover">បើក /en/discover ↗</a></div>
+</details>
+</section>
+<section id="scope">
+<h2>អ្វីដែលបានពិនិត្យ</h2>
+<p><b>GET</b> · បានពិនិត្យ ២១៨ URL សាធារណៈលើ Local មាន ១០៩ URL ក្នុងមួយភាសា។ រួមមានទំព័រដើម កន្លែង ៤២ ខេត្ត/រាជធានី ២៥ ទំព័របទពិសោធន៍ ច្បាប់ មុខម្ហូប ផែនការ ផែនទី ព្រឹត្តិការណ៍ ឧបករណ៍ និងទំព័រព័ត៌មាន។ ២១៦ ឆ្លើយ 200។ តំណ Booking ពីរត្រឡប់ទៅ Destination តាមការកំណត់។</p>
+<p><b>Mock</b> · បានពិនិត្យ Admin ២៥ URL ដោយគណនីគំរូ Super admin។ ២៤ ឆ្លើយ 200 និង Login បញ្ជូនទៅ Dashboard។ សាកល្បង Upload ទំហំត្រូវនិងខុស រូប Mobile, ២ Slides, Draft, Published, Paused, ថ្ងៃអនាគត ការជំនួសរូប និងការកែទិន្នន័យជាន់គ្នា។ សាកល្បងស្ថានភាព Place ការផ្ញើ URL ខុស និងបង្កើត Campaign គំរូជា Draft។</p>
+<p><b>Browser</b> · ប្រើ Internal Browser លើ Desktop 1366 × 850 និង Mobile 390 × 844 សម្រាប់លំហូរសំខាន់ៗ។ បានមើល Dashboard, Slides, ការលុបចោលការកែ, Place, Preview, Media, Banner ខ្មែរ, Search, Guide, Saved, Map, Contact និង Tools។</p>
+<p><b>Code និង SQL</b> · បានអាន Form, វិធីរក្សាទុក ការបង្ហាញសាធារណៈ និងឯកសារ Migration ក្នុងគម្រោង។ ផ្លូវឯកសារនៅខាងលើសម្រាប់ក្រុមអភិវឌ្ឍ។ លេខអាទិភាពជាការវាយតម្លៃតាមផលប៉ះពាល់ និងជំហានដដែលៗ។</p>
+<p><b>ដែនកំណត់</b> · លេខ 200 បញ្ជាក់ថាទំព័រឆ្លើយតប។ ការសាកល្បងប៊ូតុងធ្វើលើលំហូរជ្រើសរើស។ មិនបានធ្វើតេស្តគ្រប់ Role លើ Supabase ពិត ការកក់ក្រៅគេហទំព័រ អ៊ីមែល ការផ្ដល់ទីតាំងពិត ឬការផ្លាស់ប្ដូរ Production។ តំណ Local អាចភ្ជាប់ទៅទិន្នន័យពិត។ ការចុច Save ពេលចូលគណនីពិតអាចផ្លាស់ប្ដូរទិន្នន័យ។</p>
+<p><a href="workflow-audit-2026-12-24.csv" download>ទាញបញ្ជីលទ្ធផល HTTP ទាំង ២៤៣ ជា CSV</a></p>
+</section>
+</main>
+<footer><div class="wrap row"><b>CamboQuest · 24 Dec 2026</b><a href="#top">ត្រឡប់ទៅលើ</a></div></footer>
+<script>
+const byId=id=>document.getElementById(id);
+const rows=Array.from(document.querySelectorAll('#findings details'));
+const term=byId('term'), area=byId('area'), priority=byId('priority'), expand=byId('expand');
+function apply(){
+  const words=term.value.toLowerCase().trim().split(/\s+/);
+  let n=0;
+  for(const row of rows){
+    const ok=(!area.value || row.dataset.area===area.value) && (!priority.value || row.dataset.p===priority.value)
+      && words.every(w=>row.textContent.toLowerCase().includes(w));
+    row.hidden=!ok;
+    if(ok)n++;
+  }
+  byId('total').textContent=n ? n+' / '+rows.length+' · ចំណុចដែលត្រូវពិនិត្យ' : 'រកមិនឃើញ។ សាកល្បងពាក្យផ្សេង ឬសម្អាតតម្រង។';
+  expand.disabled=!n;
+  actionLabel();
+}
+function actionLabel(){
+  const all=rows.every(r=>r.hidden||r.open);
+  expand.textContent=all?'បិទទាំងអស់':'បើកទាំងអស់';
+}
+for(const node of [term,area,priority])node.addEventListener('input',apply);
+byId('reset').onclick=()=>{term.value=area.value=priority.value='';apply();term.focus()};
+expand.onclick=()=>{const open=rows.some(r=>!r.hidden&&!r.open);for(const r of rows)if(!r.hidden)r.open=open};
+rows.forEach(row=>row.addEventListener('toggle',actionLabel));
+let prior=[];
+window.addEventListener('beforeprint',()=>{prior=rows.map(r=>r.open);rows.forEach(r=>r.open=true)});
+window.addEventListener('afterprint',()=>rows.forEach((r,i)=>r.open=prior[i]));
+byId('filters').hidden=false;
+apply();
+</script>
+</body>
+</html>

@@ -1,6 +1,10 @@
 ---
+import PlaceWriter from "../../../components/admin/PlaceWriter.astro";
+import PlaceGuideFields from "../../../components/admin/PlaceGuideFields.astro";
 import AdminLayout from "../../../layouts/AdminLayout.astro";
 import { getAdminContext } from "../../../lib/admin";
+import { isAdminForm } from "../../../lib/admin-request";
+import { readPlaceGuide } from "../../../lib/place-guide-form";
 import AdminMediaUrlField from "../../../components/admin/AdminMediaUrlField.astro";
 import { getAdminMediaOptions } from "../../../lib/admin-media";
 
@@ -11,6 +15,12 @@ const [{ data: provinces, error: provincesError }, mediaAssets] = await Promise.
   getAdminMediaOptions(context.supabase),
 ]);
 const error = Astro.url.searchParams.get("error");
+const submittedForm = error && isAdminForm(Astro.request) ? await Astro.request.formData() : null;
+const fieldValue = (name: string) => {
+  const value = submittedForm?.get(name);
+  return typeof value === "string" ? value : "";
+};
+const submittedGuide = submittedForm ? readPlaceGuide(submittedForm) : null;
 const messages = new Set([
   "Name, slug and province are required.",
   "Slug must use lowercase letters, numbers and hyphens.",
@@ -18,6 +28,7 @@ const messages = new Set([
   "Invalid category.",
   "Invalid business type.",
   "Image URL must be a site path or HTTP(S) URL.",
+  "Every source URL must be a valid HTTP or HTTPS link.",
 ]);
 const errorText = error === "create-failed" ? "We could not create the place. Check the required fields and slug, then try again."
   : error && messages.has(error) ? error : "";
@@ -34,6 +45,7 @@ const errorText = error === "create-failed" ? "We could not create the place. Ch
       <div>
         <h1>New place</h1>
       </div>
+      <PlaceWriter />
     </header>
 
     {errorText && <div class="alert alert-danger " role="alert">{errorText}</div>}
@@ -47,40 +59,41 @@ const errorText = error === "create-failed" ? "We could not create the place. Ch
             <button class="btn btn-primary" type="submit" disabled={Boolean(provincesError) || !provinces?.length}><i class="fa-solid fa-plus me-2" aria-hidden="true"></i>Create draft</button>
           </div>
           <div class="mb-4">
-            <h2>Identity</h2>
+            <h2>Basic information</h2>
             <div class="row g-3">
-              <label class="col-md-6"><span class="form-label ">Name (English)</span><input name="name_en" required class="form-control" data-slug-source="placeSlug" /></label>
-              <label class="col-md-6"><span class="form-label ">Name (Khmer)</span><input name="name_km" required class="form-control" /></label>
-              <label class="col-md-6"><span class="form-label ">Slug</span><input id="placeSlug" name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" class="form-control" data-slug-target /></label>
-              <label class="col-md-6"><span class="form-label ">Province</span><select name="province_id" required class="form-select" disabled={Boolean(provincesError) || !provinces?.length}><option value="">{provincesError ? "Province options unavailable" : !provinces?.length ? "No published provinces available" : "Select province"}</option>{(provinces ?? []).map((province)=><option value={province.id}>{province.name_en} · {province.name_km}</option>)}</select></label>
+              <label class="col-md-6"><span class="form-label ">Name (English)</span><input name="name_en" value={fieldValue("name_en")} required class="form-control" data-slug-source="placeSlug" /></label>
+              <label class="col-md-6"><span class="form-label ">Name (Khmer)</span><input name="name_km" value={fieldValue("name_km")} required class="form-control" /></label>
+              <label class="col-md-6"><span class="form-label ">Slug</span><input id="placeSlug" name="slug" value={fieldValue("slug")} required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" class="form-control" data-slug-target /></label>
+              <label class="col-md-6"><span class="form-label ">Province</span><select name="province_id" required class="form-select" disabled={Boolean(provincesError) || !provinces?.length}><option value="">{provincesError ? "Province options unavailable" : !provinces?.length ? "No published provinces available" : "Select province"}</option>{(provinces ?? []).map((province)=><option value={province.id} selected={String(province.id) === fieldValue("province_id")}>{province.name_en} · {province.name_km}</option>)}</select></label>
             </div>
           </div>
 
-          <details class="admin-optional-fields mb-4">
+          <details class="admin-optional-fields mb-4" open={Boolean(submittedForm)}>
             <summary>Add optional details</summary>
             <div class="admin-optional-content">
               <p class="small text-body-secondary">You can create the draft first and add these details later.</p>
           <div class="mb-4">
             <h2>Classification</h2>
             <div class="row g-3">
-              <label class="col-md-6"><span class="form-label ">Listing type</span><select name="listing_type" class="form-select"><option value="attraction">Attraction</option><option value="accommodation">Accommodation</option><option value="restaurant">Restaurant</option></select></label>
-              <label class="col-md-6"><span class="form-label ">Category</span><select name="category" class="form-select"><option value="history">History</option><option value="nature">Nature</option><option value="beach">Beach</option><option value="adventure">Adventure</option><option value="culture">Culture</option><option value="food">Food</option></select></label>
-              <label class="col-md-6"><span class="form-label ">Business type</span><select class="form-select" name="business_type"><option value="">Not specified</option><option value="hotel">Hotel</option><option value="guest_house">Guest house</option><option value="restaurant">Restaurant</option><option value="cafe">Cafe</option><option value="other">Other</option></select></label>
+              <label class="col-md-6"><span class="form-label ">Listing type</span><select name="listing_type" class="form-select"><option value="attraction" selected={fieldValue("listing_type") === "attraction"}>Attraction</option><option value="accommodation" selected={fieldValue("listing_type") === "accommodation"}>Accommodation</option><option value="restaurant" selected={fieldValue("listing_type") === "restaurant"}>Restaurant</option></select></label>
+              <label class="col-md-6"><span class="form-label ">Category</span><select name="category" class="form-select"><option value="history" selected={fieldValue("category") === "history"}>History</option><option value="nature" selected={fieldValue("category") === "nature"}>Nature</option><option value="beach" selected={fieldValue("category") === "beach"}>Beach</option><option value="adventure" selected={fieldValue("category") === "adventure"}>Adventure</option><option value="culture" selected={fieldValue("category") === "culture"}>Culture</option><option value="food" selected={fieldValue("category") === "food"}>Food</option></select></label>
+              <label class="col-md-6"><span class="form-label ">Business type</span><select class="form-select" name="business_type"><option value="" selected={!fieldValue("business_type")}>Not specified</option><option value="hotel" selected={fieldValue("business_type") === "hotel"}>Hotel</option><option value="guest_house" selected={fieldValue("business_type") === "guest_house"}>Guest house</option><option value="restaurant" selected={fieldValue("business_type") === "restaurant"}>Restaurant</option><option value="cafe" selected={fieldValue("business_type") === "cafe"}>Cafe</option><option value="other" selected={fieldValue("business_type") === "other"}>Other</option></select></label>
             </div>
           </div>
 
           <div class="mb-4">
             <h2>Visitor content</h2>
             <div class="row g-3">
-              <label class="col-md-6 col-12"><span class="form-label ">Summary (English)</span><textarea id="summary_en" name="summary_en" rows="5" class="form-control"></textarea></label>
-              <label class="col-md-6 col-12"><span class="form-label ">Summary (Khmer)</span><textarea id="summary_km" name="summary_km" rows="5" class="form-control"></textarea></label>
-              <div class="col-md-6 col-12"><AdminMediaUrlField id="placeImageUrl" name="image_url" label="Image" assets={mediaAssets} /></div>
-              <label class="col-md-6 col-12"><span class="form-label">Image alt text (English)</span><input name="image_alt_en" maxlength="240" class="form-control" /></label>
-              <label class="col-md-6 col-12"><span class="form-label">Image alt text (Khmer)</span><input name="image_alt_km" maxlength="240" class="form-control" /></label>
-              <label class="col-md-6 col-12"><span class="form-label">Photo credit</span><input name="image_credit" maxlength="160" class="form-control" placeholder="Photographer or source" /></label>
-              <label class="col-md-6 col-12"><span class="form-label">Content sources</span><textarea id="source_urls" name="source_urls" rows="3" class="form-control" placeholder="One https URL per line"></textarea></label>
+              <label class="col-md-6 col-12"><span class="form-label ">Summary (English)</span><textarea id="summary_en" name="summary_en" rows="5" class="form-control">{fieldValue("summary_en")}</textarea></label>
+              <label class="col-md-6 col-12"><span class="form-label ">Summary (Khmer)</span><textarea id="summary_km" name="summary_km" rows="5" class="form-control">{fieldValue("summary_km")}</textarea></label>
+              <div class="col-md-6 col-12"><AdminMediaUrlField id="placeImageUrl" name="image_url" label="Image" value={fieldValue("image_url") || null} assets={mediaAssets} /></div>
+              <label class="col-md-6 col-12"><span class="form-label">Image alt text (English)</span><input name="image_alt_en" value={fieldValue("image_alt_en")} maxlength="240" class="form-control" /></label>
+              <label class="col-md-6 col-12"><span class="form-label">Image alt text (Khmer)</span><input name="image_alt_km" value={fieldValue("image_alt_km")} maxlength="240" class="form-control" /></label>
+              <label class="col-md-6 col-12"><span class="form-label">Photo credit</span><input name="image_credit" value={fieldValue("image_credit")} maxlength="160" class="form-control" placeholder="Photographer or source" /></label>
+              <label class="col-md-6 col-12"><span class="form-label">Content sources</span><textarea id="source_urls" name="source_urls" rows="3" class="form-control" placeholder="One https URL per line">{fieldValue("source_urls")}</textarea></label>
             </div>
           </div>
+          <PlaceGuideFields guide={submittedGuide} />
             </div>
           </details>
         </section>

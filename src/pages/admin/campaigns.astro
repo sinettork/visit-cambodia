@@ -12,7 +12,7 @@ const status = params.get("status") ?? "";
 const page = Math.min(recordId(params.get("page") ?? "") ?? 1, 10000);
 const pageSize = 30;
 const query = ctx.supabase.from("partner_campaigns")
-  .select("id,title,kind,status,starts_on,ends_on,partner_id,show_credit,partners!partner_campaigns_partner_id_fkey(name,affiliate_status),places(name_en)", { count: "exact" })
+  .select("id,title,kind,status,starts_on,ends_on,partner_id,show_credit,partners!partner_campaigns_partner_id_fkey(name,affiliate_status),places(name_en,slug,publication_status)", { count: "exact" })
   .order("updated_at", { ascending: false }).order("id", { ascending: false })
   .range((page - 1) * pageSize, page * pageSize - 1);
 if (partner) query.eq("partner_id", partner);
@@ -60,7 +60,19 @@ const loadError = error ?? organization?.error;
                 <td data-label="Organization" class="text-break"><a href={"/admin/partners/" + item.partner_id}>{item.partners?.name}</a></td>
                 <td data-label="Stage">{campaignStage(item, item.partners?.affiliate_status)}</td>
                 <td data-label="Dates in Cambodia">{item.starts_on || "—"} – {item.ends_on || "—"}</td>
-                <td data-label="Guide">{item.show_credit ? item.places?.name_en : "Private"}</td>
+                <td data-label="Guide">
+                  {item.show_credit ? item.places?.name_en ? (
+                    <div>
+                      <span>{item.places.name_en}</span>
+                      {item.places.publication_status === "published" ? (
+                        <div class="d-flex flex-wrap gap-2 mt-1 small">
+                          <a href={"/en/destinations/" + item.places.slug} target="_blank" rel="noreferrer" aria-label={"View English guide for " + item.places.name_en}>View English</a>
+                          <a href={"/km/destinations/" + item.places.slug} target="_blank" rel="noreferrer" lang="km" aria-label={"View Khmer guide for " + item.places.name_en}>View Khmer</a>
+                        </div>
+                      ) : <small class="d-block text-body-secondary">Not published</small>}
+                    </div>
+                  ) : "No guide" : "Private"}
+                </td>
               </tr>
             ))}</tbody>
           </table>

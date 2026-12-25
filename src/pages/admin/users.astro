@@ -20,7 +20,7 @@ const errorText = error === "last-super-admin"
 <AdminLayout email={context.user.email ?? ""} displayName={context.admin.display_name} role={context.admin.role}>
   <section class="container-fluid">
     <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4"><h1>Administrators</h1></header>
-    <section class="mb-4">
+    <section class="admin-panel">
       {saved && <p class="alert alert-success" role="status">Administrator access updated.</p>}
       {errorText && <p class="alert alert-danger" role="alert">{errorText}</p>}
       {usersError && <p class="alert alert-danger" role="alert">Administrator accounts could not be loaded. Refresh the page; if the problem continues, contact a super admin.</p>}

@@ -160,8 +160,12 @@ body:is(.site-results, .site-place) main {
   #directory-options { grid-template-columns: 1fr; gap: 14px; padding-block: 16px; }
   .directory-count { gap: 6px 12px; padding-block: 6px; }
   .directory-count .share-open { margin-right: -8px; }
-  .directory-count h2 { flex: 1; min-width: 0; }
+  .directory-count h2 { flex: 1; min-width: min-content; }
   .travel-link + .province-jump { display: none; }
   .province-guide { order: 1; flex-basis: 100%; margin-left: 0; }
   .directory-pagination { gap: 16px; margin-top: 24px; }
+}
+@media (max-width: 359px) {
+  .directory-count:lang(km) h2 { flex-basis: 100%; }
+  .directory-count:lang(km) .share-open { margin-left: auto; }
 }

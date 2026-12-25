@@ -51,7 +51,7 @@ const [{ data: partners, count, error }, programs] = await Promise.all([
       <form class="d-flex flex-wrap align-items-end gap-2 mb-3" method="get">
         <div class="flex-grow-1">
           <label for="q" class="form-label">Organization name</label>
-          <input id="q" type="search" name="q" maxlength="100" class="form-control" value={q} />
+          <div><input id="q" type="search" data-live-search="partners" name="q" maxlength="100" class="form-control" value={q} /></div>
         </div>
         <button class="btn btn-outline-secondary">Search</button>
         {q && <a class="btn btn-outline-secondary" href="/admin/partners">Clear</a>}
@@ -81,9 +81,10 @@ const [{ data: partners, count, error }, programs] = await Promise.all([
 <style>
   .program-link {
     color: var(--bs-body-color);
-    border-bottom: 2px solid var(--bs-border-color);
+    border-radius: var(--admin-radius-sm);
+    background: var(--admin-page);
     text-decoration: none;
   }
-  .program-link:is(:hover, :focus-visible) { border-color: var(--bs-primary); background: var(--admin-page); }
+  .program-link:is(:hover, :focus-visible) { color: var(--admin-accent-hover); background: var(--admin-accent-soft); }
   .program-link small { color: var(--bs-secondary-color); }
 </style>

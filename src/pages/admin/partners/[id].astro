@@ -50,6 +50,10 @@ if (form && !loadError && !error) {
         {current && <input type="hidden" name="version" value={version} />}
         {!form && Astro.url.searchParams.get("saved") === "1" && <p class="alert alert-success" role="status">Organization saved. You can now add a campaign.</p>}
         {error && <p class="alert alert-danger" role="alert">{error}</p>}
+        <div class="admin-save-bar d-flex flex-wrap justify-content-end gap-2">
+          <a class="btn btn-outline-secondary" href="/admin/partners">Cancel</a>
+          <button class="btn btn-primary" type="submit">Save organization</button>
+        </div>
         <h2>Private details</h2>
         <p class="small text-body-secondary">Only administrators can see these details.</p>
         <div class="row g-3">
@@ -85,10 +89,6 @@ if (form && !loadError && !error) {
             <label class="form-label" for="notes">Private notes (optional)</label>
             <textarea class="form-control" id="notes" name="notes" maxlength="2000" rows="4">{partner.notes}</textarea>
           </div>
-        </div>
-        <div class="d-flex flex-wrap gap-2 mt-4">
-          <button class="btn btn-primary" type="submit">Save organization</button>
-          <a class="btn btn-outline-secondary" href="/admin/partners">Cancel</a>
         </div>
       </form>}
   </section>

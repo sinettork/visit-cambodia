@@ -1,5 +1,6 @@
 ---
 import ActionLink from "./ActionLink.astro";
+import PartnerLogo from "./PartnerLogo.astro";
 import StayPlanner from "../StayPlanner.astro";
 import { commissionNotice, type AffiliateOffer } from "../../lib/partnerships";
 import { supportsStayDates } from "../../lib/stay-plan";
@@ -21,8 +22,6 @@ const disclosure = km ? "CamboQuest អាចទទួលបានកម្រ�
 const external = (offer: AffiliateOffer) => ({
   href: offer.url, "data-affiliate": offer.domain, "data-place": slug, rel: "sponsored nofollow noopener noreferrer",
 });
-// Only use artwork supplied for affiliate placements. Names work without a logo.
-const logos = import.meta.glob<string>("/src/assets/partners/*.png", { eager: true, query: "?url", import: "default" });
 ---
 {offers.length > 0 && (
   <aside class:list={["booking-links", mode]} data-nosnippet aria-label={km ? "ជម្រើសកក់" : "Booking options"}>
@@ -32,6 +31,7 @@ const logos = import.meta.glob<string>("/src/assets/partners/*.png", { eager: tr
         {direct ? (
           <>
             <ActionLink {...external(direct)} variant="primary">
+              <PartnerLogo domain={direct.domain} />
               <span>{nearby ? availability + " · " + direct.name : direct.label[lang] + " " + direct.name}</span>
               <span aria-hidden="true">↗</span>
             </ActionLink>
@@ -44,17 +44,14 @@ const logos = import.meta.glob<string>("/src/assets/partners/*.png", { eager: tr
     ) : mode === "options" ? (
       <>
         <ul class="partner-list">
-          {offers.map(offer => {
-            const logo = logos["/src/assets/partners/" + offer.domain + ".png"];
-            return (
-              <li>
-                <a {...external(offer)} aria-label={offer.label[lang] + " " + offer.name}>
-                  {logo ? <img src={logo} alt={offer.name} /> : <strong>{offer.name}</strong>}
-                  <span>{rates} <span aria-hidden="true">↗</span></span>
-                </a>
-              </li>
-            );
-          })}
+          {offers.map(offer => (
+            <li>
+              <a {...external(offer)} aria-label={offer.label[lang] + " " + offer.name}>
+                <PartnerLogo domain={offer.domain} variant="logo" />
+                <span>{rates} <span aria-hidden="true">↗</span></span>
+              </a>
+            </li>
+          ))}
         </ul>
         <p>{km ? "អ្នកនឹងបញ្ចប់ការកក់លើគេហទំព័ររបស់ដៃគូ។" : "You’ll finish booking on the partner’s website."} {disclosure}</p>
       </>
@@ -64,6 +61,7 @@ const logos = import.meta.glob<string>("/src/assets/partners/*.png", { eager: tr
         <div class="other-links">
           {offers.map(offer => (
             <ActionLink arrow="none" {...external(offer)}>
+              <PartnerLogo domain={offer.domain} />
               <span>{offer.label[lang] + " " + offer.name}</span><span aria-hidden="true">↗</span>
             </ActionLink>
           ))}
@@ -107,18 +105,17 @@ const logos = import.meta.glob<string>("/src/assets/partners/*.png", { eager: tr
   .partner-list { margin: 4px 0 18px; padding: 0; list-style: none; border-top: 1px solid var(--line); }
   li { border-bottom: 1px solid var(--line); }
   li a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 72px; }
-  li strong { font-size: 19px; }
-  li img { width: auto; max-width: min(125px, 46%); height: auto; max-height: 34px; object-fit: contain; }
+  li a :global(.partner-wordmark) { max-width: 46%; }
   li a > span { display: inline-flex; gap: 8px; color: var(--red); align-items: center; }
   li a:hover > span { text-decoration: underline; text-underline-offset: 4px; }
   @media (max-width: 760px) {
     li a { min-height: 62px; }
-    li strong { font-size: 17px; }
     .hotel-action {
       position: fixed; inset: auto 0 0; z-index: 45; padding: 10px 5% calc(10px + env(safe-area-inset-bottom));
       border-top: 1px solid var(--line); background: white; text-align: center;
     }
     .hotel-action :global(.primary-action) { width: 100%; }
+    .stay-action :global(.primary-action[data-affiliate]) { padding-inline: 12px; }
     .hotel-action p { margin-top: 3px; font-size: 12px; }
   }
 </style>

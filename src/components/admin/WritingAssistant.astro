@@ -1,0 +1,133 @@
+---
+import { getSecret } from "astro:env/server";
+import AdminIcon from "./AdminIcon.astro";
+import GeminiNotice from "./GeminiNotice.astro";
+import { limits, writingTasks, languages } from "../../lib/admin-writer";
+interface Props { embedded?: boolean }
+const { embedded = false } = Astro.props;
+const ready = Boolean(getSecret("GEMINI_API_KEY")?.trim());
+const Container = embedded ? "dialog" : "section";
+---
+{embedded && <template id="writer-trigger">
+  <button type="button" class="writer-trigger" aria-haspopup="dialog" aria-controls="writer">
+    <AdminIcon name="writer" /> AI writer
+  </button>
+</template>}
+<Container id="writer" class:list={["writer", { "admin-panel": !embedded }]} aria-label="AI writer">
+  <div class="writer-bar">
+    <div class="writer-title"><AdminIcon name="writer" /> {embedded ? "AI writer" : "Writing workspace"}</div>
+    <button class="writer-text" type="button" data-reset>Clear</button>
+    {embedded && <button class="writer-close" aria-label="Close AI writer" type="button" data-dismiss>×</button>}
+  </div>
+  <div class="writer-body">
+    <div class="writer-options">
+      {embedded && <label>Field<select class="form-select" data-field></select></label>}
+      <label>Task<select class="form-select" data-task>
+        {Object.entries(writingTasks).map(([id, text]) => <option value={id}>{text}</option>)}
+      </select></label>
+      <label>Write in<select class="form-select" data-language>
+        {Object.entries(languages).map(([id, text]) => <option value={id}>{text}</option>)}
+      </select></label>
+    </div>
+    <label class="writer-label" for="writer-source">Source text or verified notes</label>
+    <textarea id="writer-source" class="form-control" dir="auto" rows="3" maxlength={limits.source}
+      placeholder="Paste text to translate or enter facts to use in the draft."></textarea>
+    <label class="writer-label" for="writer-request">Your request · <span lang="km">សំណើរបស់អ្នក</span></label>
+    <textarea id="writer-request" class="form-control" dir="auto" rows="2" maxlength={limits.message}
+      placeholder="What would you like to write or change?"></textarea>
+    <GeminiNotice ready={ready} />
+    <div class="writer-actions">
+      <button type="button" class="btn btn-outline-secondary" data-prompt>Copy prompt</button>
+      <button type="button" class="btn btn-primary" data-generate disabled={!ready}>Generate</button>
+    </div>
+    <div data-feedback role="status" aria-live="polite"></div>
+    <textarea class="form-control" aria-label="Copy manually" readonly hidden data-manual></textarea>
+    <div class="writer-review">
+      <strong>Review the reply</strong>
+      <p class="writer-privacy" data-paste-tip>Paste both sections into either box. <b>EN:</b> and <b>KM:</b> split automatically.</p>
+      {(["en", "km"] as const).map(lang => (
+        <div class="writer-draft" data-draft={lang}>
+          <div class="writer-tools">
+            <label for={"writer-" + lang} lang={lang}>{languages[lang]}</label>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-copy disabled>Copy</button>
+            {embedded && <button type="button" class="btn btn-sm btn-primary" data-apply disabled>Insert</button>}
+          </div>
+          <textarea id={"writer-" + lang} lang={lang} rows="3" class="form-control" dir="auto"
+            placeholder={lang === "en" ? "Paste or write in English" : "បិទភ្ជាប់ ឬសរសេរជាភាសាខ្មែរ"}></textarea>
+          <div data-status role="status" aria-live="polite"></div>
+        </div>
+      ))}
+      <p class="writer-privacy">Check facts and translations. {embedded ? "Save changes separately in the form." : "Drafts are cleared when you leave this page."}</p>
+    </div>
+  </div>
+</Container>
+<script>
+  import "../../scripts/admin-writer";
+</script>
+
+<style>
+  .writer {
+    color: var(--admin-text);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.55;
+    padding: 0;
+    overflow-wrap: anywhere;
+    background: var(--admin-surface);
+    border: 0;
+    border-radius: var(--admin-radius);
+  }
+  dialog.writer {
+    width: min(620px, calc(100% - 24px));
+    max-height: 92dvh;
+    margin: auto;
+    overscroll-behavior: contain;
+    box-shadow: 0 12px 64px #0002;
+  }
+  dialog.writer::backdrop { background: rgb(25 25 28 / 42%); }
+  :global(body:has(dialog.writer[open])) { overflow: hidden; }
+  .writer-trigger, .writer-title, .writer-bar, .writer-actions { display: flex; gap: 8px; align-items: center; }
+  .writer-trigger, .writer-text, .writer-close { border: 0; background: transparent; color: var(--admin-accent); font-weight: 600; }
+  .writer-trigger {
+    float: right; margin: -4px 0 4px 8px; padding: 4px 8px;
+    border-radius: var(--admin-radius-sm); font-size: 14px; min-height: 32px;
+    background: var(--admin-accent-soft);
+  }
+  .writer-trigger :global(svg) { width: 16px; height: 16px; }
+  .writer-trigger:hover, .writer-close:hover { background: var(--admin-primary-soft); }
+  .writer-bar { padding: 12px 16px; background: white; border-radius: inherit; }
+  dialog .writer-bar { position: sticky; top: 0; z-index: 1; }
+  .writer-title { font-weight: 600; margin-right: auto; font-size: 16px; }
+  .writer-title :global(svg) { color: var(--admin-accent); }
+  .writer-close { font-size: 24px; line-height: 1; width: 36px; height: 36px; border-radius: 50%; color: var(--admin-heading); }
+  .writer-body { padding: 0 16px 16px; }
+  .writer-options { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 8px; }
+  .writer label { font-weight: 600; display: block; }
+  .writer .form-select, .writer .form-control { margin-top: 4px; font-size: 14px; min-height: 36px; }
+  .writer .form-select { padding-left: 10px; padding-right: 30px; background-position: right 8px center; }
+  .writer textarea.form-control { min-height: 0; line-height: 1.8; }
+  .writer-label { margin-top: 12px; }
+  .writer-privacy { font-size: 13px; color: var(--admin-muted); margin: 4px 0 0; }
+  .writer-actions { justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
+  .writer [role="status"]:not(:empty) { margin-top: 6px; font-weight: 600; }
+  .writer [role="status"].error { color: var(--admin-primary-hover); }
+  .writer-review { margin-top: 16px; padding: 12px; background: var(--admin-page); border-radius: 8px; }
+  .writer-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+  .writer-tools label { margin-right: auto; }
+  .writer-review .form-control { background: var(--admin-surface); }
+  @media (max-width: 767px) {
+    .writer .form-select, .writer .form-control { font-size: 16px; min-height: 44px; }
+    .writer-close, .writer-text, .writer-trigger, .writer-tools .btn { min-height: 44px; }
+    .writer-trigger { margin-top: -8px; }
+    .writer-options { grid-template-columns: repeat(2,minmax(0,1fr)); grid-auto-flow: row; }
+    .writer-options label:has([data-field]) { grid-column: 1/-1; }
+    .writer-body { padding: 0 12px 12px; }
+    .writer-bar { padding: 6px 12px; }
+    .writer-title { font-size: 14px; }
+    dialog.writer { max-height: 96dvh; width: calc(100% - 12px); max-width: none; }
+  }
+  @media (max-width: 385px) {
+    .writer-options { grid-template-columns: minmax(0,1fr); }
+    .writer-title :global(svg) { display: none; }
+  }
+</style>

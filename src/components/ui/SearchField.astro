@@ -10,7 +10,7 @@ interface Props {
 const { label, id, name, value, submitLabel } = Astro.props;
 ---
 <div class="search-field">
-  <input type="search" maxlength={name === "q" ? searchMaxLength : undefined} id={id} name={name} value={value} aria-label={label} placeholder={label} />
+  <input type="search" data-live-search={name === "q" ? "site" : undefined} maxlength={name === "q" ? searchMaxLength : undefined} id={id} name={name} value={value} aria-label={label} placeholder={label} />
   {submitLabel ? (
     <button type="submit" aria-label={submitLabel}><span class="search-icon" aria-hidden="true"></span></button>
   ) : id && (

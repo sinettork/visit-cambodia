@@ -5,6 +5,9 @@ import "@fortawesome/fontawesome-free/css/solid.min.css";
 import "../styles/admin.css";
 import { siteName } from "../lib/site";
 import { adminRoleLabel, isAdminRole } from "../lib/admin";
+import type { ComponentProps } from "astro/types";
+import AdminIcon from "../components/admin/AdminIcon.astro";
+import WritingAssistant from "../components/admin/WritingAssistant.astro";
 import Wordmark from "../components/ui/Wordmark.astro";
 import SiteIcons from "../components/ui/SiteIcons.astro";
 
@@ -15,24 +18,27 @@ interface Props {
 }
 
 const { email, displayName = email.split("@")[0], role } = Astro.props;
-const pathname = Astro.url.pathname;
+const pathname = Astro.url.pathname.replace(/\/$/, "");
 const roleLabel = adminRoleLabel(role);
-const sections = [
+const initials = (displayName || email).trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join("").toUpperCase();
+type MenuItem = { href: string; label: string; icon: ComponentProps<typeof AdminIcon>["name"] };
+const sections: { id: string; title: string; items: MenuItem[] }[] = [
   { id: "content", title: "Content", items: [
-    { href: "/admin/places", label: "Places", icon: "fa-location-dot" },
-    { href: "/admin/provinces", label: "Provinces", icon: "fa-map" },
-    ...(isAdminRole(role) ? [{ href: "/admin/banners", label: "Homepage banners", icon: "fa-panorama" }] : []),
-    { href: "/admin/media", label: "Media library", icon: "fa-images" },
+    { href: "/admin/places", label: "Places", icon: "place" },
+    { href: "/admin/provinces", label: "Provinces", icon: "province" },
+    ...(isAdminRole(role) ? [{ href: "/admin/banners", label: "Homepage banners", icon: "banner" } satisfies MenuItem] : []),
+    { href: "/admin/media", label: "Media library", icon: "media" },
+    { href: "/admin/writer", label: "AI writer", icon: "writer" },
   ]},
   ...(isAdminRole(role) ? [{ id: "business", title: "Business", items: [
-    { href: "/admin/partners", label: "Partners & sponsors", icon: "fa-handshake" },
-    { href: "/admin/campaigns", label: "Campaigns", icon: "fa-calendar-days" },
-    { href: "/admin/affiliate-clicks", label: "Affiliate clicks", icon: "fa-chart-simple" },
-  ]}] : []),
+    { href: "/admin/partners", label: "Partners & sponsors", icon: "partners" },
+    { href: "/admin/campaigns", label: "Campaigns", icon: "campaigns" },
+    { href: "/admin/affiliate-clicks", label: "Affiliate clicks", icon: "chart" },
+  ] satisfies MenuItem[] }] : []),
   { id: "system", title: "System", items: [
-    { href: "/admin/activity", label: "Activity log", icon: "fa-clock-rotate-left" },
-    ...(role === "super_admin" ? [{ href: "/admin/users", label: "Administrators", icon: "fa-users-gear" }] : []),
-    { href: "/admin/settings", label: "Settings", icon: "fa-gear" },
+    { href: "/admin/activity", label: "Activity log", icon: "activity" },
+    ...(role === "super_admin" ? [{ href: "/admin/users", label: "Administrators", icon: "users" } satisfies MenuItem] : []),
+    { href: "/admin/settings", label: "Settings", icon: "settings" },
   ]},
 ];
 const dashboardActive = pathname === "/admin";
@@ -51,30 +57,42 @@ const currentPage = sections.flatMap(section => section.items).find(item => isCu
   </head>
   <body>
 <div class="admin-shell min-vh-100 d-flex flex-column">
-  <header class="admin-topbar navbar border-bottom">
+  <header class="admin-topbar navbar">
     <div class="container-fluid gap-2">
-      <button class="btn btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminNavigation" aria-controls="adminNavigation" aria-label="Open navigation"><i class="fa-solid fa-bars me-sm-1" aria-hidden="true"></i><span class="d-none d-sm-inline">Menu</span></button>
+      <button class="btn btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminNavigation" aria-controls="adminNavigation" aria-label="Open navigation"><i class="fa-solid fa-bars" aria-hidden="true"></i><span class="d-none d-sm-inline ms-2">Menu</span></button>
       <a class="navbar-brand mb-0" href="/admin"><Wordmark /> <span class="text-body-secondary">Admin</span></a>
-      {pathname !== "/admin/places" && (
-        <form class:list={["admin-finder", { "is-dashboard": dashboardActive }]} role="search" action="/admin/places" method="get">
-          <input type="search" name="q" class="form-control" aria-label="Find a place" placeholder="Place name in English or Khmer" maxlength="100" required />
-          <button type="submit" aria-label="Find places"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="d-none d-md-inline ms-2">Search</span></button>
-        </form>
-      )}
-      <a class="site-link ms-sm-auto" href="/en" target="_blank" rel="noreferrer" aria-label="Public site"><i class="fa-solid fa-arrow-up-right-from-square me-sm-1" aria-hidden="true"></i><span class="d-none d-sm-inline">Public site</span></a>
+      {!dashboardActive && <button class="finder-toggle d-md-none ms-auto" type="button" aria-controls="admin-finder" aria-label="Open search" aria-expanded="false"><AdminIcon name="search" /></button>}
+      <form id="admin-finder" class:list={["admin-finder", { "is-dashboard": dashboardActive }]} role="search" action="/admin/places" method="get">
+        <input type="search" name="q" class="form-control" aria-label="Find a place or admin page" placeholder="Find a place or page" maxlength="100" data-live-search="admin" autocomplete="off" required />
+        <button type="submit" aria-label="Find places"><AdminIcon name="search" /></button>
+      </form>
+      <a class="site-link ms-sm-auto" href="/en" target="_blank" rel="noreferrer" aria-label="Public site"><AdminIcon name="external" /><span class="d-none d-sm-inline">Public site</span></a>
+      <details class="admin-account-menu">
+        <summary aria-label={"Account menu, " + displayName} class="w-100 d-flex align-items-center gap-2 text-start admin-account-toggle">
+          <span class="admin-initials" aria-hidden="true">{initials}</span>
+          <span class="min-w-0 d-none d-lg-block"><span class="d-block text-truncate fw-medium">{displayName}</span><span class="d-block small text-body-secondary">{roleLabel}</span></span>
+          <i class="fa-solid fa-chevron-down small text-body-secondary d-none d-lg-inline" aria-hidden="true"></i>
+        </summary>
+        <ul class="dropdown-menu">
+          <li class="d-lg-none"><span class="dropdown-header text-truncate">{displayName} · {roleLabel}</span></li>
+          <li><span class="dropdown-header text-truncate" title={email}>{email}</span></li>
+          <li><a class="dropdown-item" href="/admin/settings"><i class="fa-solid fa-gear me-2" aria-hidden="true"></i>Account details</a></li>
+          <li><form method="post" action="/api/admin/logout"><button class="dropdown-item" type="submit"><i class="fa-solid fa-arrow-right-from-bracket me-2" aria-hidden="true"></i>Sign out</button></form></li>
+        </ul>
+      </details>
     </div>
   </header>
 
   <div class="admin-main-layout flex-grow-1">
-    <aside id="adminNavigation" class="admin-sidebar offcanvas-lg offcanvas-start border-end" tabindex="-1" aria-label="Administration navigation">
-      <div class="offcanvas-header border-bottom d-lg-none">
+    <aside id="adminNavigation" class="admin-sidebar offcanvas-lg offcanvas-start" tabindex="-1" aria-label="Administration navigation">
+      <div class="offcanvas-header d-lg-none">
         <h2 id="adminNavigationLabel" class="offcanvas-title fs-5">Administration</h2>
         <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#adminNavigation" aria-label="Close"></button>
       </div>
       <div class="offcanvas-body d-flex flex-column">
         <nav aria-label="Administration">
           <ul class="nav nav-pills flex-column">
-            <li class="nav-item"><a class={"nav-link" + (dashboardActive ? " active" : "")} href="/admin" aria-current={dashboardActive ? "page" : undefined}><i class="fa-solid fa-gauge-high me-2" aria-hidden="true"></i>Dashboard</a></li>
+            <li class="nav-item"><a class={"nav-link" + (dashboardActive ? " active" : "")} href="/admin" aria-current={dashboardActive ? "page" : undefined}><AdminIcon name="dashboard" />Dashboard</a></li>
           </ul>
           <div class="admin-nav-groups" id="adminNavGroups">
             {sections.map((section) => {
@@ -84,7 +102,7 @@ const currentPage = sections.flatMap(section => section.items).find(item => isCu
                     <ul class="nav nav-pills flex-column">
                       {section.items.map((item) => {
                         const active = isCurrent(item.href);
-                        return <li class="nav-item"><a class={"nav-link" + (active ? " active" : "")} href={item.href} aria-current={active ? "page" : undefined}><i class={"fa-solid " + item.icon + " me-2"} aria-hidden="true"></i>{item.label}</a></li>;
+                        return <li class="nav-item"><a class={"nav-link" + (active ? " active" : "")} href={item.href} aria-current={active ? "page" : undefined}><AdminIcon name={item.icon} />{item.label}</a></li>;
                       })}
                     </ul>
                 </div>
@@ -92,33 +110,35 @@ const currentPage = sections.flatMap(section => section.items).find(item => isCu
             })}
           </div>
         </nav>
-
-        <details class="admin-account-menu mt-auto pt-3">
-          <summary class="w-100 d-flex align-items-center gap-2 text-start admin-account-toggle">
-            <i class="fa-solid fa-circle-user fs-5 text-secondary" aria-hidden="true"></i>
-            <span class="min-w-0 flex-grow-1"><span class="d-block text-truncate fw-medium">{displayName}</span><span class="d-block small text-body-secondary">{roleLabel}</span></span>
-            <i class="fa-solid fa-chevron-up small text-body-secondary" aria-hidden="true"></i>
-          </summary>
-          <ul class="dropdown-menu">
-            <li><span class="dropdown-header text-truncate" title={email}>{email}</span></li>
-            <li><a class="dropdown-item" href="/admin/settings"><i class="fa-solid fa-gear me-2" aria-hidden="true"></i>Account details</a></li>
-            <li><hr class="dropdown-divider" /></li>
-            <li><form method="post" action="/api/admin/logout"><button class="dropdown-item" type="submit"><i class="fa-solid fa-arrow-right-from-bracket me-2" aria-hidden="true"></i>Sign out</button></form></li>
-          </ul>
-        </details>
       </div>
     </aside>
 
     <main class="admin-content">
       <slot />
+      {/^\/admin\/(places|provinces|banners)\/(new|\d+)$/.test(pathname) && <WritingAssistant embedded />}
     </main>
   </div>
 
-  <footer class="admin-footer border-top py-3 px-3 text-body-secondary small">&copy; {new Date().getFullYear()} {siteName}</footer>
+  <footer class="admin-footer py-3 text-body-secondary small">&copy; {new Date().getFullYear()} {siteName}</footer>
 </div>
 
 <script>
   import "bootstrap/dist/js/bootstrap.bundle.min.js";
+  import "../scripts/live-search";
+  import "../scripts/admin-finder";
+
+  const account = document.querySelector<HTMLDetailsElement>(".admin-account-menu")!;
+  const closeAccount = (event: Event) => {
+    if (event.target instanceof Node && !account.contains(event.target)) account.open = false;
+  };
+  document.addEventListener("pointerdown", closeAccount);
+  document.addEventListener("focusin", closeAccount);
+  account.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      account.open = false;
+      account.querySelector("summary")?.focus();
+    }
+  });
 
   // Keep the current section visible and remember other collapsed groups in this tab.
   for (const group of document.querySelectorAll<HTMLDetailsElement>(".admin-nav-group")) {

@@ -50,7 +50,7 @@ const uploadErrorText = uploadError === "file-required"
       <h1>Media library</h1>
     </header>
 
-    <section class="mb-4">
+    <section class="admin-panel">
       {uploaded && <p class="alert alert-success" role="status">Image optimized and uploaded as WebP. Choose it in a place or province form.</p>}
       {uploadErrorText && <p class="alert alert-danger" role="alert">{uploadErrorText}</p>}
       {storageError && <p class="alert alert-warning" role="status">Uploaded images are unavailable until the admin media storage migration is applied.</p>}
@@ -64,13 +64,12 @@ const uploadErrorText = uploadError === "file-required"
       </form>
       <p class="form-text">JPEG, PNG or WebP up to 4 MB. Images are resized to fit 1920 × 1800 px and saved as WebP up to 280 KB without location metadata.</p>
     </section>
-    <section class="admin-panel">
-      <h2>Banner design sizes</h2>
+    <details class="admin-panel size-reference">
+      <summary>Banner design sizes and templates</summary>
       <BannerSizes includeGuide />
       {isAdminRole(context.admin.role) && <p class="form-text mb-0">Upload event designs in <a href="/admin/banners">Homepage banners</a> to check their dimensions and schedule them.</p>}
-    </section>
+    </details>
     <section class="admin-panel">
-
       <div class="row g-3 align-items-center mb-3">
         <div class="col-12 col-md">
           <h2 class="h4 mb-0">Assets <span class="text-body-secondary">({media.length})</span></h2>
@@ -109,15 +108,17 @@ const uploadErrorText = uploadError === "file-required"
   </section>
 
   <script>
+    import { searchKey } from "../../lib/search-index";
     const search = document.querySelector<HTMLInputElement>("#media-search");
     const rows = [...document.querySelectorAll<HTMLTableRowElement>("[data-media-search]")];
+    const keys = rows.map(row => searchKey(row.dataset.mediaSearch ?? ""));
     const empty = document.querySelector<HTMLElement>("#media-empty");
     const copyStatus = document.querySelector<HTMLElement>("#media-copy-status");
     const render = () => {
-      const query = (search?.value ?? "").trim().toLowerCase();
+      const query = searchKey(search?.value ?? "");
       let visible = 0;
-      rows.forEach((row) => {
-        const show = !query || (row.dataset.mediaSearch ?? "").includes(query);
+      rows.forEach((row, i) => {
+        const show = !query || keys[i].includes(query);
         row.hidden = !show;
         if (show) visible++;
       });

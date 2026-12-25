@@ -17,7 +17,7 @@ const { id, name, label, value = "", assets } = Astro.props;
   <label class="form-label" for={id}>{label}</label>
   <input id={id} name={name} type="text" inputmode="url" value={value ?? ""} class="form-control" data-media-url-input />
   <div class="form-text">Design at {dimensions("guide")}. Keep the subject centered for smaller screens.
-    <a href="/banner-templates/guide.svg" download>Download SVG template</a>
+    <a class="d-block" href="/banner-templates/guide.svg" download>Download SVG template</a>
   </div>
   <div class="input-group mt-2">
     <label class="input-group-text" for={id + "Picker"}>Media library</label>

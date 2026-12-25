@@ -38,9 +38,9 @@ Apply `20261223020154_affiliate_campaigns.sql` before deploying the updated admi
 
 1. In **Partners & sponsors**, choose Booking.com, Trip.com, Agoda, Klook or Viator. If the organization is already in your directory, edit that record and choose its program. Only one organization can hold each program.
 2. Apply directly with the provider. Use **Application stage** to record progress and **Private notes** to record agreed terms and review dates. Set **Approved** only after the provider confirms acceptance. Changing the stage does not submit an application.
-3. Select **Add campaign → Affiliate link**. Pick the published destination and a relevant booking option. Save a private draft while waiting for the link. Use one offer per booking option per guide so readers can distinguish them.
+3. Select **Add campaign → Affiliate link**. Pick the published destination or hotel guide and a relevant booking option. Save a private draft while waiting for the link. Use one offer per booking option per guide so readers can distinguish them.
 4. Paste the full partner-issued link. Check the destination, tracking parameters and program rules before publication. Only direct HTTPS URLs on the selected domain or its www host are supported. Request a separate review for a network or short domain. Never paste credentials or visitor information into a link.
-5. Review the bilingual preview, set both dates, approve the campaign and explicitly enable guide display. Check the English and Khmer guides for the commission notice and correct link. Restricted guides omit booking links. Visitors see the provider, booking option and tracking URL. Contact details, application stages and internal notes stay private.
+5. Review the bilingual booking preview, set both offer display dates, approve the campaign and explicitly enable guide display. Use the English and Khmer guide preview links to check the public page. These dates determine when the link appears; they are not guest check-in or check-out dates. For an ongoing offer, choose a future end date and extend it before it expires. The public booking link appears only when the partner and campaign are approved, display is enabled and today's date is in range. Restricted guides omit booking links. Visitors see the provider, booking option and tracking URL. Contact details, application stages and internal notes stay private.
 6. Pause a campaign to hide a single link or pause the program to hide all its links. Reapproving a program restores any enabled campaigns still in date. Use the provider dashboard for bookings and commissions.
 
 ### Where to stay
@@ -49,7 +49,9 @@ Visitors can find accommodation by property name, province or a published landma
 
 Cards in **Where to Stay** open the guide. A hotel with one approved stay partner links directly to that provider. With multiple providers, **Check availability** opens `/{lang}/booking/{slug}` with one row per provider. An expired or paused comparison returns to the guide. Hotels without active offers have no booking action. Other guides label stay offers as nearby. Booking pages are excluded from search indexing and ads.
 
-The chooser uses partner names by default. Place approved affiliate artwork in `src/assets/partners/` as `booking.com.png`, `agoda.com.png` or `trip.com.png` and rebuild to use it in the corresponding row. Use only files cleared for this placement by the partner.
+To show partner logos, set `PUBLIC_BRANDFETCH_CLIENT_ID` to the public [Brandfetch Logo API client ID](https://developers.brandfetch.com/) in local `.env` or the Vercel build environment. Restart development or rebuild after changing it. Keep private API keys out of public settings. Browsers load the artwork directly from Brandfetch using the program domain and send only the site origin as the referrer. If the setting is empty or an image fails, the partner name still works.
+
+Follow each partner’s brand guidelines. Approved PNG wordmarks in `src/assets/partners/` (for example `booking.com.png`) take precedence in the booking chooser after a rebuild.
 
 Use **Check rates on** for a stay campaign. A direct Booking.com Cambodia hotel URL under `/hotel/kh/` ending in `.html` can carry dates, adults and rooms from the planner. For this to work, use only the provider's `aid`, `label`, `lang`, `selected_currency` or `mcid` parameters. Only use links the program permits you to customize. Other URLs, including links with existing date or guest parameters, are left intact.
 

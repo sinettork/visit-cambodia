@@ -1,6 +1,7 @@
 import { isAdminForm } from "../../../../lib/admin-request";
 import type { APIRoute } from "astro";
 import { getAdminContext } from "../../../../lib/admin";
+import { readPlaceGuide } from "../../../../lib/place-guide-form";
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const isHttpUrl = (value: string) => {
@@ -22,6 +23,7 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
   if (!context.user || !context.admin) return redirect("/admin/login", 303);
 
   const form = await request.formData();
+  const backWithForm = (error: string) => redirect("/admin/places/new?error=" + encodeURIComponent(error), 307);
   const nameEn = String(form.get("name_en") ?? "").trim();
   const nameKm = String(form.get("name_km") ?? "").trim();
   const slug = String(form.get("slug") ?? "").trim();
@@ -32,16 +34,16 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
   const imageUrl = String(form.get("image_url") ?? "").trim();
 
   if (!nameEn || !nameKm || !slug || !Number.isInteger(provinceId) || provinceId <= 0) {
-    return redirect("/admin/places/new?error=" + encodeURIComponent("Name, slug and province are required."), 303);
+    return backWithForm("Name, slug and province are required.");
   }
-  if (!slugPattern.test(slug)) return redirect("/admin/places/new?error=" + encodeURIComponent("Slug must use lowercase letters, numbers and hyphens."), 303);
-  if (!["attraction", "accommodation", "restaurant"].includes(listingType)) return redirect("/admin/places/new?error=" + encodeURIComponent("Invalid listing type."), 303);
-  if (!["history", "nature", "beach", "adventure", "culture", "food"].includes(category)) return redirect("/admin/places/new?error=" + encodeURIComponent("Invalid category."), 303);
-  if (businessType && !["hotel", "guest_house", "restaurant", "cafe", "other"].includes(businessType)) return redirect("/admin/places/new?error=" + encodeURIComponent("Invalid business type."), 303);
-  if (imageUrl && !isSafeImageUrl(imageUrl)) return redirect("/admin/places/new?error=" + encodeURIComponent("Image URL must be a site path or HTTP(S) URL."), 303);
+  if (!slugPattern.test(slug)) return backWithForm("Slug must use lowercase letters, numbers and hyphens.");
+  if (!["attraction", "accommodation", "restaurant"].includes(listingType)) return backWithForm("Invalid listing type.");
+  if (!["history", "nature", "beach", "adventure", "culture", "food"].includes(category)) return backWithForm("Invalid category.");
+  if (businessType && !["hotel", "guest_house", "restaurant", "cafe", "other"].includes(businessType)) return backWithForm("Invalid business type.");
+  if (imageUrl && !isSafeImageUrl(imageUrl)) return backWithForm("Image URL must be a site path or HTTP(S) URL.");
 
   const sourceUrls = String(form.get("source_urls") ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  if (sourceUrls.some(url => !isHttpUrl(url))) return redirect("/admin/places/new?error=create-failed", 303);
+  if (sourceUrls.some(url => !isHttpUrl(url))) return backWithForm("Every source URL must be a valid HTTP or HTTPS link.");
 
   const payload = {
     name_en: nameEn,
@@ -61,6 +63,11 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
     source_urls: sourceUrls,
   };
   const { data, error } = await context.supabase.from("places").insert(payload).select("id").single();
-  if (error || !data) return redirect("/admin/places/new?error=create-failed", 303);
+  if (error || !data) return backWithForm("create-failed");
+  const guide = readPlaceGuide(form);
+  if (Object.values(guide).some(Boolean)) {
+    const { error: guideError } = await context.supabase.from("place_guides").insert({ place_id: data.id, ...guide });
+    if (guideError) return redirect("/admin/places/" + data.id + "?error=guide-failed", 307);
+  }
   return redirect("/admin/places/" + data.id + "?created=1", 303);
 };

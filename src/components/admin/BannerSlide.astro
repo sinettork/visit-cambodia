@@ -8,7 +8,7 @@ interface Props {
 }
 const { slide, assets, index = 0 } = Astro.props;
 ---
-<fieldset class="banner-slide border rounded p-3 mb-3" data-slide>
+<fieldset class="banner-slide rounded p-3 mb-3" data-slide>
   <legend class="visually-hidden">Event slide</legend>
   <div class="d-flex gap-2 flex-wrap align-items-center mb-3">
     <strong class="me-auto" data-number>Slide {index + 1}</strong>
@@ -43,5 +43,7 @@ const { slide, assets, index = 0 } = Astro.props;
 </fieldset>
 
 <style>
-  .preview { width: 100%; height: 190px; object-fit: contain; border-radius: 6px; background: var(--admin-page); }
+  .banner-slide { background: var(--admin-page); }
+  .banner-slide :is(.form-select, .form-control), .preview { background-color: var(--admin-surface); }
+  .preview { width: 100%; height: 190px; object-fit: contain; border-radius: var(--admin-radius-sm); }
 </style>

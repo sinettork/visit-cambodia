@@ -32,9 +32,10 @@ export const POST: APIRoute = async ({ request, cookies, params, redirect }) => 
   if (!current) return redirect("/admin/provinces", 303);
 
   const form = await request.formData();
+  const backWithForm = (url: string) => redirect(url, 307);
   const intent = String(form.get("intent") ?? "save");
-  if (intent === "publish" && !isAdminRole(context.admin.role)) return redirect("/admin/provinces/" + id + "?error=publish-forbidden", 303);
-  if (!["draft", "publish", "save"].includes(intent)) return redirect("/admin/provinces/" + id + "?error=save-failed", 303);
+  if (intent === "publish" && !isAdminRole(context.admin.role)) return backWithForm("/admin/provinces/" + id + "?error=publish-forbidden");
+  if (!["draft", "publish", "save"].includes(intent)) return backWithForm("/admin/provinces/" + id + "?error=save-failed");
   const payload = {
     name_en: textField(form, "name_en"),
     name_km: textField(form, "name_km"),
@@ -43,11 +44,11 @@ export const POST: APIRoute = async ({ request, cookies, params, redirect }) => 
     banner_image_alt_km: textField(form, "banner_image_alt_km") || null,
     banner_image_credit: textField(form, "banner_image_credit") || null,
   };
-  if (!payload.name_en || !payload.name_km) return redirect("/admin/provinces/" + id + "?error=names-required", 303);
+  if (!payload.name_en || !payload.name_km) return backWithForm("/admin/provinces/" + id + "?error=names-required");
 
   const sourceUrls = urlsFromText(form.get("source_urls"));
-  if (payload.banner_image_url && !isSafeImageUrl(payload.banner_image_url)) return redirect("/admin/provinces/" + id + "?error=invalid-image-url", 303);
-  if (sourceUrls.some((url) => !isHttpUrl(url))) return redirect("/admin/provinces/" + id + "?error=invalid-source-url", 303);
+  if (payload.banner_image_url && !isSafeImageUrl(payload.banner_image_url)) return backWithForm("/admin/provinces/" + id + "?error=invalid-image-url");
+  if (sourceUrls.some((url) => !isHttpUrl(url))) return backWithForm("/admin/provinces/" + id + "?error=invalid-source-url");
 
   let nextStatus = current.publication_status;
   if (intent === "draft") nextStatus = "draft";
@@ -78,7 +79,7 @@ export const POST: APIRoute = async ({ request, cookies, params, redirect }) => 
       guide: guidePayload,
       source_urls: guidePayload.source_urls,
     });
-    if (missing.length) return redirect("/admin/provinces/" + id + "?error=publish-requirements&missing=" + encodeURIComponent(missing.join(",")), 303);
+    if (missing.length) return backWithForm("/admin/provinces/" + id + "?error=publish-requirements&missing=" + encodeURIComponent(missing.join(",")));
   }
 
   const { error } = await context.supabase.rpc("admin_save_province", {
@@ -86,6 +87,6 @@ export const POST: APIRoute = async ({ request, cookies, params, redirect }) => 
     p_payload: { ...payload, publication_status: nextStatus },
     p_guide: guidePayload,
   });
-  if (error) return redirect("/admin/provinces/" + id + "?error=save-failed", 303);
+  if (error) return backWithForm("/admin/provinces/" + id + "?error=save-failed");
   return redirect("/admin/provinces/" + id + "?saved=" + encodeURIComponent(nextStatus), 303);
 };

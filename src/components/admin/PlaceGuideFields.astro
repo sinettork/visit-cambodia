@@ -1,0 +1,17 @@
+---
+import { guideSections, type GuideKey, type GuideText } from "../../lib/place-guide-form";
+interface Props { guide?: GuideText | null }
+const { guide } = Astro.props;
+---
+<section class="mb-4" id="editor-section-guide">
+  <h2>Guide content</h2>
+  <div class="row g-3">
+    {Object.entries(guideSections).flatMap(([id, label]) => (["en", "km"] as const).map(lang => {
+      const key = (id + "_" + lang) as GuideKey;
+      return <label class="col-md-6 col-12">
+        <span class="form-label">{label} ({lang === "en" ? "English" : "Khmer"})</span>
+        <textarea name={"guide_" + key} lang={lang} rows="5" class="form-control">{guide?.[key] ?? ""}</textarea>
+      </label>;
+    }))}
+  </div>
+</section>

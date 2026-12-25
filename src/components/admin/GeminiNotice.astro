@@ -1,0 +1,15 @@
+---
+interface Props { ready: boolean }
+const { ready } = Astro.props;
+---
+{ready ? <p class="gemini-info">Gemini will receive the notes and request shown here. Use public information only. Check the facts before saving.</p>
+  : <details class="gemini-info setup">
+      <summary>Connect Gemini · API key required</summary>
+      <p>Create a key in <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> using a Free Tier project with billing disabled. Add <code>GEMINI_API_KEY</code> to <code>.env.local</code> and restart the local server.</p>
+    </details>}
+<style>
+  .gemini-info { font-size: 13px; line-height: 1.55; margin: 10px 0; color: var(--admin-muted); }
+  .setup { background: var(--admin-page); border-radius: 8px; padding: 10px 12px; }
+  .setup summary { font-weight: 600; color: var(--admin-heading); }
+  .setup p { margin: 6px 0 0; }
+</style>

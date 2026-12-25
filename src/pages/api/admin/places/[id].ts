@@ -1,3 +1,4 @@
+import { readPlaceGuide } from "../../../../lib/place-guide-form";
 import { isAdminForm } from "../../../../lib/admin-request";
 import type { APIRoute } from "astro";
 import { getAdminContext, isAdminRole } from "../../../../lib/admin";
@@ -42,14 +43,15 @@ export const POST: APIRoute = async ({ request, cookies, params, redirect }) => 
   const { data: current } = await context.supabase
     .from("places").select("id,publication_status").eq("id", id).maybeSingle();
   if (!current) return redirect("/admin/places", 303);
+  const backWithForm = (url: string) => redirect(url, 307);
 
   const form = await request.formData();
   const intent = String(form.get("intent") ?? "save");
   if (!["save", "draft", "publish", "pause"].includes(intent)) {
-    return redirect("/admin/places/" + id + "?error=invalid-action", 303);
+    return backWithForm("/admin/places/" + id + "?error=invalid-action");
   }
   if (["publish", "pause"].includes(intent) && !isAdminRole(context.admin.role)) {
-    return redirect("/admin/places/" + id + "?error=" + (intent === "publish" ? "publish-forbidden" : "pause-forbidden"), 303);
+    return backWithForm("/admin/places/" + id + "?error=" + (intent === "publish" ? "publish-forbidden" : "pause-forbidden"));
   }
 
   const nameEn = String(form.get("name_en") ?? "").trim();
@@ -67,20 +69,20 @@ export const POST: APIRoute = async ({ request, cookies, params, redirect }) => 
   const lng = parseNullableNumber(form.get("lng"));
   const sourceUrls = urlsFromText(form.get("source_urls"));
 
-  if (!nameEn || !nameKm) return redirect("/admin/places/" + id + "?error=names-required", 303);
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return redirect("/admin/places/" + id + "?error=invalid-slug", 303);
-  if (!Number.isInteger(provinceId) || provinceId <= 0) return redirect("/admin/places/" + id + "?error=province-required", 303);
-  if (!allowedTypes.has(listingType)) return redirect("/admin/places/" + id + "?error=invalid-type", 303);
-  if (!allowedCategories.has(category)) return redirect("/admin/places/" + id + "?error=invalid-category", 303);
-  if (businessType && !["hotel", "guest_house", "restaurant", "cafe", "other"].includes(businessType)) return redirect("/admin/places/" + id + "?error=invalid-business-type", 303);
-  if (!allowedTicketStatuses.has(ticketStatus)) return redirect("/admin/places/" + id + "?error=invalid-ticket-status", 303);
-  if ([ticketUsd, lat, lng].some((value) => value !== null && !Number.isFinite(value))) return redirect("/admin/places/" + id + "?error=invalid-number", 303);
-  if (ticketUsd !== null && ticketUsd < 0) return redirect("/admin/places/" + id + "?error=invalid-number", 303);
-  if (lat !== null && (lat < -90 || lat > 90)) return redirect("/admin/places/" + id + "?error=invalid-number", 303);
-  if (lng !== null && (lng < -180 || lng > 180)) return redirect("/admin/places/" + id + "?error=invalid-number", 303);
-  if (ticketUrl && !isHttpUrl(ticketUrl)) return redirect("/admin/places/" + id + "?error=invalid-ticket-url", 303);
-  if (imageUrl && !isSafeImageUrl(imageUrl)) return redirect("/admin/places/" + id + "?error=invalid-image-url", 303);
-  if (sourceUrls.some((url) => !isHttpUrl(url))) return redirect("/admin/places/" + id + "?error=invalid-source-url", 303);
+  if (!nameEn || !nameKm) return backWithForm("/admin/places/" + id + "?error=names-required");
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return backWithForm("/admin/places/" + id + "?error=invalid-slug");
+  if (!Number.isInteger(provinceId) || provinceId <= 0) return backWithForm("/admin/places/" + id + "?error=province-required");
+  if (!allowedTypes.has(listingType)) return backWithForm("/admin/places/" + id + "?error=invalid-type");
+  if (!allowedCategories.has(category)) return backWithForm("/admin/places/" + id + "?error=invalid-category");
+  if (businessType && !["hotel", "guest_house", "restaurant", "cafe", "other"].includes(businessType)) return backWithForm("/admin/places/" + id + "?error=invalid-business-type");
+  if (!allowedTicketStatuses.has(ticketStatus)) return backWithForm("/admin/places/" + id + "?error=invalid-ticket-status");
+  if ([ticketUsd, lat, lng].some((value) => value !== null && !Number.isFinite(value))) return backWithForm("/admin/places/" + id + "?error=invalid-number");
+  if (ticketUsd !== null && ticketUsd < 0) return backWithForm("/admin/places/" + id + "?error=invalid-number");
+  if (lat !== null && (lat < -90 || lat > 90)) return backWithForm("/admin/places/" + id + "?error=invalid-number");
+  if (lng !== null && (lng < -180 || lng > 180)) return backWithForm("/admin/places/" + id + "?error=invalid-number");
+  if (ticketUrl && !isHttpUrl(ticketUrl)) return backWithForm("/admin/places/" + id + "?error=invalid-ticket-url");
+  if (imageUrl && !isSafeImageUrl(imageUrl)) return backWithForm("/admin/places/" + id + "?error=invalid-image-url");
+  if (sourceUrls.some((url) => !isHttpUrl(url))) return backWithForm("/admin/places/" + id + "?error=invalid-source-url");
 
   const payload = {
     name_en: nameEn,
@@ -112,28 +114,16 @@ export const POST: APIRoute = async ({ request, cookies, params, redirect }) => 
     const missing = missingPlacePublishFields(payload);
     const { data: province } = await context.supabase.from("provinces").select("publication_status").eq("id", provinceId).maybeSingle();
     if (province?.publication_status !== "published") missing.push("province_id");
-    if (missing.length) return redirect("/admin/places/" + id + "?error=publish-requirements&missing=" + encodeURIComponent(missing.join(",")), 303);
+    if (missing.length) return backWithForm("/admin/places/" + id + "?error=publish-requirements&missing=" + encodeURIComponent(missing.join(",")));
   }
 
-  const readGuide = (field: string) => String(form.get(field) ?? "").trim();
-  const guideValues = {
-    about_en: readGuide("guide_about_en"),
-    about_km: readGuide("guide_about_km"),
-    history_en: readGuide("guide_history_en"),
-    history_km: readGuide("guide_history_km"),
-    highlights_en: readGuide("guide_highlights_en"),
-    highlights_km: readGuide("guide_highlights_km"),
-    visit_plan_en: readGuide("guide_visit_plan_en"),
-    visit_plan_km: readGuide("guide_visit_plan_km"),
-    tips_en: readGuide("guide_tips_en"),
-    tips_km: readGuide("guide_tips_km"),
-  };
+  const guideValues = readPlaceGuide(form);
   const { data: existingGuide } = await context.supabase
     .from("place_guides").select("id,source_urls").eq("place_id", id).maybeSingle();
   const saveGuide = Boolean(existingGuide) || Object.values(guideValues).some(Boolean);
   const guidePayload = {
     place_id: id,
-    ...Object.fromEntries(Object.entries(guideValues).map(([key, value]) => [key, value || null])),
+    ...guideValues,
     ...(Array.isArray(existingGuide?.source_urls) ? { source_urls: existingGuide.source_urls } : {}),
   };
 
@@ -147,6 +137,6 @@ export const POST: APIRoute = async ({ request, cookies, params, redirect }) => 
     p_save_guide: saveGuide,
     p_intent: effectiveIntent,
   });
-  if (error || !savedStatus) return redirect("/admin/places/" + id + "?error=save-failed", 303);
+  if (error || !savedStatus) return backWithForm("/admin/places/" + id + "?error=save-failed");
   return redirect("/admin/places/" + id + "?saved=" + encodeURIComponent(savedStatus), 303);
 };
