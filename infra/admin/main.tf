@@ -25,7 +25,7 @@ resource "vercel_project" "admin" {
   automatically_expose_system_environment_variables = true
   git_repository = {
     type = "github"
-    repo = "sinettork/visite-cambodia"
+    repo = "sinettork/visit-cambodia"
   }
   vercel_authentication = {
     deployment_type = "all_deployments"

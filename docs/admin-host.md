@@ -4,7 +4,11 @@ Deploy the same code to two Vercel projects. Keep the current public project and
 
 **Verify the staff project first.** If both projects deploy from `main`, use a production deployment of the release branch on the admin project before merging. Deploying the public changes first will remove the current sign-in page before staff can reach the new one.
 
-## Set up the new project
+## Existing deployment
+
+The Vercel CLI provisioned `camboquest-admin`. Use the existing project for releases. The Terraform files describe a fresh setup. Import the project, environment variable, firewall and domain before managing live resources with Terraform.
+
+## Set up a new project
 
 Use [the Terraform configuration](../infra/admin/main.tf) or the equivalent dashboard steps below. The configuration creates a new `camboquest-admin` project, enables protection on every deployment, installs the firewall rule, sets the production project ID and attaches the subdomain. It does not manage the existing public project, staff accounts or Supabase credentials.
 
