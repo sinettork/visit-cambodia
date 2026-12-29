@@ -1,47 +1,145 @@
 ---
 import AdminLayout from "../../layouts/AdminLayout.astro";
-import { adminRoleLabel, getAdminContext, isAdminRole } from "../../lib/admin";
+import { adminRoleLabel, getAdminContext } from "../../lib/admin";
+import { isAdminForm } from "../../lib/admin-request";
+import { readAdminForm } from "../../lib/request-guard";
+import { automaticDelivery, createInvitation } from "../../lib/staff-invitations";
+
 const context = await getAdminContext(Astro.request, Astro.cookies);
 if (!context.user || !context.admin) return Astro.redirect("/admin/login");
-if (!isAdminRole(context.admin.role)) return Astro.redirect("/admin");
-const { data: users, error: usersError } = await context.supabase.from("admin_users").select("user_id,display_name,role,is_active,created_at,updated_at").order("created_at");
+if (context.admin.role !== "super_admin") return Astro.redirect("/admin");
+const client = context.supabase;
 const error = Astro.url.searchParams.get("error");
-const saved = Astro.url.searchParams.get("saved") === "1";
-const errorText = error === "last-super-admin"
+const status = Astro.url.searchParams.get("saved");
+let errorText = error === "last-super-admin"
   ? "At least one active super admin must remain."
   : error === "self-update"
     ? "You cannot change your own role or access here."
-    : error === "forbidden"
-      ? "Only a super admin can change administrator access."
-      : error
-        ? "Administrator access could not be updated. Try again."
-        : "";
+    : error ? "Staff access could not be updated. Try again." : "";
+let draft;
+if (Astro.request.method === "POST") {
+  if (!isAdminForm(Astro.request)) return new Response("Forbidden", { status: 403 });
+  const form = await readAdminForm(Astro.request);
+  if (form instanceof Response) return form;
+  const action = form.get("action");
+  if (action === "revoke") {
+    const id = form.get("id") ?? "";
+    if (!/^[a-f0-9-]{36}$/i.test(id)) return new Response("Invalid invitation", { status: 400 });
+    const { data, error } = await client.from("staff_invitations").delete().eq("id", id).select("id").maybeSingle();
+    if (!error && data) return Astro.redirect("/admin/users?saved=revoked", 303);
+    errorText = "Could not revoke this invitation. Check if it has already been accepted.";
+  } else if (action === "invite") {
+    const result = await createInvitation(client, form, Astro.url.origin);
+    if ("sent" in result) return Astro.redirect("/admin/users?saved=sent", 303);
+    if ("error" in result) errorText = result.error;
+    else draft = result;
+  } else return new Response("Invalid action", { status: 400 });
+}
+const [staff, pending] = await Promise.all([
+  client.rpc("staff_directory"),
+  client.from("staff_invitations").select("id,email,display_name,role,expires_at").order("expires_at"),
+]);
+const notice = status === "1" ? "Staff access updated." : status === "sent" ? "Invitation sent."
+  : status === "revoked" ? "Invitation revoked. The link can no longer be used." : "";
 ---
 <AdminLayout email={context.user.email ?? ""} displayName={context.admin.display_name} role={context.admin.role}>
   <section class="container-fluid">
-    <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4"><h1>Administrators</h1></header>
-    <section class="admin-panel">
-      {saved && <p class="alert alert-success" role="status">Administrator access updated.</p>}
-      {errorText && <p class="alert alert-danger" role="alert">{errorText}</p>}
-      {usersError && <p class="alert alert-danger" role="alert">Administrator accounts could not be loaded. Refresh the page; if the problem continues, contact a super admin.</p>}
-      {!usersError && <div class="table-responsive">
+    <header class="mb-4"><h1>Staff management</h1>
+      <p class="text-body-secondary mb-0">Every staff member signs in with a password and an authenticator app.</p>
+    </header>
+    {notice && <p class="alert alert-success" role="status">{notice}</p>}
+    {errorText && <p class="alert alert-danger" role="alert">{errorText}</p>}
+    {draft && <section class="admin-panel mb-4" aria-labelledby="draftTitle">
+      <h2 id="draftTitle" class="h5">Send the invitation to {draft.email}</h2>
+      {draft.deliveryFailed && <p class="alert alert-warning" role="alert">Automatic delivery could not be confirmed. Send the same link manually.</p>}
+      <p>Open the draft and press Send in your email app. This private link expires in 48 hours and is shown only once.</p>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="btn btn-primary" href={draft.mailto}>Open email draft</a>
+        <button class="btn btn-outline-secondary" type="button" id="copyInvite">Copy link</button>
+        <a class="btn btn-link" href="/admin/users">Done</a>
+      </div>
+      <input class="form-control" id="inviteLink" aria-label="One-time invitation link" readonly value={draft.link} />
+      <span class="small" role="status" id="copyResult"></span>
+    </section>}
+    <section class="admin-panel mb-4" aria-labelledby="inviteTitle">
+      <h2 id="inviteTitle" class="h5 mb-3">Invite a staff member</h2>
+      <form method="post" action="/admin/users" class="row g-3 align-items-end">
+        <input type="hidden" name="action" value="invite" />
+        <div class="col-md-6 col-xl-3">
+          <label for="staffName" class="form-label">Full name</label>
+          <input class="form-control" id="staffName" name="display_name" required maxlength="100" />
+        </div>
+        <div class="col-md-6 col-xl-4">
+          <label for="staffEmail" class="form-label">Work email</label>
+          <input class="form-control" id="staffEmail" type="email" name="email" required maxlength="254" />
+        </div>
+        <div class="col-md-6 col-xl-2">
+          <label for="staffRole" class="form-label">Role</label>
+          <select class="form-select" id="staffRole" name="role" required>
+            <option value="editor">Editor</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <button type="submit" class="btn btn-primary w-100">{automaticDelivery() ? "Send invitation" : "Create email invitation"}</button>
+        </div>
+      </form>
+      <p class="text-body-secondary small mb-0 mt-3">Editors work on content and media. Admins can also publish and manage business settings. Only super admins manage staff.</p>
+    </section>
+    {pending.error && <p class="alert alert-danger" role="alert">Could not load invitations. Refresh to try again.</p>}
+    {pending.data && pending.data.length > 0 && <section class="admin-panel mb-4" aria-labelledby="pendingTitle">
+      <h2 id="pendingTitle" class="h5">Pending invitations</h2>
+      <p class="text-body-secondary small">To replace a link, revoke it and create a new invitation.</p>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0 admin-mobile-table">
+          <thead class="table-light"><tr><th scope="col">Recipient</th><th scope="col">Role</th><th scope="col">Expires</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody>{pending.data.map(invite => (
+            <tr>
+              <th scope="row" class="text-break">{invite.display_name}<span class="d-block fw-normal text-body-secondary">{invite.email}</span></th>
+              <td data-label="Role">{adminRoleLabel(invite.role)}</td>
+              <td data-label="Expires">{Date.parse(invite.expires_at) <= Date.now() ? "Expired" : new Date(invite.expires_at).toUTCString()}</td>
+              <td class="text-end" data-label="Actions">
+                <form method="post" action="/admin/users">
+                  <input type="hidden" name="action" value="revoke" />
+                  <input type="hidden" name="id" value={invite.id} />
+                  <button class="btn btn-sm btn-outline-danger" type="submit">Revoke link</button>
+                </form>
+              </td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </section>}
+    <section class="admin-panel" aria-labelledby="staffTitle">
+      <h2 id="staffTitle" class="h5 mb-3">Staff members</h2>
+      {staff.error && <p class="alert alert-danger" role="alert">Could not load staff. Refresh to try again.</p>}
+      {staff.data && <div class="table-responsive">
         <table class="table table-striped table-hover align-middle mb-0 admin-mobile-table">
-          <caption class="visually-hidden">Administrator accounts</caption>
-          <thead class="table-light"><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
-          <tbody>
-            {(users ?? []).map((user) => (
-              <tr>
-                <th scope="row" class="text-break">{user.display_name}<code class="d-block fw-normal"><span class="visually-hidden">User ID </span>{user.user_id}</code></th>
-                <td data-label="Role">{adminRoleLabel(user.role)}</td>
-                <td data-label="Status"><span class={"badge " + (user.is_active ? "text-bg-success" : "text-bg-secondary")}>{user.is_active ? "Active" : "Disabled"}</span></td>
-                <td data-label="Created">{new Date(user.created_at).toLocaleDateString()}</td>
-                <td class="text-end" data-label="Actions">{context.admin.role === "super_admin" ? <a class="btn btn-sm btn-outline-secondary" href={"/admin/users/" + user.user_id}><i class="fa-solid fa-user-gear me-1" aria-hidden="true"></i>Manage access</a> : <span class="text-body-secondary small">Read only</span>}</td>
-              </tr>
-            ))}
-          </tbody>
+          <thead class="table-light"><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody>{staff.data.map(user => (
+            <tr>
+              <th scope="row" class="text-break">{user.display_name}<span class="d-block fw-normal text-body-secondary">{user.email}</span></th>
+              <td data-label="Role">{adminRoleLabel(user.role)}</td>
+              <td data-label="Status"><span class={"badge " + (user.is_active ? "text-bg-success" : "text-bg-secondary")}>{user.is_active ? "Active" : "Suspended"}</span></td>
+              <td data-label="Joined">{new Date(user.created_at).toLocaleDateString()}</td>
+              <td class="text-end" data-label="Actions">{user.user_id === context.user!.id ? <span class="text-body-secondary small">You</span> : <a class="btn btn-sm btn-outline-secondary" href={"/admin/users/" + user.user_id}>Manage access</a>}</td>
+            </tr>
+          ))}</tbody>
         </table>
       </div>}
-      {!usersError && (!users || users.length === 0) && <p class="alert alert-light">No administrator accounts are linked yet. Ask a super admin to set up the first account.</p>}
     </section>
   </section>
 </AdminLayout>
+<script>
+  document.getElementById("copyInvite")?.addEventListener("click", async () => {
+    const link = document.querySelector<HTMLInputElement>("#inviteLink")!;
+    const status = document.getElementById("copyResult")!;
+    try {
+      await navigator.clipboard.writeText(link.value);
+      status.textContent = "Invitation link copied.";
+    } catch {
+      link.select();
+      status.textContent = "Copy the selected link and send it privately.";
+    }
+  });
+</script>

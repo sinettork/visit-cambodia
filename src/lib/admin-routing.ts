@@ -1,7 +1,7 @@
 const adminHost = "admin.camboquest.site";
 const adminPath = /^\/(?:api\/)?admin(?:\/|$)/i;
 const localHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
-const signInRoutes = new Set(["/admin/login", "/admin/2fa", "/api/admin/signin", "/api/admin/logout"]);
+const signInRoutes = new Set(["/admin/login", "/admin/2fa", "/admin/accept-invite", "/api/admin/signin", "/api/admin/logout"]);
 
 interface Deployment {
   dev: boolean;

@@ -68,6 +68,25 @@ export type Database = {
         }
         Relationships: []
       }
+      staff_invitations: {
+        Row: {
+          id: string
+          email: string
+          display_name: string
+          role: string
+          token_hash: string
+          invited_by: string
+          expires_at: string
+        }
+        Insert: {
+          email: string
+          display_name: string
+          role: string
+          token_hash: string
+        }
+        Update: never
+        Relationships: []
+      }
       admin_users: {
         Row: {
           created_at: string
@@ -505,6 +524,17 @@ export type Database = {
           p_guide: Json
         }
         Returns: undefined
+      }
+      staff_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          user_id: string
+          email: string
+          display_name: string
+          role: string
+          is_active: boolean
+          created_at: string
+        }[]
       }
       update_admin_user: {
         Args: {

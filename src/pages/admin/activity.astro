@@ -6,7 +6,7 @@ import { activityLink } from "../../lib/admin-business";
 const context = await getAdminContext(Astro.request, Astro.cookies);
 if (!context.user || !context.admin) return Astro.redirect("/admin/login");
 
-const actionFilter = ["create", "update", "save_draft", "publish", "pause", "delete", "upload", "update_admin_user"].includes(Astro.url.searchParams.get("action") ?? "")
+const actionFilter = ["create", "update", "save_draft", "publish", "pause", "delete", "upload", "update_admin_user", "invite_accepted"].includes(Astro.url.searchParams.get("action") ?? "")
   ? Astro.url.searchParams.get("action")!
   : "";
 let query = context.supabase
@@ -48,6 +48,7 @@ const fieldsFor = (value: unknown) => Array.isArray(value) ? value.filter((item)
             <option value="pause" selected={actionFilter === "pause"}>Pause</option>
             <option value="delete" selected={actionFilter === "delete"}>Delete</option>
             <option value="update_admin_user" selected={actionFilter === "update_admin_user"}>User access</option>
+            <option value="invite_accepted" selected={actionFilter === "invite_accepted"}>Invitation accepted</option>
             <option value="upload" selected={actionFilter === "upload"}>Upload</option>
           </select>
         </div>

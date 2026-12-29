@@ -48,6 +48,7 @@ async function hidden(host, path, method, headers) {
 
 for (const [path, method] of [
   ["/admin"], ["/admin/"], ["/admin/login?next=/admin"], ["/admin/places/1/preview"],
+  ["/admin/users"], ["/admin/users", "POST"], ["/admin/accept-invite"], ["/admin/accept-invite", "POST"],
   ["/admin/writer"], ["/admin/2fa", "POST"], ["/admin/settings", "HEAD"],
   ["/api/admin"], ["/api/admin/search-index"], ["/api/admin/media", "POST"],
   ["/api/admin/signin", "POST"], ["/api/admin/logout", "POST"],
@@ -75,6 +76,8 @@ for (const host of [www, "camboquest.site", "preview.vercel.app", "localhost", s
 }
 assert.equal((await request(staff, "/")).location, "/admin");
 assert.equal((await request(staff, "/admin")).location, "/admin/login");
+assert.equal((await request(staff, "/admin/users")).location, "/admin/login");
+assert.equal((await request(staff, "/admin/accept-invite")).status, 200);
 const login = await request(staff, "/admin/login");
 assert.equal(login.status, 200);
 assert.match(login.body, /action="\/api\/admin\/signin"/);

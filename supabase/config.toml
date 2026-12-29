@@ -1,0 +1,3 @@
+[functions.accept-staff-invitation]
+# First sign-in. The function authenticates a 256-bit, single-use token.
+verify_jwt = false

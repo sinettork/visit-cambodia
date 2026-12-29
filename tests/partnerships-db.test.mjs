@@ -17,9 +17,10 @@ test("business privacy, audit and destination credits after the full migration c
 
   await exec(`
     create role anon;
+    create role service_role bypassrls;
     create role authenticated;
     create schema auth;
-    create table auth.users(id uuid primary key);
+    create table auth.users(id uuid primary key, email text, raw_app_meta_data jsonb, raw_user_meta_data jsonb);
     create function auth.uid() returns uuid language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
     $$;
@@ -244,4 +245,59 @@ test("business privacy, audit and destination credits after the full migration c
   assert.deepEqual((await report(90)).map(r => r.clicks), [66, 15, 60, 16, 5]);
   assert.deepEqual((await report(0)).map(r => r.clicks), [166, 15, 105, 60, 16]);
   assert.deepEqual(await report(-1), []);
+
+  await t.test("staff invitations require a verified owner and are consumed in the Auth transaction", async () => {
+    const email = "staff@example.org";
+    const issue = (role = "editor") => `insert into public.staff_invitations(email, display_name, role, token_hash)
+      values ('${email}', 'Writer', '${role}', repeat('a',64))`;
+    const pending = "select id, email, role from public.staff_invitations";
+    const accept = (uid, address = email) => `insert into auth.users(id,email,raw_app_meta_data)
+      values ('${uid}','${address}','{"cq_invitation":"${uid}"}')`;
+    await asGuest();
+    await denied(pending);
+    await denied("select * from public.staff_directory()");
+    await denied(issue());
+    for (const [user, aal] of [[1,"aal1"], [2,"aal2"], [3,"aal2"], [4,"aal2"]]) {
+      await signIn(user, aal);
+      await denied(issue());
+      assert.deepEqual(await rows("select * from public.staff_directory()"), []);
+    }
+    await signIn(1);
+    await assert.rejects(exec(issue("super_admin")), { code: "23514" });
+    await denied(issue().replace("token_hash)", "token_hash, expires_at)").replace("64))", "64), now())"));
+    await exec(issue());
+    const [{ id: first }] = await rows(pending);
+    await denied("select token_hash from public.staff_invitations");
+    await assert.rejects(exec(issue()), { code: "23505" });
+    await signIn(2);
+    assert.deepEqual(await rows(pending), []);
+    await exec("delete from public.staff_invitations");
+    await signIn(1);
+    assert.equal((await rows(pending)).length, 1);
+    await exec("delete from public.staff_invitations; reset role");
+    await assert.rejects(exec(accept(first)), /invalid_invitation/);
+    await signIn(1);
+    await exec(issue());
+    const [{ id: expired }] = await rows(pending);
+    await exec("reset role; update public.staff_invitations set expires_at = now() - interval '1 day'");
+    await assert.rejects(exec(accept(expired)), /invalid_invitation/);
+    await signIn(1);
+    await exec(issue("admin"));
+    const [{ id: current }] = await rows(pending);
+    await exec("reset role");
+    await assert.rejects(exec(accept(current, "someone@example.org")), /invalid_invitation/);
+    await exec(`insert into auth.users(id,email,raw_user_meta_data) values
+      ('${current}','${email}','{"cq_invitation":"${current}","role":"super_admin"}')`);
+    const membership = `select role from public.admin_users where user_id='${current}'`;
+    assert.deepEqual(await rows(membership), []);
+    await exec(`update auth.users set raw_app_meta_data='{"cq_invitation":"${current}"}' where id='${current}'`);
+    assert.deepEqual(await rows(membership), [{role: "admin"}]);
+    assert.deepEqual(await rows(pending), []);
+    await signIn(1);
+    assert.deepEqual(await rows(`select email from public.staff_directory() where user_id='${current}'`), [{ email }]);
+    await assert.rejects(exec(issue()), /existing_account/);
+    await exec(issue().replace(email, "other@example.org"));
+    await exec("reset role; update public.admin_users set is_active=false where role='super_admin'");
+    assert.deepEqual(await rows(pending), []);
+  });
 });

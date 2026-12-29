@@ -23,11 +23,11 @@ const isSelf = adminUser.user_id === context.user.id;
 <AdminLayout email={context.user.email ?? ""} displayName={context.admin.display_name} role={context.admin.role}>
   <section class="container-fluid admin-account-page">
     <nav class="mb-3" aria-label="Breadcrumb">
-      <a class="link-secondary" href="/admin/users">Administrators</a>
+      <a class="link-secondary" href="/admin/users">Staff management</a>
       <span class="text-body-secondary mx-2">/</span><span>{adminUser.display_name}</span>
     </nav>
 
-    <header class="mb-4"><h1>Manage administrator access</h1></header>
+    <header class="mb-4"><h1>Manage staff access</h1></header>
 
     <section class="admin-form-panel">
       <dl class="row mb-4">
@@ -52,9 +52,10 @@ const isSelf = adminUser.user_id === context.user.id;
             <label class="form-label" for="adminStatus">Access</label>
             <select class="form-select" id="adminStatus" name="is_active" required>
               <option value="true" selected={adminUser.is_active}>Active</option>
-              <option value="false" selected={!adminUser.is_active}>Disabled</option>
+              <option value="false" selected={!adminUser.is_active}>Suspended</option>
             </select>
           </div>
+          <p class="col-12 text-body-secondary small mb-0">Suspending access blocks staff requests immediately. Super admins can invite staff and change everyone else’s access.</p>
           <div class="col-12 d-flex flex-wrap justify-content-end gap-2 pt-3">
             <a class="btn btn-outline-secondary" href="/admin/users">Cancel</a>
             <button class="btn btn-primary" type="submit">Save access</button>

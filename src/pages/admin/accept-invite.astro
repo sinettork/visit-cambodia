@@ -1,0 +1,93 @@
+---
+import "bootstrap/dist/css/bootstrap.min.css";
+import "../../styles/admin.css";
+import { isAdminForm } from "../../lib/admin-request";
+import { readAdminForm, signInLimit, tooManyRequests } from "../../lib/request-guard";
+import { createServerSupabase, getSupabase } from "../../lib/supabase";
+import Wordmark from "../../components/ui/Wordmark.astro";
+import SiteIcons from "../../components/ui/SiteIcons.astro";
+
+// Same-origin forms need the browser's Origin header for CSRF validation.
+Astro.response.headers.set("Referrer-Policy", "same-origin");
+Astro.response.headers.set("Content-Security-Policy",
+  "base-uri 'none'; frame-ancestors 'none'; form-action 'self'; object-src 'none'; img-src 'self' data:");
+const { request, cookies } = Astro;
+let error = "";
+let email = "";
+let token = "";
+if (request.method === "POST") {
+  if (!isAdminForm(request)) return new Response("Forbidden", { status: 403 });
+  const wait = signInLimit(Astro.clientAddress);
+  if (wait) return tooManyRequests(wait);
+  const form = await readAdminForm(request);
+  if (form instanceof Response) return form;
+  email = (form.get("email") ?? "").trim().toLowerCase();
+  token = form.get("token") ?? "";
+  const password = form.get("password") ?? "";
+  if (!/^[a-f0-9]{64}$/.test(token) || !email || email.length > 254) {
+    token = "";
+    error = "Open the full invitation link from your email.";
+  } else if (password.length < 12 || new TextEncoder().encode(password).length > 72) {
+    error = "Use at least 12 characters and at most 72 bytes. Some characters use multiple bytes.";
+  } else if (password !== form.get("confirm")) {
+    error = "The passwords do not match. Enter them again.";
+  } else {
+    const { data, error: failed } = await getSupabase().functions.invoke("accept-staff-invitation", {
+      body: { token, email, password },
+    });
+    if (!failed && data?.accepted === true) {
+      const client = createServerSupabase({ request, cookies });
+      const { error: signInError } = await client.auth.signInWithPassword({ email, password });
+      return Astro.redirect(signInError ? "/admin/login?created=1" : "/admin/2fa", 303);
+    }
+    error = "Could not activate this account. Check the invited email address and password, or ask for a fresh invitation.";
+  }
+} else if (request.method !== "GET" && request.method !== "HEAD") {
+  return new Response(null, { status: 405 });
+}
+---
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="robots" content="noindex" />
+    <meta name="viewport" content="width=device-width" />
+    <SiteIcons />
+    <title>Accept staff invitation | CamboQuest</title>
+  </head>
+  <body class="admin-login-page">
+    <main class="container min-vh-100 d-flex align-items-center py-5">
+      <section class="mx-auto">
+        <div class="navbar-brand d-block text-center mb-4"><Wordmark /> <span class="text-body-secondary">Admin</span></div>
+        <div class="card">
+          <h1 class="mb-2">Accept staff invitation</h1>
+          <p class="text-body-secondary">Create your password, then set up an authenticator app to access CamboQuest.</p>
+          {error && <p class="alert alert-danger" role="alert">{error}</p>}
+          <p id="missingInvite" class="alert alert-info" hidden>Open the complete invitation link from your email. Ask your super admin for a new link if it has expired.</p>
+          <noscript>Enable JavaScript to open your secure invitation.</noscript>
+          <form method="post" action="/admin/accept-invite" id="acceptInvite" hidden>
+            <input type="hidden" name="token" id="inviteToken" value={token} />
+            <label class="form-label" for="email">Invited email</label>
+            <input id="email" name="email" type="email" value={email} maxlength="254" autocomplete="username" required class="form-control mb-3" />
+            <label class="form-label" for="password">New password</label>
+            <input id="password" name="password" type="password" minlength="12" maxlength="72" autocomplete="new-password" required aria-describedby="passwordHelp" class="form-control" />
+            <p id="passwordHelp" class="form-text mb-3">Use at least 12 characters.</p>
+            <label class="form-label" for="confirm">Confirm password</label>
+            <input id="confirm" name="confirm" type="password" minlength="12" maxlength="72" autocomplete="new-password" required class="form-control mb-4" />
+            <button class="btn btn-primary w-100" type="submit">Continue to two-factor setup</button>
+          </form>
+        </div>
+        <a href="/admin/login" class="link-secondary d-block text-center mt-3">Already joined? Sign in</a>
+      </section>
+    </main>
+    <script>
+      // The fragment stays out of HTTP access logs and link-preview requests.
+      const input = document.querySelector<HTMLInputElement>("#inviteToken")!;
+      const fragment = location.hash.slice(1);
+      if (fragment) history.replaceState(null, "", location.pathname);
+      if (/^[a-f0-9]{64}$/.test(fragment)) input.value = fragment;
+      const valid = /^[a-f0-9]{64}$/.test(input.value);
+      document.getElementById("acceptInvite")!.hidden = !valid;
+      document.getElementById("missingInvite")!.hidden = valid;
+    </script>
+  </body>
+</html>

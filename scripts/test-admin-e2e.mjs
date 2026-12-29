@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { acceptInvitation } from "../supabase/functions/accept-staff-invitation/redeem.ts";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
@@ -19,6 +20,7 @@ const otherUserId = "22222222-2222-4222-8222-222222222222";
 const now = new Date().toISOString();
 const tables = {
   site_contact: [{ email: "public@example.test" }],
+  staff_invitations: [],
   admin_users: [
     { user_id: userId, display_name: "Test Super Admin", role: "super_admin", is_active: true, created_at: now, updated_at: now },
     { user_id: otherUserId, display_name: "Test Editor", role: "editor", is_active: true, created_at: now, updated_at: now },
@@ -86,6 +88,18 @@ const session = aal => ({
 });
 const mock = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", `http://127.0.0.1:${mockPort}`);
+  if (url.pathname === "/rest/v1/rpc/staff_directory") return json(res, tables.admin_users);
+  if (url.pathname === "/functions/v1/accept-staff-invitation") {
+    const body = JSON.parse((await readBody(req)).toString());
+    const accepted = await acceptInvitation(body, {
+      lookup: async hash => tables.staff_invitations.find(i => i.token_hash === hash),
+      create: async user => {
+        tables.staff_invitations = tables.staff_invitations.filter(i => i.id !== user.id);
+        return true;
+      },
+    });
+    return json(res, { accepted }, accepted ? 200 : 400);
+  }
   if (url.pathname === "/auth/v1/token") return json(res, session("aal1"));
   if (url.pathname === "/auth/v1/user") return json(res, mockUser);
   if (url.pathname === "/auth/v1/factors" && req.method === "POST") {
@@ -209,6 +223,10 @@ const mock = createServer(async (req, res) => {
           if (old) { Object.assign(old, row); return old; }
         }
         const added = { ...row };
+        if (table === "staff_invitations") {
+          added.id = crypto.randomUUID();
+          added.expires_at = new Date(Date.now() + 48 * 3600000).toISOString();
+        }
         if (["partners", "partner_campaigns", "homepage_banners"].includes(table)) added.updated_at = new Date().toISOString();
         if (added.id == null && nextIds[table]) added.id = nextIds[table]++;
         if (table === "admin_audit_log") { added.created_at ??= new Date().toISOString(); }
@@ -217,7 +235,7 @@ const mock = createServer(async (req, res) => {
       if (req.headers.prefer?.includes("return=representation")) return json(res, req.headers.accept?.includes("object+json") ? newRows[0] : newRows, 201);
       res.writeHead(201); return res.end();
     }
-    if (table === "homepage_banners" && req.method === "DELETE") {
+    if (["homepage_banners", "staff_invitations"].includes(table) && req.method === "DELETE") {
       for (const row of matching) rows.splice(rows.indexOf(row), 1);
       return json(res, matching);
     }
@@ -273,6 +291,9 @@ async function checkTwoStepLogin() {
   assert.equal((await request("/admin")).location, "/admin/login");
   assert.equal((await request("/admin/login")).location, "/admin/2fa");
   assert.equal((await request("/api/admin/media", {})).location, "/admin/login");
+  const invite = { action: "invite", display_name: "New Editor", email: "team@example.org", role: "editor" };
+  assert.equal((await request("/admin/users", invite)).location, "/admin/login");
+  assert.equal((await request("/admin/accept-invite", {}, "https://other.example")).status, 403);
   assert.equal((await request("/api/admin/search-index")).status, 401);
   assert.equal((await request("/admin/2fa", { action: "enroll" }, "https://other.example")).status, 403);
   assert.match((await request("/admin/2fa")).html, /Set up authenticator/);
@@ -297,7 +318,27 @@ async function checkTwoStepLogin() {
   assert.equal((await request("/admin/2fa", { action: "enroll" })).status, 403);
   assert.equal((await request("/admin/2fa", verify)).location, "/admin");
   assert.equal((await request("/admin")).status, 200);
+  assert.equal((await request("/admin/users", invite, "https://other.example")).status, 403);
+  for (const role of ["admin", "editor"]) {
+    tables.admin_users[0].role = role;
+    assert.equal((await request("/admin/users", invite)).location, "/admin");
+  }
+  tables.admin_users[0].role = "super_admin";
+  await request("/admin/users", { ...invite, role: "super_admin" });
+  assert.equal(tables.staff_invitations.length, 0);
+  const draft = await request("/admin/users", invite);
+  assert.match(draft.cache, /no-store/);
+  assert.match(draft.html, /mailto:team@example.org/);
+  const token = draft.html.match(/accept-invite#([a-f0-9]{64})/)[1];
+  assert.equal(tables.staff_invitations.length, 1);
+  assert.doesNotMatch((await request("/admin/users")).html, new RegExp(token));
   assert.equal((await request("/api/admin/logout", {})).location, "/admin/login");
+  const redeem = { token, email: invite.email, password: "Test password 123", confirm: "Test password 123" };
+  assert.equal((await request("/admin/accept-invite", redeem)).location, "/admin/2fa");
+  assert.equal((await request("/admin/users")).location, "/admin/login");
+  assert.match((await request("/admin/accept-invite", redeem)).html, /Could not activate/);
+  assert.equal(tables.staff_invitations.length, 0);
+  console.log("PASS staff invitation owner checks, email draft, one use, MFA and replay denial");
   assert.equal((await request("/admin")).location, "/admin/login");
   console.log("PASS two-step setup, access restrictions, retries, repeat sign-in and logout");
 }
@@ -313,7 +354,7 @@ async function runTests() {
   app = spawn(process.execPath, ["node_modules/astro/bin/astro.mjs", "dev", "--ignore-lock", "--host", "127.0.0.1", "--port", String(appPort), "--strictPort"], {
     cwd: root,
     env: {
-      ...process.env, PUBLIC_SUPABASE_URL: `http://127.0.0.1:${mockPort}`,
+      ...process.env, RESEND_API_KEY: "", STAFF_INVITE_FROM: "", PUBLIC_SUPABASE_URL: `http://127.0.0.1:${mockPort}`,
       PUBLIC_SUPABASE_PUBLISHABLE_KEY: "mock-publishable-key", PUBLIC_BRANDFETCH_CLIENT_ID: "mock-logo-client",
     },
     stdio: ["ignore", "pipe", "pipe"],
@@ -939,6 +980,39 @@ async function runTests() {
     await page.getByRole("link", { name: "Drafts", exact: true }).click();
     await page.waitForURL(/status=draft/);
     assert.doesNotMatch(await page.locator("tbody").innerText(), /Automation Province/);
+  })();
+
+  await record("staff invitations, private email draft, link handling and revocation", async () => {
+    await page.goto(origin + "/admin/users");
+    await page.getByLabel("Full name").fill("New staff");
+    await page.getByLabel("Work email").fill("new+staff@example.org");
+    await page.locator("#staffRole").selectOption("admin");
+    await page.getByRole("button", { name: "Create email invitation" }).click();
+    const link = await page.locator("#inviteLink").inputValue();
+    const mail = new URL(await page.getByText("Open email draft").getAttribute("href"));
+    assert.equal(mail.pathname, "new+staff@example.org");
+    assert.ok(mail.searchParams.get("body").includes(link));
+    assert.equal(tables.staff_invitations[0].role, "admin");
+    await assertNoHorizontalOverflow(page, "staff management");
+    const recipient = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    recipient.setDefaultTimeout(8000);
+    await recipient.goto(link);
+    await recipient.locator("#acceptInvite").waitFor({ state: "visible" });
+    assert.equal(recipient.url(), origin + "/admin/accept-invite");
+    assert.equal(await recipient.locator("#inviteToken").inputValue(), new URL(link).hash.slice(1));
+    await assertNoHorizontalOverflow(recipient, "accept invitation");
+    await page.getByRole("button", { name: "Revoke link" }).click();
+    await page.waitForURL(/saved=revoked/);
+    assert.equal(tables.staff_invitations.length, 0);
+    await recipient.getByLabel("Invited email").fill("new+staff@example.org");
+    await recipient.locator("#password").fill("Test password 123");
+    await recipient.locator("#confirm").fill("Test password 123");
+    const submitted = recipient.waitForResponse(response => response.request().method() === "POST" &&
+      response.url() === origin + "/admin/accept-invite");
+    await recipient.getByRole("button", { name: "Continue to two-factor setup" }).click();
+    assert.equal((await submitted).status(), 200);
+    await recipient.getByText(/Could not activate/).waitFor();
+    await recipient.close();
   })();
 
   await record("admin user role and access update", async () => {

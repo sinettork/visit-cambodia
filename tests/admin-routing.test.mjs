@@ -23,10 +23,10 @@ test("only HTTPS on the designated production project can serve staff routes", (
 });
 
 test("an exact sign-in allowlist leaves all other admin handlers behind MFA", () => {
-  for (const path of ["/admin/login", "/admin/2fa", "/api/admin/signin", "/api/admin/logout"]) {
+  for (const path of ["/admin/login", "/admin/2fa", "/admin/accept-invite", "/api/admin/signin", "/api/admin/logout"]) {
     assert.equal(decision(path), "signin");
   }
-  for (const path of ["/admin", "/admin/writer", "/admin/login/other", "/api/admin/signin-extra", "/api/admin/new"]) {
+  for (const path of ["/admin", "/admin/writer", "/admin/login/other", "/admin/accept-invite/other", "/admin/users", "/api/admin/signin-extra", "/api/admin/new"]) {
     assert.equal(decision(path), "staff");
   }
 });

@@ -24,6 +24,7 @@ const error = Astro.url.searchParams.get("error") === "signin";
       <div class="card">
         <h1 class="mb-2">Admin sign in</h1>
         <p class="text-body-secondary">After your password, verify with an authenticator app.</p>
+        {Astro.url.searchParams.get("created") === "1" && <p class="alert alert-success" role="status">Your account is ready. Sign in to set up your authenticator.</p>}
         {error && <div class="alert alert-danger" role="alert">Unable to sign in. Check your email, password and admin access.</div>}
         <form method="post" action="/api/admin/signin">
           <div class="mb-3">

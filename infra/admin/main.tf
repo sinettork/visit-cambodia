@@ -28,7 +28,7 @@ resource "vercel_project" "admin" {
     repo = "sinettork/visit-cambodia"
   }
   vercel_authentication = {
-    deployment_type = "all_deployments"
+    deployment_type = "standard_protection_new"
   }
   lifecycle {
     prevent_destroy = true

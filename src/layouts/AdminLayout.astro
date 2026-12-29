@@ -37,7 +37,7 @@ const sections: { id: string; title: string; items: MenuItem[] }[] = [
   ] satisfies MenuItem[] }] : []),
   { id: "system", title: "System", items: [
     { href: "/admin/activity", label: "Activity log", icon: "activity" },
-    ...(role === "super_admin" ? [{ href: "/admin/users", label: "Administrators", icon: "users" } satisfies MenuItem] : []),
+    ...(role === "super_admin" ? [{ href: "/admin/users", label: "Staff management", icon: "users" } satisfies MenuItem] : []),
     { href: "/admin/settings", label: "Settings", icon: "settings" },
   ]},
 ];

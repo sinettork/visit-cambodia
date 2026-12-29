@@ -39,7 +39,7 @@ The public and staff Vercel projects use the same Astro code. [Set up and test t
 
 Public routes use /en/... and /km/....
 
-Staff enter at [admin.camboquest.site](https://admin.camboquest.site/). Vercel Authentication gates the project. Supabase Auth, active staff membership, two-step verification and PostgreSQL RLS control access inside the app. All `/admin` and `/api/admin` paths below refer to that host. Local development uses `http://localhost:4321/admin` with `npm run dev`.
+Staff enter at [admin.camboquest.site](https://admin.camboquest.site/). Super admins invite Editors and Admins from **System → Staff management**. Staff do not need a Vercel account. Supabase Auth, active staff membership, two-step verification and PostgreSQL RLS control access inside the app. All `/admin` and `/api/admin` paths below refer to that host. Local development uses `http://localhost:4321/admin` with `npm run dev`.
 
 ## Admin AI writer
 
