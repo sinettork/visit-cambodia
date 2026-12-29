@@ -14,6 +14,11 @@ const tourism = "https://www.tourismcambodia.com/travelguides/provinces/";
 
 const jaanBai = "https://cambodianchildrenstrust.org/jaan-bai-restaurant/";
 const dailyVisitingHours: Partial<Record<string, { hours: string; source: string; previousSeed?: string }>> = {
+  "koh-ker-pyramid": {
+    hours: "06:00–18:30",
+    previousSeed: "07:30–17:30",
+    source: "https://www.angkorenterprise.gov.kh/en/available-tickets?tab=temples",
+  },
   "jaan-bai-restaurant": {
     hours: "10:00–22:00",
     previousSeed: "11:00–22:00",

@@ -1,5 +1,6 @@
 ---
-import { borderProvinces, restrictedTemples, reviewed, reviewLabel, sources } from "../data/travel-essentials";
+import { visitorLinks } from "../data/visitor-links";
+import { borderProvinces, restrictedTemples, sources } from "../data/travel-essentials";
 import type { Lang } from "../lib/i18n";
 
 interface Props { lang: Lang; province?: string; place?: string }
@@ -14,9 +15,10 @@ const show = temple || (province && borderProvinces.has(province));
       <>
         <strong>{km ? "ការចូលទស្សនាត្រូវបានកម្រិត" : "Access restricted"}</strong>
         {km ? " ការណែនាំរបស់ចក្រភពអង់គ្លេសរាយការណ៍ថាប្រាសាទនេះបិទ នៅពេលពិនិត្យថ្ងៃទី " : " UK travel advice listed this temple as closed when checked on "}
-        <time datetime={reviewed}>{reviewLabel(lang)}</time>{km ? "។" : "."}
+        <time datetime="2026-12-29">{km ? "២៩ ធ្នូ ២០២៦" : "29 December 2026"}</time>{km ? "។" : "."}
       </>
     ) : (km ? "បើធ្វើដំណើរជិតព្រំដែនកម្ពុជា–ថៃ សូមពិនិត្យការរឹតបន្តឹងមុនចេញដំណើរ។" : "Travelling near the Thai border? Check restrictions before you set out.")}
+    <a data-editorial href={visitorLinks.advice}>{km ? "ការណែនាំអំពីការធ្វើដំណើររបស់ចក្រភពអង់គ្លេស" : "UK travel advice"} ↗</a>
     <a href={sources.police}>{km ? "ទាក់ទងនគរបាលទេសចរណ៍" : "Contact the tourist police"} ↗</a>
   </aside>
 )}

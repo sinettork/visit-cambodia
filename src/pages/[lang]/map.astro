@@ -7,12 +7,9 @@ import { getTripPlaces, type Lang } from "../../lib/catalog";
 import { pick, T } from "../../lib/i18n";
 import { restrictedTemples } from "../../data/travel-essentials";
 
-export const prerender = true;
-export function getStaticPaths() {
-  return [{ params: { lang: "en" } }, { params: { lang: "km" } }];
-}
-
-const lang = (Astro.params.lang === "en" ? "en" : "km") as Lang;
+// Use the published catalogue at request time, with SiteLayout's short public CDN cache.
+if (Astro.params.lang !== "en" && Astro.params.lang !== "km") return Astro.rewrite("/404");
+const lang: Lang = Astro.params.lang;
 const km = lang === "km";
 const t = T[lang];
 const places = (await getTripPlaces()).filter(place =>

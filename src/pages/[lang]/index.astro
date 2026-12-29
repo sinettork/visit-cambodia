@@ -36,13 +36,14 @@ const festivals = ["khmer-new-year", "pchum-ben-festival", "water-festival-bon-o
       <h1><Wordmark /></h1>
       <p>{km ? "មគ្គុទ្ទេសក៍ទេសចរណ៍កម្ពុជា" : "Cambodia Travel Guide"}</p>
       <ActionLink href={`/${lang}/explore`}>{km ? "ស្វែងរកគោលដៅទេសចរណ៍" : "Explore destinations"}</ActionLink>
+      <a href="#two-nights" class="short-link">{km ? "ប្រៀបធៀបដំណើរពីរយប់" : "Compare two-night trips"}</a>
     </header>
   </HomepageBanners>
 
   <TravelShortcuts lang={lang} />
   <TravelShowcase lang={lang} />
 
-  <section class="short-trip wrap" aria-labelledby="short-trip-title">
+  <section id="two-nights" class="short-trip wrap" aria-labelledby="short-trip-title">
     <SectionTitle align="start" id="short-trip-title">{km ? "មានពេលពីរយប់នៅកម្ពុជា?" : "Two nights in Cambodia?"}</SectionTitle>
     <p>{km ? "ជ្រើសរើសកន្លែងស្នាក់នៅតែមួយសម្រាប់ពីរយប់។ ពេលទៅដល់ សាកដើរលេងជិតកន្លែងស្នាក់នៅ ហើយទុកមួយថ្ងៃពេញសម្រាប់កន្លែងដែលអ្នកចង់ទៅជាងគេ។" : "Stay in one town for both nights. Use the evening you arrive to explore on foot and save your one full day for the place you came to see."}</p>
     <div class="trip-options">
@@ -84,7 +85,8 @@ const festivals = ["khmer-new-year", "pchum-ben-festival", "water-festival-bon-o
 </SiteLayout>
 
 <style>
-  .short-trip { padding-bottom: var(--section-space); }
+  .short-link { display:block; margin-top: .6rem; color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+  .short-trip { scroll-margin-top: 100px; padding-bottom: var(--section-space); }
   .short-trip p { color: var(--muted); line-height: 1.7; }
   .short-trip:lang(km) p { line-height: 2; }
   .short-trip > p { max-width: 70ch; margin-top: 14px; }

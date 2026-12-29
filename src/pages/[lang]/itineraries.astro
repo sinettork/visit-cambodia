@@ -36,6 +36,9 @@ const title = km ? "គម្រោងដំណើរនៅកម្ពុជា
           <span>{km ? trip.estimated_cost_usd : trip.estimated_cost_usd.replace(" / ម្នាក់", " / person")}</span>
         </div>
         <p>{km ? trip.subtitle_km : trip.subtitle_en}</p>
+        {index === 0 && <p>{km
+          ? "គំរូថវិកាសម្រាប់មនុស្សពីរនាក់ស្នាក់បន្ទប់រួមគ្នា គិតក្នុងម្នាក់ ២៥ ដុល្លារសម្រាប់ពីរយប់ក្នុងបន្ទប់តម្លៃ ២៥ ដុល្លារក្នុងមួយយប់ បូកអាហារ ៣៦ ដុល្លារ បណ្ណអង្គរបីថ្ងៃ ៦២ ដុល្លារ និងថ្លៃធ្វើដំណើរក្នុងតំបន់ ៣០ ដុល្លារ សរុប ១៥៣ ដុល្លារ។ ថ្លៃទូក ការសម្ដែង និងការធ្វើដំណើរមកសៀមរាបគិតដោយឡែក។"
+          : "Sample cost per person for two sharing a $25 room for two nights. Allow $25 for lodging, $36 for meals, $62 for a three-day Angkor pass and $30 for local rides. That comes to $153 each before boat trips, shows and travel to Siem Reap."}</p>}
         <div class="guide-topics">
           <Topic label={km ? "ផែនការតាមថ្ងៃ" : "Day-by-day plan"}>
             <p>{km ? trip.overview_km : trip.overview_en}</p>

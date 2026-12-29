@@ -9,16 +9,54 @@ export function getStaticPaths() {
   return ["en", "km"].flatMap(lang => travelLawSlugs.map(slug => ({ params: { lang, slug } })));
 }
 const lang=(Astro.params.lang==="en"?"en":"km") as Lang;
-const slug=Astro.params.slug ?? "";
-const content=lang==="km"?{
- "road-traffic":["ច្បាប់ស្តីពីចរាចរណ៍ផ្លូវគោក","ព័ត៌មានផ្លូវចរាចរណ៍គួរតែផ្ទៀងផ្ទាត់ពីប្រភពរដ្ឋបច្ចុប្បន្ន។","កុំអនុវត្តព័ត៌មានចាស់អំពីល្បឿន កម្រិតអាល់កុល ឬទោសពិន័យដោយមិនពិនិត្យឯកសារផ្លូវការ។"],
- "tourism-law":["ច្បាប់ស្តីពីទេសចរណ៍","ច្បាប់ និងលិខិតបទដ្ឋានទេសចរណ៍ជាក្របខណ្ឌសម្រាប់គ្រប់គ្រងវិស័យ និងអ្នកផ្តល់សេវា។","សម្រាប់អ្នកដំណើរ ត្រូវតែបញ្ជាក់តម្រូវការជាក់លាក់តាមសេវា និងទីតាំង។"],
- "ministry-instruments":["លិខិតបទដ្ឋាន និងបទប្បញ្ញត្តិទេសចរណ៍","ក្រសួងទេសចរណ៍ផ្សព្វផ្សាយច្បាប់ ព្រះរាជក្រឹត្យ អនុក្រឹត្យ ប្រកាស និងសេចក្តីណែនាំជាច្រើនកម្រិត។","ពិនិត្យឈ្មោះឯកសារ កាលបរិច្ឆេទ និងវិសាលភាពមុនយកទៅប្រើ។"]
-}[slug as "road-traffic"|"tourism-law"|"ministry-instruments"] : {
- "road-traffic":["Law on Road Traffic","Traffic requirements should be checked against current official government sources.","Do not rely on old speed, alcohol or penalty figures without checking the current legal text."],
- "tourism-law":["Law on Tourism","Tourism laws and related instruments form the regulatory framework for Cambodia's tourism sector.","For travelers, verify any specific requirement with the responsible authority or service provider."],
- "ministry-instruments":["Tourism regulations and legal instruments","The Ministry of Tourism maintains laws, Royal Decrees, Sub-Decrees, Prakas and guidance documents.","Check each document's title, date and scope before relying on it."]
-}[slug as "road-traffic"|"tourism-law"|"ministry-instruments"];
+const slug = Astro.params.slug as typeof travelLawSlugs[number];
+const km = lang === "km";
+const topics = {
+  "road-traffic": {
+    title: km ? "ច្បាប់ស្ដីពីចរាចរណ៍ផ្លូវគោក" : "Law on Road Traffic",
+    intro: km ? "មុនជួលឡាន ឬម៉ូតូ កត់ប្រភេទយានយន្ត ទំហំម៉ាស៊ីន និងប្រទេសដែលបានចេញបណ្ណបើកបររបស់អ្នក។ ព័ត៌មានទាំងនេះជួយឱ្យអ្នកសួរក្រសួងសាធារណការ និងដឹកជញ្ជូនថាបណ្ណរបស់អ្នកអាចប្រើបានសម្រាប់យានយន្តនោះឬទេ។"
+      : "Before renting a car or motorbike, note the vehicle category, engine size and the country that issued your licence. Use those details to ask the Ministry of Public Works and Transport which documents it recognises for that vehicle.",
+    heading: km ? "មុនបង់ប្រាក់កក់" : "Before paying a deposit",
+    detail: km ? "សុំមើលកិច្ចសន្យាជួល ហើយផ្ទៀងផ្ទាត់ជាមួយក្រុមហ៊ុនធានារ៉ាប់រងថាអ្នកបើកបរនិងប្រភេទយានយន្តស្ថិតក្នុងការធានាឬទេ។ កត់លេខទាក់ទងពេលមានបញ្ហា។ បើនៅសង្ស័យពីឯកសារ សាកសួរតម្លៃរថយន្តមានអ្នកបើកបរផងដែរ។"
+      : "Ask for the rental agreement and check with your insurer that the named driver and vehicle category are covered. Save the assistance number. If you cannot establish which documents you need, compare the price of a vehicle with a driver.",
+    context: km ? "ក្រសួងបានចុះឯកសារច្បាប់នេះនៅថ្ងៃទី ២៦ មករា ២០១៧។ ពិនិត្យវិសោធនកម្មនិងសេចក្ដីណែនាំថ្មីមុនយកតួលេខក្នុងឯកសារចាស់មកប្រើ។"
+      : "The ministry dates this copy of the law 26 January 2017. Check for later amendments and current service guidance before relying on figures from an older copy.",
+    links: [
+      ["https://www.mpwt.gov.kh/en/documents/laws/85", km ? "ក្រសួងសាធារណការ និងដឹកជញ្ជូន · ច្បាប់ចរាចរណ៍" : "Transport ministry · Road Traffic Law"],
+      ["https://www.mpwt.gov.kh/en/public-services/driver-s-license", km ? "សេវាបណ្ណបើកបរ" : "Driver licensing and exchanges"],
+    ]
+  },
+  "tourism-law": {
+    title: km ? "ច្បាប់ស្ដីពីទេសចរណ៍" : "Law on Tourism",
+    intro: km ? "ពេលទិញកញ្ចប់ទេសចរណ៍ សួររកឈ្មោះអាជីវកម្មដែលទទួលប្រាក់ និងឈ្មោះអ្នកផ្ដល់សេវាពិត។ បើទីភ្នាក់ងារកក់ទូកឬរថយន្តឱ្យអ្នក សុំលេខទាក់ទងទាំងពីរភាគី។"
+      : "When you book a package, identify the business taking payment and the people delivering the trip. If an agency arranges a boat or driver for you, keep contact details for both the agent and the operator.",
+    heading: km ? "ផ្ទៀងផ្ទាត់ព័ត៌មានលើបង្កាន់ដៃ" : "Check what appears on your receipt",
+    detail: km ? "សួររកឈ្មោះដែលបានចុះបញ្ជី និងព័ត៌មានអាជ្ញាបណ្ណទីភ្នាក់ងារ។ ផ្ទៀងផ្ទាត់ឈ្មោះនឹងបង្កាន់ដៃ។ សុំបញ្ជាក់ជាលាយលក្ខណ៍អក្សរពីថ្ងៃធ្វើដំណើរ ចំណុចទទួល សេវារួមបញ្ចូល និងលក្ខខណ្ឌសងប្រាក់បើលុបជើងទូក។"
+      : "Ask the agency for its registered name and licence details. Compare the name with your receipt. Get the trip date, pickup point, included services and cancellation terms in writing. For an island package, ask who handles a refund if the boat is cancelled.",
+    context: km ? "ឯកសារឆ្នាំ ២០០៩ បង្ហាញក្របខណ្ឌច្បាប់ទូទៅ។ បញ្ជីព័ត៌មានពាណិជ្ជកម្មជាតិកត់ត្រាលក្ខខណ្ឌអាជ្ញាបណ្ណសម្រាប់ទីភ្នាក់ងារទេសចរណ៍។ សួរក្រសួងទេសចរណ៍ពីសុពលភាពអាជ្ញាបណ្ណជាក់លាក់។"
+      : "The 2009 law gives the general framework. The National Trade Repository describes the licensing requirement for travel agents. For questions about a particular licence, contact the Ministry of Tourism.",
+    links: [
+      [km ? "https://library.ncdd.gov.kh/detail/562" : "https://library.ncdd.gov.kh/detail/10215", km ? "បណ្ណាល័យ គ.ជ.អ.ប. · ច្បាប់ទេសចរណ៍ ឆ្នាំ ២០០៩" : "NCDD library · Law on Tourism, 2009"],
+      ["https://cambodiantr.gov.kh/en/measure/?title=licensing-for-travel-agent", km ? "លក្ខខណ្ឌអាជ្ញាបណ្ណទីភ្នាក់ងារទេសចរណ៍" : "Travel agent licensing record"],
+      ["https://tourism.gov.kh/contact", km ? "ទាក់ទងក្រសួងទេសចរណ៍" : "Ministry contacts"],
+    ]
+  },
+  "ministry-instruments": {
+    title: km ? "របៀបអានប្រកាសទេសចរណ៍" : "How to read tourism regulations",
+    intro: km ? "ប្រកាសមួយអាចសំដៅលើអ្នកប្រកបរបរជាក់លាក់។ មុនយកឯកសារមួយមកប្រើ សូមមើលលេខប្រកាស ក្រសួងចេញឯកសារ កាលបរិច្ឆេទ និងអ្នកដែលមានឈ្មោះក្នុងវិសាលភាព។"
+      : "A prakas is a ministerial regulation. When someone sends you a screenshot of one, look for the document number, issuing ministry, date and the group it covers. A notice for a tourism professional may have little bearing on what a visitor needs to carry.",
+    heading: km ? "ឧទាហរណ៍ពីការកក់មគ្គុទ្ទេសក៍" : "An example when booking a guide",
+    detail: km ? "បញ្ជីពាណិជ្ជកម្មជាតិបង្ហាញប្រកាសលេខ ០៧៣ ចុះថ្ងៃទី ១៤ កញ្ញា ២០០៦ ស្ដីពីការផ្ដល់អាជ្ញាបណ្ណមគ្គុទ្ទេសក៍ទេសចរណ៍។ ពេលកក់ សួរឈ្មោះមគ្គុទ្ទេសក៍ ភាសាដែលប្រើ តំបន់នាំទស្សនា និងថាតើតម្លៃរួមបញ្ចូលសំបុត្រឬទេ។"
+      : "The National Trade Repository indexes Prakas 073, dated 14 September 2006, on tourist guide licensing. For a booking, ask for the guide’s name, working language and area covered. Establish separately whether the quoted fee includes site tickets.",
+    context: km ? "ស្វែងរកឯកសារថ្មីតាមប្រធានបទនិងលេខយោងនៅក្រសួងទេសចរណ៍។ បើមានឯកសារពីរខុសគ្នា ផ្ញើលេខនិងកាលបរិច្ឆេទទាំងពីរទៅក្រសួងដើម្បីផ្ទៀងផ្ទាត់។"
+      : "Check the ministry catalogue for later notices on the same subject. If two documents disagree, send both numbers and dates to the ministry to confirm which provisions apply today.",
+    links: [
+      ["https://cambodiantr.gov.kh/en/document/?title=prakas-no-073-on-licensing-of-tourist-guide", km ? "ប្រកាសលេខ ០៧៣ · អាជ្ញាបណ្ណមគ្គុទ្ទេសក៍" : "Prakas 073 · Guide licensing"],
+      ["https://www.tourism.gov.kh/policy-laws", km ? "ច្បាប់និងគោលនយោបាយក្រសួងទេសចរណ៍" : "Ministry of Tourism · Laws and policies"],
+    ]
+  }
+};
+const content = topics[slug];
 const photos = {
   "road-traffic": "siem-reap",
   "tourism-law": "angkor-wat",
@@ -26,11 +64,16 @@ const photos = {
 } as const;
 ---
 <SiteLayout lang={lang} variant="editorial">
-  <GuideHeader slot="banner" title={content[0]} photo={photos[slug as keyof typeof photos]} layout="split" />
+  <GuideHeader slot="banner" title={content.title} photo={photos[slug]} layout="split" />
   <article class="guide-copy law-article" data-reveal="intro">
-    <p>{content[1]}</p>
-    <h2>{lang === "km" ? "វិសាលភាព" : "What to check"}</h2>
-    <p>{content[2]}</p>
+    <p>{content.intro}</p>
+    <h2>{content.heading}</h2>
+    <p>{content.detail}</p>
+    <p>{content.context}</p>
+    <ul>
+      {content.links.map(([href, label]) => <li><a href={href}>{label} ↗</a></li>)}
+    </ul>
+    <p class="guide-note">{km ? "ពិនិត្យប្រភពថ្ងៃទី ២៩ ធ្នូ ២០២៦។ ព័ត៌មានទូទៅនេះមិនជំនួសការប្រឹក្សាផ្លូវច្បាប់ទេ។" : "Sources checked 29 December 2026. This general information cannot replace legal advice."}</p>
     <ActionLink href={"/" + lang + "/laws"}>{lang === "km" ? "ច្បាប់សម្រាប់អ្នកដំណើរ" : "All travel laws"}</ActionLink>
   </article>
 </SiteLayout>

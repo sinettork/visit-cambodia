@@ -5,18 +5,46 @@ import SectionTitle from "../../components/ui/SectionTitle.astro";
 import ShareButton from "../../components/ui/ShareButton.astro";
 import ShareStory from "../../components/ui/ShareStory.astro";
 import GuideHeader from "../../components/GuideHeader.astro";
+import { visitorLinks } from "../../data/visitor-links";
 import LocalTopic from "../../components/LocalTopic.astro";
 import { regionalDishes } from "../../data/cambodia-guides";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import DestinationGrid from "../../components/DestinationGrid.astro";
 import { getPlaces, type Lang } from "../../lib/catalog";
-export const prerender=true;
-export function getStaticPaths(){return [{params:{lang:"en"}},{params:{lang:"km"}}];}
-const lang=(Astro.params.lang==="en"?"en":"km") as Lang;
+// Use the published catalogue at request time, with SiteLayout's short public CDN cache.
+if (Astro.params.lang !== "en" && Astro.params.lang !== "km") return Astro.rewrite("/404");
+const lang: Lang = Astro.params.lang;
 const result=await getPlaces({category:"food",page:1,pageSize:48});
 const km = lang === "km";
 const title = km ? "ម្ហូបខ្មែរ" : "Cambodian Food";
 const invitation = km ? "ចង់សាកម្ហូបនេះជាមួយគ្នាទេ?" : "Would you try this with me?";
+const tastingNotes: Record<string, {en:string; km:string}> = {
+  "num-banh-chok-teuk-prahok": {
+    en: "Ask the Siem Reap vendor to serve the prahok dressing separately. Try the rice noodles with a piece of grilled fish first. Add the dressing a spoon at a time, then try a bite with the greens. The salty dressing changes how sweet the fish tastes.",
+    km: "នៅសៀមរាប សុំអ្នកលក់ដាក់ទឹកប្រហុកដោយឡែក។ សាកនំបញ្ចុកជាមួយត្រីអាំងមួយដុំសិន រួចថែមទឹកប្រហុកម្ដងមួយស្លាបព្រា ហើយញ៉ាំជាមួយអន្លក់។ សង្កេតមើលថារសជាតិប្រៃធ្វើឱ្យអ្នកដឹងរសជាតិផ្អែមរបស់ត្រីខុសពីមុនយ៉ាងណា។"
+  },
+  "num-banh-chok-teuk-mhech": {
+    en: "In Teuk Chhou, look for noodles pressed straight into a pot. Start with the hot fish broth before adding chilli. Compare a fresh strand with the softer noodles at the bottom of the bowl. This is a good stop to make before a morning farm tour.",
+    km: "នៅទឹកឈូ រកមើលកន្លែងដែលគេសង្កត់សរសៃនំបញ្ចុកចូលឆ្នាំងភ្លាមៗ។ ភ្លក់ទឹកសម្លត្រីក្ដៅសិនមុនដាក់ម្ទេស។ ប្រៀបធៀបសរសៃទើបធ្វើនឹងសរសៃដែលទន់នៅបាតចាន។ អាចឈប់ញ៉ាំនៅទីនេះមុនទៅមើលចម្ការពេលព្រឹក។"
+  },
+  kralan: {
+    en: "At a roadside stall in Kratie or Battambang, compare two tubes by width as well as length. Ask the seller to open one for sharing. Peel the bamboo away in strips and taste the firmer rice near the wall beside the softer centre.",
+    km: "នៅតូបតាមផ្លូវក្រចេះឬបាត់ដំបង សាកប្រៀបធៀបទាំងទំហំនិងប្រវែងបំពង់ក្រឡានពីរ។ សុំអ្នកលក់បកមួយបំពង់ចែកគ្នា។ បកឫស្សីជាចម្រៀក រួចភ្លក់បាយដំណើបដែលរឹងតិចៗជាប់សំបក ធៀបនឹងបាយទន់នៅកណ្ដាល។"
+  },
+  "samlor-prong": {
+    en: "Ask a Bunong host in Mondulkiri what is going into the bamboo tube that day. Fish, herbs and vegetables vary by cook. If you are arranging a community meal, ask in advance whether you can watch the preparation and how many people a tube feeds.",
+    km: "នៅមណ្ឌលគិរី សួរម្ចាស់ផ្ទះជនជាតិដើមភាគតិចព្នងថាថ្ងៃនេះគាត់ដាក់អ្វីខ្លះក្នុងបំពង់ឫស្សី។ ត្រី គ្រឿងក្រអូប និងបន្លែប្រែប្រួលតាមអ្នកចម្អិន។ បើរៀបចំអាហារជាមួយសហគមន៍ សួរជាមុនថាអាចមើលពេលធ្វើបានឬទេ និងមួយបំពង់ញ៉ាំបានប៉ុន្មាននាក់។"
+  }
+};
+const mealIdeas: Record<string, [string, string]> = {
+  "cuisine-wat-damnak": ["Check the seasonal menu and seating time before planning a show.", "សួរម្ហូបតាមរដូវនិងម៉ោងចូលញ៉ាំមុនកក់ការសម្ដែង។"],
+  "jaan-bai-restaurant": ["Choose a small plate to share after a walk through Phsar Nat.", "ជ្រើសម្ហូបមួយចានតូចចែកគ្នាក្រោយដើរផ្សារណាត់។"],
+  "rikitikitavi-kampot": ["Ask for a riverside table and leave time to reach your boat.", "សុំតុមាត់ព្រែក ហើយទុកពេលដើរទៅកន្លែងចុះទូក។"]
+};
+const dining = result.items.map(place => {
+  const text = mealIdeas[place.slug];
+  return text ? { ...place, summary_en: text[0], summary_km: text[1] } : place;
+});
 const dishes = [
   ["fish-amok", km ? "អាម៉ុកត្រី" : "Fish amok",
     km ? "ត្រីចំហុយជាមួយខ្ទិះដូង និងគ្រឿងខ្មែរ ដាក់ក្នុងកន្ទោងស្លឹកចេក។" : "Fish steamed with coconut milk and Khmer curry paste in a folded banana leaf."],
@@ -53,11 +81,29 @@ const dishes = [
       </figure>
     ))}
   </div>
+  <article class="guide-copy meal-guide">
+    <h2>{km ? "ជ្រើសម្ហូបសម្រាប់ពីរនាក់" : "Ordering for two"}</h2>
+    <p>{km
+      ? "បើចង់បានម្ហូបទន់ញ៉ាំជាមួយបាយ សាកអាម៉ុកត្រី។ បើមានពេលបកក្ដាមជាមួយគ្នា ជ្រើសក្ដាមឆាម្រេចខ្ចី។ នៅផ្សារក្ដាមកែប សួរតម្លៃតាមគីឡូ និងថ្លៃឆាដាច់ដោយឡែក។ សួរថា «មួយចាននេះល្មមពីរនាក់ញ៉ាំទេ?» និង «គិតថ្លៃបាយដាច់ដោយឡែកឬទេ?»"
+      : "For a soft dish to spoon over rice, choose fish amok. If you have time to pick through shells together, try the pepper crab. At Kep Crab Market the seller weighs the crab and a cook may charge separately for the stir-fry. Ask these two questions before ordering."}</p>
+    {!km && <ul>
+      <li><span lang="km">មួយចាននេះល្មមពីរនាក់ញ៉ាំទេ?</span> — Is this plate enough for two?</li>
+      <li><span lang="km">គិតថ្លៃបាយដាច់ដោយឡែកឬទេ?</span> — Does rice cost extra?</li>
+    </ul>}
+    <h3>{km ? "គំរូថ្លៃអាហារពេលព្រឹកនៅភ្នំពេញ" : "A Phnom Penh breakfast bill"}</h3>
+    <p>{km
+      ? "តាមបញ្ជីអាហារពេលព្រឹករបស់ម្លិះដែលបានពិនិត្យថ្ងៃទី ២៩ ធ្នូ ២០២៦ នំបញ្ចុកសម្លខ្មែរមួយចានថ្លៃ ៥ ដុល្លារ និងគុយទាវម្លិះមួយចានថ្លៃ ៥,៥០ ដុល្លារ។ សរុប ១០,៥០ ដុល្លារ ឬម្នាក់ ៥,២៥ ដុល្លារ បើចែកស្មើគ្នា។ តម្លៃនេះមិនទាន់រាប់ភេសជ្ជៈនិងថ្លៃបន្ថែមទេ។ សួរតម្លៃសរុបថ្ងៃដែលអ្នកទៅ។"
+      : "On the Malis breakfast menu checked on 29 December 2026, Khmer rice noodle soup was $5 and Kuy Teav Malis was $5.50. One bowl of each comes to $10.50, or $5.25 each if you split the bill equally, before drinks and any extra charges. Check the current total when you order."}</p>
+    <div class="guide-links">
+      <a data-editorial href={visitorLinks.breakfast}>{km ? "បញ្ជីអាហារពេលព្រឹករបស់ម្លិះ" : "Malis breakfast menu"} ↗</a>
+      <a href={"/" + lang + "/destinations/kep-crab-market"}>{km ? "គណនាថ្លៃក្ដាមនៅកែប" : "Work out a Kep crab bill"}</a>
+    </div>
+  </article>
   <section class="guide-block" id="regional-food">
     <SectionTitle data-reveal>{km ? "មុខម្ហូបតាមតំបន់" : "Regional specialities"}</SectionTitle>
     <div class="guide-topics guide-topics-compact" data-reveal>
       {regionalDishes.map(dish => (
-        <LocalTopic id={dish.slug} note={dish} lang={lang} region={dish.region[lang]}>
+        <LocalTopic id={dish.slug} note={{ ...dish, body: tastingNotes[dish.slug] ?? dish.body }} lang={lang} region={dish.region[lang]}>
           <ShareButton slot="action" lang={lang} kind="dish" story={{
             kind: "dish", slug: dish.slug, photo: dish.storyPhoto,
             heading: dish.title[lang], label: dish.region[lang], message: invitation,
@@ -68,7 +114,7 @@ const dishes = [
   </section>
   <section class="guide-block" id="where-to-eat">
     <SectionTitle data-reveal>{km ? "កន្លែងញ៉ាំអាហារ" : "Where to eat"}</SectionTitle>
-    <DestinationGrid places={result.items} lang={lang} />
+    <DestinationGrid places={dining} lang={lang} />
     <div class="guide-more" data-reveal>
       <ActionLink href={"/" + lang + "/explore?type=restaurant"}>{km ? "មើលភោជនីយដ្ឋានទាំងអស់" : "All restaurants"}</ActionLink>
     </div>
@@ -77,6 +123,9 @@ const dishes = [
   <script src="../../lib/guide-topic.ts"></script>
 </SiteLayout>
 <style>
+  .meal-guide { max-width: 76ch; margin: var(--section-space) auto 0; line-height: 1.8; }
+  .meal-guide h3 { margin-top: 1.5em; }
+  .meal-guide [lang="km"] { line-height: 2; }
   .food-actions { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 4px 24px; }
   .dish-pair figure:target h2 { color: var(--red); }
 </style>

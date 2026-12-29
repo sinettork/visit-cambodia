@@ -2,6 +2,7 @@
 import { guideCopy } from "../../../lib/guide-copy";
 import { isGovernmentLink } from "../../../lib/content-links";
 import { buildExploreUrl, isCatalogueSlug } from "../../../lib/search";
+import FieldGuide from "../../../components/FieldGuide.astro";
 import TripGuide from "../../../components/TripGuide.astro";
 import Breadcrumb from "../../../components/ui/Breadcrumb.astro";
 import ShareStory from "../../../components/ui/ShareStory.astro";
@@ -62,12 +63,19 @@ const hours = place.open_hours?.trim().replace(/(\d)-(\d)/g, "$1–$2");
 const daily = restricted ? undefined : verifiedHours(place.slug, place.open_hours);
 // The imported 24/7 values for hotels and islands aren't check-in or ferry times.
 const hideAllDay = hours === "24/7" && (isStay || place.category === "beach");
-const hoursText = !restricted && (daily ? (km ? "រាល់ថ្ងៃ " : "Daily ") + daily.hours : !hideAllDay && hours);
+// Visit programmes and festive seatings have distinct start times.
+const scheduledVisit = ["elephant-valley-project-mondulkiri", "la-plantation-pepper-farm", "cuisine-wat-damnak"].includes(place.slug);
+const hoursText = !scheduledVisit && !restricted && (daily ? (km ? "រាល់ថ្ងៃ " : "Daily ") + daily.hours : !hideAllDay && hours);
 const copy = guideCopy(name, province ?? "", summary);
 const access = !restricted && (copy(pick(place, "access", lang)) || note?.access[lang]);
 const timingTip = !hoursText && (note?.schedule?.[lang] || unconfirmedHours(place.slug, lang));
 const plan = !restricted && ((guide && copy(pick(guide, "visit_plan", lang))) || note?.plan?.[lang] || timingTip);
-const admission = place.ticket_status === "free" ? t.ticketFree
+const admission = place.slug === "elephant-valley-project-mondulkiri" ? (km ? "តាមកម្មវិធីនិងសិទ្ធិរបស់ភ្ញៀវ" : "By programme and eligibility")
+  : place.slug === "la-plantation-pepper-farm" ? (km ? "មើលតម្លៃចូលសួននិងដំណើរមានមគ្គុទ្ទេសក៍ខាងក្រោម" : "Garden and guided visit fees below")
+  : place.slug === "national-museum-cambodia" ? (km ? "តាមអាយុនិងសញ្ជាតិ" : "By age and nationality")
+  : place.slug === "kampi-dolphins-kratie" ? (km ? "តាមចំនួនអ្នកជិះទូក" : "Boat rate varies by group size")
+  : ["angkor-wat", "bayon-temple", "ta-prohm"].includes(place.slug) ? (km ? "បណ្ណអង្គរ ១ ថ្ងៃ $37 សម្រាប់ប្រាសាទច្រើន" : "$37 one-day Angkor pass · covers multiple temples")
+  : place.ticket_status === "free" ? t.ticketFree
   : amount != null && Number.isFinite(amount) && (place.listing_type === "attraction" || place.ticket_status)
     ? "$" + amount.toLocaleString("en-US", { maximumFractionDigits: 2 }) : null;
 const ticketUrl = isGovernmentLink(place.ticket_url) ? place.ticket_url : undefined;
@@ -168,6 +176,8 @@ const links = [
       </div>
     </header>
     {!restricted && <TripGuide path={"/destinations/" + place.slug} lang={lang} />}
+
+    <FieldGuide slug={place.slug} lang={lang} />
 
     {(about || hasTopics) && (
       <section class="place-reading" aria-label={t.aboutPlace} data-reveal>

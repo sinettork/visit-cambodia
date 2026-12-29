@@ -30,6 +30,12 @@ const events = [...sampleEvents].sort((a, b) => monthIndex(a.month_en) - monthIn
     </div>
   </GuideHeader>
   <div class="festival-calendar">
+    <div class="calendar-note">
+      <h2>{km ? "ថ្ងៃឈប់សម្រាកឆ្នាំ ២០២៧" : "Planning around the 2027 holidays"}</h2>
+      <p>{km ? "ថ្ងៃឈប់សម្រាកផ្លូវការសម្រាប់ចូលឆ្នាំខ្មែរ ភ្ជុំបិណ្ឌ និងអុំទូកខាងក្រោមយោងតាមក្រសួងសេដ្ឋកិច្ចនិងហិរញ្ញវត្ថុ។ កម្មវិធីតាមវត្ត ការប្រណាំងទូក និងការបិទផ្លូវអាចមានកាលវិភាគផ្សេង។ សួរអ្នករៀបចំនៅមូលដ្ឋានមុនកក់ដំណើរ។"
+        : "The dates below for Khmer New Year, Pchum Ben and the Water Festival are public holidays. Local ceremonies, boat races and street closures can follow different schedules. Confirm those with the local organiser before booking transport."}</p>
+      <a href="https://mef.gov.kh/public-holiday-2027/">{km ? "ប្រតិទិនក្រសួងសេដ្ឋកិច្ចនិងហិរញ្ញវត្ថុ" : "Ministry of Economy and Finance calendar (Khmer)"} ↗</a>
+    </div>
     <div class="guide-topics">
       {events.map(event => (
         <Topic id={event.slug} data-reveal meta={km ? event.month_km : event.month_en} label={km ? event.title_km : event.title_en}>
@@ -56,6 +62,8 @@ const events = [...sampleEvents].sort((a, b) => monthIndex(a.month_en) - monthIn
   <script src="../../lib/guide-topic.ts"></script>
 </SiteLayout>
 <style>
+  .calendar-note { margin: 0 0 32px; line-height: 1.8; max-width: 76ch; }
+  .calendar-note a { color: var(--red); }
   .event-share { margin-top: 12px; }
   .event-share :global(.share-open) { color: inherit; }
   .event-share :global(.share-open:hover) { text-decoration: underline; }

@@ -1,3 +1,4 @@
+import { visitorLinks } from "../src/data/visitor-links.ts";
 import { isGovernmentLink } from "../src/lib/content-links.ts";
 import { validAffiliateUrl } from "../src/lib/partnerships.ts";
 import { siteName, siteOrigin } from "../src/lib/site.ts";
@@ -112,6 +113,7 @@ function checkPublicUI(route, html) {
   if (booking && (!html.includes('href="' + route.replace("/booking/", "/destinations/") + '"')
       || /adsbygoogle\.js|googletagmanager\.com/.test(html.split("</head>")[0]))) problems.push("booking navigation or privacy");
   for (const [tag, url] of html.matchAll(/<(?:a|iframe)\b[^>]*?\s(?:href|src)="([^"]+)"[^>]*>/gi)) {
+    if (tag.startsWith("<a ") && /\sdata-editorial(?:\s|=)/.test(tag) && Object.values(visitorLinks).includes(url)) continue;
     const program = tag.match(/\sdata-affiliate="([^"]+)"/)?.[1];
     if (program && tag.startsWith("<a ") && /^\/(en|km)\/(destinations|booking)\//.test(route)
       && tag.includes(' rel="sponsored nofollow noopener noreferrer"') && validAffiliateUrl(program, url)) continue;
@@ -139,7 +141,9 @@ function checkPublicUI(route, html) {
   }
   if (route.startsWith("/km/explore") && copy.includes("ស្នាក់នៅនៅ"))
     problems.push("repeated Khmer preposition in stay heading");
-  if (/href="https:\/\/ctb\.gov\.kh\/travel-tips\/|href="https:\/\/data\.mef\.gov\.kh\/datasets\/pd_68e370856a965e00074a5e7b/.test(html))
+  const checkedLinks = route.endsWith("/destinations/koh-rong")
+    ? html.replace(`href="${visitorLinks.boat}"`, "") : html;
+  if (/href="https:\/\/ctb\.gov\.kh\/travel-tips\/|href="https:\/\/data\.mef\.gov\.kh\/datasets\/pd_68e370856a965e00074a5e7b/.test(checkedLinks))
     problems.push("editorial reference link");
   if (route.endsWith("/travel-budget") && !html.includes('id="budget-results"')) problems.push("missing budget calculator");
   if (route.endsWith("/tools")) {

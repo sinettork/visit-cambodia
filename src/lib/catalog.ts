@@ -75,8 +75,23 @@ function mojibakeScore(value: string) {
   return (value.match(/[ÃÂâð]/g) ?? []).length + (value.match(/�/g) ?? []).length * 4;
 }
 
+// Some original summaries are also embedded in about text and highlights.
+// Replace only the imported phrases so later edits and custom copy survive.
+function repairImportedText(text: string) {
+  return text
+    .replace(/តម\uFFFD+កល់/g, "តម្កល់")
+    .replace(/ដោយ\uFFFD+្រៃស្រោង/g, "ដោយព្រៃស្រោង")
+    .replace("ចម្ការម្រេចកំពតសរីរាង្គលំដាប់ពិភពលោក ផ្តល់ការទស្សនាដោយឥតគិតថ្លៃ និងភ្លក់រសជាតិម្រេចគ្រប់ប្រភេទ។",
+      "ចម្ការម្រេចកំពតដែលមានសួនសម្រាប់ដើរមើល និងកម្មវិធីភ្លក់ម្រេចជាមួយមគ្គុទ្ទេសក៍។")
+    .replace("Pristine 4,000-year-old volcanic crater lake surrounded by sacred jungle and indigenous cultural trails.",
+      "A forested crater lake near Banlung, cared for by the surrounding Indigenous communities.");
+}
+
 function repairRecord<T extends Record<string, unknown>>(record: T): T {
   return Object.fromEntries(Object.entries(record).map(([key, value]) => {
+    if (typeof value === "string" && /^(summary|about|highlights)_(en|km)$/.test(key)) {
+      return [key, repairImportedText(key.endsWith("_km") ? repairMojibake(value) : value)];
+    }
     if (typeof value === "string" && key.endsWith("_km")) return [key, repairMojibake(value)];
     if (value && typeof value === "object" && !Array.isArray(value)) return [key, repairRecord(value as Record<string, unknown>)];
     return [key, value];

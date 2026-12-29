@@ -40,7 +40,7 @@ export function tripGuide(path: string, lang: Lang): Guide | undefined {
           ["Day 3 · Kampong Phluk", "Ask what the water level allows you to see on Tonlé Sap and whether the boat quote covers the whole group. Leaving before lunch? Swap the lake trip for a stroll along the Siem Reap River."],
         ],
         next: [["/destinations/angkor-wat", km ? "ថ្ងៃរះនៅអង្គរវត្ត" : "Angkor Wat sunrise"], ["/destinations/ta-prohm", km ? "ប្រាសាទតាព្រហ្ម" : "Ta Prohm"]],
-        reference: ["https://ctb.gov.kh/travel-tips/13", km ? "គម្រោងដំណើរ ៧ ថ្ងៃ (អង់គ្លេស)" : "Tourism Board’s week in Cambodia"],
+        reference: pass,
       };
     case "/regions/phnom-penh":
       return {
@@ -64,11 +64,11 @@ export function tripGuide(path: string, lang: Lang): Guide | undefined {
         stops: km ? [
           ["កោះតូច ឬសុខសាន្ត", "បើចង់ដើរទៅរកអាហារនិងសេវាទូកបានងាយ សូមមើលកន្លែងស្នាក់នៅជិតផែកោះតូច។ បើចង់នៅក្បែរភូមិនេសាទ សូមសួរផ្ទះសំណាក់នៅសុខសាន្តថាត្រូវចុះផែណា។"],
           ["ពិនិត្យផែទាំងពីរ", "សុំឈ្មោះផែពីកន្លែងស្នាក់នៅ ហើយផ្ទៀងផ្ទាត់ទាំងផែចេញនៅក្រុងព្រះសីហនុ និងផែចុះលើកោះ។ ឆ្នេរសារ៉ាសិននៅកោះរ៉ុងសន្លឹម ជាកោះផ្សេង។"],
-          ["ថ្លៃទូក និងជើងត្រឡប់", "ក្រុមប្រឹក្សាភិបាលទេសចរណ៍កម្ពុជាប៉ាន់ស្មានថ្លៃទូកល្បឿនលឿនទៅមកពី ១៣ ដល់ ២៥ ដុល្លារ។ សួរថ្លៃជាក់ស្ដែង និងបញ្ជាក់ជើងត្រឡប់។ បើត្រូវឡើងយន្តហោះព្រឹកព្រលឹម គួរមកដេកនៅដីគោកមួយយប់។"],
+          ["ថ្លៃទូក និងជើងត្រឡប់", "តាមព័ត៌មានក្រុមប្រឹក្សាភិបាលទេសចរណ៍កម្ពុជាដែលបានពិនិត្យថ្ងៃទី ២៩ ធ្នូ ២០២៦ ថ្លៃទូកល្បឿនលឿនទៅមកប្រហែល ១៣ ដល់ ២៥ ដុល្លារ។ សួរថ្លៃជាក់ស្ដែង និងបញ្ជាក់ជើងត្រឡប់។ បើត្រូវឡើងយន្តហោះព្រឹកព្រលឹម គួរមកដេកនៅដីគោកមួយយប់។"],
         ] : [
           ["Koh Touch or Sok San", "For cafés and boat services within walking distance, look near Koh Touch pier. For a stay by a fishing village, look at Sok San and ask the guesthouse how far it is from the landing."],
           ["Check both piers", "Get the pier name from your accommodation. Match it to the island stop on your ticket and check the departure terminal in Sihanoukville. Saracen Bay is on Koh Rong Sanloem, a different island."],
-          ["Price the return journey", "The Cambodia Tourism Board gives a planning range of $13–25 for a return speedboat ticket. Confirm the fare and return sailing with the operator. For an early flight, spend the last night on the mainland."],
+          ["Price the return journey", "The Cambodia Tourism Board estimate checked on 29 December 2026 was $13–25 for a return speedboat ticket. Confirm the fare and return sailing with the operator. For an early flight, spend the last night on the mainland."],
         ],
         next: [["/destinations/koh-rong-sanloem-saracen-bay", km ? "ឆ្នេរសារ៉ាសិន" : "Compare Saracen Bay"], ["/regions/kampot", km ? "ទៅកំពត" : "Continue to Kampot"]],
         reference: ["https://ctb.gov.kh/travel-tips/5", km ? "ព័ត៌មានកោះរ៉ុង (អង់គ្លេស)" : "Tourism Board’s island guide"],
@@ -78,11 +78,11 @@ export function tripGuide(path: string, lang: Lang): Guide | undefined {
         title: km ? "ទៅលេងកំពត ២ ថ្ងៃ" : "Two days in Kampot",
         stops: km ? [
           ["ថ្ងៃទី ១ · មាត់ព្រែក", "ដើរមើលផ្ទះចាស់ៗក្បែរផ្សារចាស់ រួចសាកញ៉ាំនំបញ្ចុកទឹកម្ហិច។ ពេលល្ងាចដើរតាមមាត់ព្រែក។ បើចង់ជិះទូក សួរម៉ោងត្រឡប់មកផែវិញមុនចេញដំណើរ។"],
-          ["ថ្ងៃទី ២ · ចម្ការម្រេច", "សួរម៉ោងនាំទស្សនាចម្ការ និងភាសាដែលមគ្គុទ្ទេសក៍ប្រើ។ ណាត់តម្លៃទៅមក រួមទាំងពេលរង់ចាំ។ បើនៅសល់ពេល អាចបន្តទៅផ្សារក្ដាមខេត្តកែប។"],
+          ["ថ្ងៃទី ២ · ចម្ការម្រេច", "តាមតារាងតម្លៃរបស់លោក ហេង ដែលបានពិនិត្យថ្ងៃទី ២៩ ធ្នូ ២០២៦ រ៉ឺម៉កពីក្រុងកំពតទៅចម្ការម្រេចទាំងទៅទាំងមកថ្លៃ ២០ ដុល្លារ។ បើជិះពីរនាក់ គឺម្នាក់ ១០ ដុល្លារ។ បញ្ជាក់ឈ្មោះចម្ការ ហើយសួរថាតម្លៃនេះរួមទាំងការចាំ ៩០ នាទីដែរឬទេ។ បើចង់បន្តទៅកែប សួរថ្លៃបន្ថែម។"],
           ["បើចូលចិត្តធម្មជាតិ", "ជំនួសការទៅចម្ការម្រេច អាចទៅព្រៃកោងកាងនៅសហគមន៍ត្រពាំងសង្កែ។ សួរសហគមន៍អំពីទឹកជោរនាច និងម៉ោងទូក។ ទុកពេលមួយព្រឹកផ្សេងទៀតសម្រាប់ឡើងភ្នំបូកគោ។"],
         ] : [
           ["Day 1 · By the river", "Walk the streets around the Old Market, then look for num banh chok teuk m’hech, local rice noodles with a fish broth. Save the riverside for dusk. If you take a sunset boat, ask when it returns before booking dinner."],
-          ["Day 2 · Pepper country", "Choose a pepper farm tour time and language before arranging a ride. Agree on a price that includes waiting and the trip back. Add lunch at Kep Crab Market if your driver can take the coastal detour."],
+          ["Day 2 · Pepper country", "Mr Heng listed a return tuk-tuk from Kampot to a pepper farm for $20 on 29 December 2026. That’s $10 each for two. Confirm the farm and ask if the driver can wait 90 minutes at that price. Price any detour to Kep separately."],
           ["Prefer the mangroves?", "Trade the farm visit for a morning with the Trapeang Sangke community. Check tide and boat availability with the community first. Give Bokor Mountain its own morning if you stay an extra day."],
         ],
         next: [["/destinations/la-plantation-pepper-farm", km ? "ចម្ការម្រេច" : "Pepper farm visit"], ["/destinations/bokor-national-park", km ? "ភ្នំបូកគោ" : "Bokor National Park"]],

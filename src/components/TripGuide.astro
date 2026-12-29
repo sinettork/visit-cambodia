@@ -1,4 +1,5 @@
 ---
+import { visitorLinks } from "../data/visitor-links";
 import { tripGuide } from "../data/trip-guides";
 import type { Lang } from "../lib/i18n";
 import SectionTitle from "./ui/SectionTitle.astro";
@@ -21,7 +22,9 @@ const guide = tripGuide(path, lang);
     <div class="guide-links">
       {guide.next.map(([href, label]) => <a href={"/" + lang + href}>{label}</a>)}
       <a href={"/" + lang + "/travel-budget"}>{lang === "km" ? "គណនាថវិកាដំណើរ" : "Calculate trip costs"}</a>
-      {path === "/destinations/angkor-wat" && <a href={guide.reference[0]}>{guide.reference[1]} ↗</a>}
+      {(path === "/destinations/angkor-wat" || path === "/regions/siem-reap") && <a href={guide.reference[0]}>{guide.reference[1]} ↗</a>}
+      {path === "/regions/phnom-penh" && <a data-editorial href={visitorLinks.museum}>{lang === "km" ? "ម៉ោងបើកសារមន្ទីរជាតិ" : "National Museum opening hours"} ↗</a>}
+      {path === "/regions/kampot" && <a data-editorial href={visitorLinks.kampotRide}>{lang === "km" ? "តារាងតម្លៃរបស់លោក ហេង" : "Mr Heng’s return fares"} ↗</a>}
     </div>
   </section>
 )}

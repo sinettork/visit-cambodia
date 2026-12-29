@@ -1,0 +1,33 @@
+---
+import { fieldGuide } from "../data/field-guides";
+import { menuActions, visitorActions, visitorLinks } from "../data/visitor-links";
+import type { Lang } from "../lib/i18n";
+
+interface Props { slug: string; lang: Lang }
+const { slug, lang } = Astro.props;
+const reading = fieldGuide(slug, lang);
+const actions = [visitorActions[slug], menuActions[slug]].filter(action => action !== undefined);
+---
+{reading && (
+  <section class="guide-block field-guide" aria-labelledby="field-title">
+    <h2 id="field-title">{reading[0]}</h2>
+    <div class="field-copy">
+      <p>{reading[1]}</p>
+      <p>{reading[2]}</p>
+    </div>
+    {actions.length > 0 && (
+      <div class="guide-links">
+        {actions.map(([key, en, km]) => <a data-editorial href={visitorLinks[key]}>{lang === "km" ? km : en} ↗</a>)}
+      </div>
+    )}
+  </section>
+)}
+<style>
+  .field-guide { border-top: 1px solid var(--line, #dedede); padding-top: clamp(20px, 3vw, 38px); }
+  h2 { margin: 0 0 18px; font-size: clamp(1.35rem, 2.3vw, 1.9rem); line-height: 1.42; }
+  .field-copy { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(22px,4vw,64px); }
+  p { margin:0; line-height:1.8; }
+  :lang(km) p { line-height:2; }
+  .guide-links { margin-top: 18px; }
+  @media (max-width: 760px) { .field-copy { grid-template-columns: 1fr; gap: 12px; } }
+</style>
