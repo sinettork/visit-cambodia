@@ -18,13 +18,14 @@ const shareSections = {
 };
 
 const base = process.env.BASE_URL || "http://127.0.0.1:4321";
+const localDev = ["127.0.0.1", "localhost", "[::1]"].includes(new URL(base).hostname);
 const routes = [
   "/",
   "/?lang=km",
   "/?lang=en",
   "/robots.txt",
   "/sitemap.xml",
-  "/admin/login",
+  ...(localDev ? ["/admin/login"] : ["/admin", "/admin/login", "/admin/2fa", "/api/admin/search-index"]),
   "/en",
   "/km",
   "/en/privacy",
@@ -297,8 +298,10 @@ for (const route of routes) {
     ok = response.status === 200 && dates.length > 0 && dates.every(time => time <= Date.now()) &&
       !/<loc>[^<]*\/(?:admin|api)\b/.test(xml);
   }
-  if (route === "/admin/login") {
-    ok = response.status === 200 && (await response.text()).includes('name="robots" content="noindex"');
+  if (/^\/(?:api\/)?admin(?:\/|$)/.test(route)) {
+    ok = localDev
+      ? response.status === 200 && (await response.text()).includes('name="robots" content="noindex"')
+      : response.status === 404 && !location && !/admin\.camboquest\.site|\/api\/admin\/signin/.test(await response.text());
   }
   if (route === "/" || route.startsWith("/?lang=")) {
     const expected = route === "/?lang=km" ? "/km" : "/en";

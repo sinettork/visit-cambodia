@@ -29,16 +29,17 @@ The public site is rendered primarily as Astro HTML. Interactive behavior is lim
 
 - npm run check
 - npm run build
+- node scripts/verify-admin-hosts.mjs
 
 The build prerenders pages from Supabase, so PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_PUBLISHABLE_KEY must be set (locally in .env, on Vercel in project settings, in GitHub Actions as repository secrets).
 
-The app deploys with the Vercel Astro adapter. Public pages can be prerendered; authenticated admin routes remain request-time and are not globally cached.
+The public and staff Vercel projects use the same Astro code. [Set up and test the protected admin project](docs/admin-host.md) before releasing this change to the public site. The public project always returns 404 for staff routes.
 
 ## Routes
 
 Public routes use /en/... and /km/....
 
-Admin uses /admin with Supabase Auth and role-based access through PostgreSQL RLS.
+Staff enter at [admin.camboquest.site](https://admin.camboquest.site/). Vercel Authentication gates the project. Supabase Auth, active staff membership, two-step verification and PostgreSQL RLS control access inside the app. All `/admin` and `/api/admin` paths below refer to that host. Local development uses `http://localhost:4321/admin` with `npm run dev`.
 
 ## Admin AI writer
 
@@ -60,7 +61,7 @@ Use `https://www.camboquest.site` for both languages. The permanent redirect in 
 
 The [IndexNow key file](public/1eb0b9a2d6ad491d98de78a4fcb24d88.txt) is public proof of host ownership for URL notifications. Only notify search engines about URLs that have changed. The site does not submit anything automatically during builds.
 
-`/robots.txt` points to `/sitemap.xml` and excludes `/api/` from crawling. Keep admin URLs crawlable so search engines can read `noindex`. Admin authentication still controls access.
+`/robots.txt` points to `/sitemap.xml` and excludes `/api/` from crawling. Neither file lists staff URLs. The public project returns 404 for both admin route families without redirecting to the staff host.
 
 The sitemap uses published Supabase record and guide edits for destination and province pages. Directory dates reflect the listings on each page. When a source-authored page changes substantially, update its entry in `src/data/page-revisions.ts` with the actual content revision time. Omit an unknown date. Rebuilds and styling changes alone do not change these dates.
 

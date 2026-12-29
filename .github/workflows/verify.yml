@@ -51,6 +51,12 @@ jobs:
       - name: Production build
         run: npm run build
 
+      - name: Verify admin hostname isolation in the production build
+        run: node scripts/verify-admin-hosts.mjs
+
+      - name: Verify staff sign-in and two-step access with the mock backend
+        run: node scripts/test-admin-e2e.mjs --auth-only
+
       - name: Start dev server
         run: |
           npm run dev -- --host 127.0.0.1 --port 4321 > /tmp/visit-cambodia-astro.log 2>&1 &

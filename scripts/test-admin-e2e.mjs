@@ -266,11 +266,14 @@ async function checkTwoStepLogin() {
   }
   const login = () => request("/api/admin/signin", { email: mockUser.email, password: "test-password" });
   const verify = { action: "verify", factor: factorId, code: mockCode };
+  assert.equal((await request("/admin/writer")).location, "/admin/login");
+  assert.equal((await request("/api/admin/search-index")).status, 401);
   assert.equal((await request("/admin/2fa")).location, "/admin/login");
   assert.equal((await login()).location, "/admin/2fa");
   assert.equal((await request("/admin")).location, "/admin/login");
   assert.equal((await request("/admin/login")).location, "/admin/2fa");
   assert.equal((await request("/api/admin/media", {})).location, "/admin/login");
+  assert.equal((await request("/api/admin/search-index")).status, 401);
   assert.equal((await request("/admin/2fa", { action: "enroll" }, "https://other.example")).status, 403);
   assert.match((await request("/admin/2fa")).html, /Set up authenticator/);
   assert.equal(mockUser.factors.length, 0);
@@ -284,6 +287,7 @@ async function checkTwoStepLogin() {
   assert.equal((await request("/admin/settings")).location, "/admin/login");
   assert.equal((await request("/admin/2fa", verify)).location, "/admin");
   assert.equal((await request("/admin/settings")).status, 200);
+  assert.equal((await request("/api/admin/search-index")).status, 200);
   jar.clear();
   assert.equal((await login()).location, "/admin/2fa");
   assert.equal((await request("/admin/settings")).location, "/admin/login");

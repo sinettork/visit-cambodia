@@ -8,9 +8,22 @@ export function adminRoleLabel(role: string) {
 
 type Cookies = Parameters<typeof createServerSupabase>[0]["cookies"];
 
+// Share one verification and Supabase client between middleware and the
+// handler. A different request must always revalidate membership and MFA.
+const sessions = new WeakMap<Request, ReturnType<typeof loadStaffSession>>();
+
+export function getStaffSession(request: Request, cookies: Cookies) {
+  let session = sessions.get(request);
+  if (!session) {
+    session = loadStaffSession(request, cookies);
+    sessions.set(request, session);
+  }
+  return session;
+}
+
 // Only the sign-in flow may use a password-only session. The own-row
 // policy lets staff check membership before they have an MFA code.
-export async function getStaffSession(request: Request, cookies: Cookies) {
+async function loadStaffSession(request: Request, cookies: Cookies) {
   const supabase = createServerSupabase({ request, cookies });
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { supabase, user: null, staff: null, verified: false };

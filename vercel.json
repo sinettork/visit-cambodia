@@ -2,12 +2,18 @@
   "regions": ["bom1"],
   "redirects": [
     {
+      "source": "/:path((?:en|km)(?:/.*)?|robots\\.txt|sitemap\\.xml|ads\\.txt)",
+      "has": [{ "type": "host", "value": "admin.camboquest.site" }],
+      "destination": "https://www.camboquest.site/:path",
+      "permanent": false
+    },
+    {
       "source": "/images/temple.svg",
       "destination": "/favicon.svg",
       "permanent": true
     },
     {
-      "source": "/:path((?!googled6fc502ec8eb2c43\\.html$|BingSiteAuth\\.xml$).*)",
+      "source": "/:path((?!(?:api/)?admin(?:/|$)|googled6fc502ec8eb2c43\\.html$|BingSiteAuth\\.xml$).*)",
       "has": [{ "type": "host", "value": "camboquest.vercel.app" }],
       "destination": "https://www.camboquest.site/:path",
       "permanent": true

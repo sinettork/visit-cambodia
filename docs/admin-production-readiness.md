@@ -17,11 +17,13 @@ Apply all pending migrations through `20261223022441_affiliate_clicks.sql` befor
 
 ## Staff access
 
+Follow the [admin host rollout](admin-host.md) before switching the public deployment. Grant each staff member access to the protected Vercel deployment as well as their Supabase staff role.
+
 Keep **Allow new users to sign up** and **Allow anonymous sign-ins** disabled in Supabase Auth. These project settings are separate from the SQL migrations. After a restore, confirm both settings and the existing email confirmation requirement. Provision the first staff identity through Supabase Auth and explicitly link its user ID to an active staff role. Public visitors do not need an account.
 
 The staff-management function must deny anonymous execution. The authenticated grant lets the application call it, and the function separately requires an active super-admin. Check both effective privileges after a restore.
 
-For the first owner, create the intended identity in Supabase Authentication, verify its email and copy its user UUID. In the table editor add one `admin_users` row with that UUID in `user_id`, a display name, role `super_admin` and `is_active` enabled. Verify the sign-in at `/admin/login`. Keep this account separate from business contacts.
+For the first owner, create the intended identity in Supabase Authentication, verify its email and copy its user UUID. In the table editor add one `admin_users` row with that UUID in `user_id`, a display name, role `super_admin` and `is_active` enabled. Verify the sign-in at [admin.camboquest.site](https://admin.camboquest.site/). Keep this account separate from business contacts.
 
 ## Partners and sponsors
 
@@ -70,6 +72,6 @@ Direct booking links work even when JavaScript or tracking is blocked. The same-
 ## Remaining production work
 
 1. Add an admin invitation flow backed by the Supabase Auth admin API; first-user setup and linking Auth identities are still manual.
-2. Add password recovery and MFA, then verify authenticated email delivery and account recovery.
+2. Add password recovery, then verify authenticated email delivery and recovery for staff who lose their authenticator.
 3. Verify database migrations and RLS policies in a staging Supabase project, then exercise editor/admin permissions and publishing triggers before production cutover.
 4. Configure and test database and uploaded-media backups, plus a supported content rollback flow before enabling destructive delete actions.
