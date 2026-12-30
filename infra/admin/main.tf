@@ -46,6 +46,12 @@ resource "vercel_project_environment_variable" "admin_project" {
 resource "vercel_firewall_config" "admin" {
   project_id = vercel_project.admin.id
   enabled    = true
+  managed_rulesets {
+    bot_protection {
+      active = true
+      action = "log"
+    }
+  }
   rules {
     rule {
       name = "Limit staff sign-in and verification attempts"
@@ -69,6 +75,16 @@ resource "vercel_firewall_config" "admin" {
           action = "deny"
         }
       }
+    }
+    rule {
+      name = "Deny cross-site staff form submissions"
+      condition_group = [{
+        conditions = [
+          { type = "header", key = "sec-fetch-site", op = "eq", value = "cross-site" },
+          { type = "method", op = "inc", values = ["POST", "PUT", "PATCH", "DELETE"] }
+        ]
+      }]
+      action = { action = "deny" }
     }
   }
 }

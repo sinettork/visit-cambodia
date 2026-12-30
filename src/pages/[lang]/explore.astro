@@ -12,6 +12,7 @@ import GuideHeader from "../../components/GuideHeader.astro";
 import DestinationGrid from "../../components/DestinationGrid.astro";
 import { restrictedTemples } from "../../data/travel-essentials";
 import { searchLimit, tooManyRequests } from "../../lib/request-guard";
+import { sharedLimit } from "../../lib/traffic";
 import { buildExploreUrl, matchProvince, readExploreFilters } from "../../lib/search";
 import { explorePageSize as pageSize } from "../../lib/site";
 import { findStayLandmark, getPlaces, getProvinces, type Lang } from "../../lib/catalog";
@@ -27,7 +28,7 @@ const stays = type === "accommodation";
 const Toolbar = stays ? "div" : "form";
 const stayUrl = buildExploreUrl(lang, { type: "accommodation" });
 if (q) {
-  const wait = searchLimit(Astro.clientAddress);
+  const wait = searchLimit(Astro.clientAddress) || await sharedLimit("search", Astro.clientAddress);
   if (wait) return tooManyRequests(wait, lang);
 }
 const provinces = await getProvinces();

@@ -484,6 +484,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      staff_session_active: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      claim_request_budget: {
+        Args: { p_area: string; p_subject: string }
+        Returns: number
+      }
       record_affiliate_click: {
         Args: { p_slug: string; p_program: string }
         Returns: undefined

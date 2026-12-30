@@ -3,6 +3,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "../../styles/admin.css";
 import { Buffer } from "node:buffer";
 import { getStaffSession } from "../../lib/admin";
+import { sharedLimit } from "../../lib/traffic";
 import { isAdminForm } from "../../lib/admin-request";
 import { readAdminForm, tooManyRequests, verificationLimit } from "../../lib/request-guard";
 import { siteName } from "../../lib/site";
@@ -32,7 +33,7 @@ let secret = "";
 let message = "";
 
 if (post) {
-  const wait = verificationLimit(user.id);
+  const wait = verificationLimit(user.id) || await sharedLimit("verify", user.id);
   if (wait) return tooManyRequests(wait);
   const form = await readAdminForm(request);
   if (form instanceof Response) return form;

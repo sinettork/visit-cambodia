@@ -4,6 +4,7 @@ import "../../styles/admin.css";
 import { isAdminForm } from "../../lib/admin-request";
 import { readAdminForm, signInLimit, tooManyRequests } from "../../lib/request-guard";
 import { createServerSupabase, getSupabase } from "../../lib/supabase";
+import { sharedLimit } from "../../lib/traffic";
 import Wordmark from "../../components/ui/Wordmark.astro";
 import SiteIcons from "../../components/ui/SiteIcons.astro";
 
@@ -32,6 +33,8 @@ if (request.method === "POST") {
   } else if (password !== form.get("confirm")) {
     error = "The passwords do not match. Enter them again.";
   } else {
+    const retry = await sharedLimit("invite", Astro.clientAddress);
+    if (retry) return tooManyRequests(retry);
     const { data, error: failed } = await getSupabase().functions.invoke("accept-staff-invitation", {
       body: { token, email, password },
     });

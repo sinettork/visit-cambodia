@@ -53,7 +53,17 @@ Staff enter at [admin.camboquest.site](https://admin.camboquest.site/). Super ad
 
 **Content → AI writer** and the individual **AI writer** buttons in place, province and homepage banner forms also support single-field drafts, translation and editing. **Copy prompt** still works without a key. Paste a reply with `EN:` and `KM:` headings into either box to separate the drafts.
 
-Generation sends the visible notes and instructions to Google. Use only public information. [Google's unpaid service terms](https://aistudio.google.com/docs/terms#unpaid-services) describe how prompts and replies may be used. The server calls [Gemini 3.1 Flash-Lite](https://aistudio.google.com/docs/pricing#gemini-3.1-flash-lite) with no tools, automatic retries or paid fallback. It cannot determine your billing tier from a key. A paid project can incur charges. Check the [active quota](https://aistudio.google.com/rate-limit) if requests are limited. The app also limits generation to ten requests per minute per staff account on each server instance.
+Generation sends the visible notes and instructions to Google. Use only public information. [Google's unpaid service terms](https://aistudio.google.com/docs/terms#unpaid-services) describe how prompts and replies may be used. The server calls [Gemini 3.1 Flash-Lite](https://aistudio.google.com/docs/pricing#gemini-3.1-flash-lite) with no tools, automatic retries or paid fallback. It cannot determine your billing tier from a key. A paid project can incur charges. Check the [active quota](https://aistudio.google.com/rate-limit) if requests are limited. The app also limits generation to ten requests per minute per staff account across production instances.
+
+## Production traffic controls
+
+Both Vercel projects log suspected bots. On the public project, the edge rule allows 240 requests per IP per minute across the root, language pages and APIs. Keep static assets outside the rule. On the staff project, the edge rule limits sign-in and verification submissions to 12 per IP per five minutes and a separate rule denies cross-site mutations.
+
+Staff permissions require an active staff record, a valid MFA session in Supabase Auth and the verified TOTP factor bound to that session. Sign-in and enrollment stay accessible. Removing a session or its factor withdraws access without waiting for the access token to expire.
+
+The shared limiter uses a distinct production-only `CQ_BUDGET_KEY` on each project. After applying the migrations, generate 32 random bytes as 64 hexadecimal characters for each key. Store the exact text in the corresponding Vercel sensitive variable and register only the SHA-256 digest of that text in `cq_guard.keys.digest` as a bytea value. The two scopes are `public` for visit-cambodia and `staff` for camboquest-admin. Never commit raw values, expose them to clients or use a Supabase service-role key here. Refresh both the registration and the corresponding deployment during rotation.
+
+The application checks local rolling counters first. The database enforces fixed windows for each operation, using keyed pseudonyms for client IPs or staff IDs. The public project covers free-text searches and affiliate clicks. The staff project covers sign-in, invitations, MFA and writing. Rejected requests get HTTP 429. If the shared service times out, local and edge limits stay in effect while the application backs off for ten seconds. Staff session verification still denies access when unavailable. Review server logs for shared budget warnings and compare aggregate traffic with normal usage before changing limits.
 
 ## Search indexing
 

@@ -21,11 +21,14 @@ test("business privacy, audit and destination credits after the full migration c
     create role authenticated;
     create schema auth;
     create table auth.users(id uuid primary key, email text, raw_app_meta_data jsonb, raw_user_meta_data jsonb);
+    create table auth.sessions(id uuid primary key, user_id uuid, factor_id uuid, aal text, not_after timestamptz);
+    create table auth.mfa_factors(id uuid primary key, user_id uuid, factor_type text, status text);
     create function auth.uid() returns uuid language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
     $$;
     create function auth.jwt() returns jsonb language sql stable as $$
-      select jsonb_build_object('aal', nullif(current_setting('request.jwt.claim.aal', true), ''))
+      select jsonb_build_object('aal', nullif(current_setting('request.jwt.claim.aal', true), ''),
+        'session_id', auth.uid())
     $$;
     grant usage on schema auth to anon, authenticated;
     create schema storage;
@@ -39,10 +42,50 @@ test("business privacy, audit and destination credits after the full migration c
   }
   await exec(`
     insert into auth.users select ('00000000-0000-4000-8000-' || lpad(i::text,12,'0'))::uuid from generate_series(1,5) i;
+    insert into auth.mfa_factors select id, id, 'totp', 'verified' from auth.users;
+    insert into auth.sessions select id, id, id, 'aal2', null from auth.users;
     insert into public.admin_users(user_id, display_name, role, is_active) values
       ('${id(1)}','Owner','super_admin',true), ('${id(2)}','Manager','admin',true),
       ('${id(3)}','Writer','editor',true), ('${id(4)}','Inactive','admin',false);
   `);
+  await t.test("revoked, expired and unverified sessions lose staff access immediately", async () => {
+    const check = async expected => {
+      await signIn(1);
+      assert.deepEqual(await rows("select public.staff_session_active() ok"), [{ ok: expected }]);
+      if (!expected) await denied("insert into public.site_contact(email) values ('invalid@example.test')");
+      await exec("reset role");
+    };
+    await check(true);
+    await exec("update auth.sessions set not_after = now() - interval '1 second'");
+    await check(false);
+    await exec("update auth.sessions set not_after=null; update auth.mfa_factors set status='unverified'");
+    await check(false);
+    await exec("update auth.mfa_factors set status='verified'; delete from auth.sessions");
+    await check(false);
+    await exec("insert into auth.sessions select id,id,id,'aal2',null from auth.users");
+    await check(true);
+  });
+  await t.test("only the scoped server can debit a budget and client limits are independent", async () => {
+    await exec("insert into cq_guard.keys values ('public',sha256(convert_to('test-server','UTF8')))");
+    await asGuest();
+    const call = "select claim_request_budget('search', repeat('a',64)) as result";
+    await denied("select * from cq_guard.keys");
+    await denied("select * from cq_guard.counters");
+    await denied("select staff_session_active()");
+    await denied(call);
+    await exec(`set request.headers='{"x-cq-budget":"test-server"}'`);
+    await denied("select claim_request_budget('signin',repeat('a',64))");
+    for (let i=0; i<60; i++) assert.deepEqual(await rows(call), [{ result: 0 }]);
+    assert.ok((await rows(call))[0].result > 0);
+    assert.deepEqual(await rows(call.replace("'a'", "'b'")), [{ result: 0 }]);
+    await exec("reset role; update cq_guard.counters set hits=600 where subject=''");
+    await asGuest();
+    assert.ok((await rows(call))[0].result < 0);
+    await exec("reset role; update cq_guard.counters set expires_at=now() - interval '1 second'");
+    await asGuest();
+    assert.deepEqual(await rows(call), [{ result: 0 }]);
+    await exec(`reset role; set request.headers='{}'`);
+  });
   // Before verification only the caller's staff record is needed for setup.
   for (const aal of ["", "aal1"]) {
     for (const user of [1, 2, 3]) {

@@ -42,9 +42,18 @@ async function loadStaffSession(request: Request, cookies: Cookies) {
   // getUser above validates this request's access token with Supabase.
   // Enrolled factors alone do not prove MFA for the current session.
   const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  const verified = data?.currentLevel === "aal2" &&
+  const hasFactor = data?.currentLevel === "aal2" &&
     user.factors?.some(f => f.factor_type === "totp" && f.status === "verified") === true;
-  return { supabase, user, verified, staff: admin as { user_id: string; display_name: string; role: AdminRole; is_active: boolean } };
+  if (hasFactor) {
+    // Confirm that this particular session and second factor are still active.
+    // A stale or unconfirmed session must return to sign-in, not the dashboard.
+    const check = await supabase.rpc("staff_session_active").abortSignal(AbortSignal.timeout(3500));
+    if (check.error || check.data !== true) {
+      if (check.error) console.warn("Could not verify live staff session");
+      return { supabase, user: null, staff: null, verified: false };
+    }
+  }
+  return { supabase, user, verified: hasFactor, staff: admin as { user_id: string; display_name: string; role: AdminRole; is_active: boolean } };
 }
 
 export async function getAdminContext(request: Request, cookies: Cookies) {

@@ -79,6 +79,9 @@ const matches = (row, url) => {
 const factorId = "33333333-3333-4333-8333-333333333333";
 const challengeId = "44444444-4444-4444-8444-444444444444";
 const mockCode = "012345";
+let staffSessionLive = true;
+let budgetDecision = 0;
+const budgetCalls = new Set();
 const mockUser = { id: userId, aud: "authenticated", role: "authenticated", email: "admin@example.test", app_metadata: { provider: "email" }, user_metadata: {}, created_at: now, factors: [] };
 // Only this test server issues and accepts the fixture sessions.
 const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -88,6 +91,14 @@ const session = aal => ({
 });
 const mock = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", `http://127.0.0.1:${mockPort}`);
+  if (url.pathname === "/rest/v1/rpc/staff_session_active") return json(res, staffSessionLive);
+  if (url.pathname === "/rest/v1/rpc/claim_request_budget") {
+    const body = JSON.parse((await readBody(req)).toString());
+    assert.equal(req.headers["x-cq-budget"], "mock-traffic-key");
+    assert.match(body.p_subject, /^[0-9a-f]{64}$/);
+    budgetCalls.add(body.p_area);
+    return json(res, budgetDecision);
+  }
   if (url.pathname === "/rest/v1/rpc/staff_directory") return json(res, tables.admin_users);
   if (url.pathname === "/functions/v1/accept-staff-invitation") {
     const body = JSON.parse((await readBody(req)).toString());
@@ -309,6 +320,12 @@ async function checkTwoStepLogin() {
   assert.equal((await request("/admin/2fa", verify)).location, "/admin");
   assert.equal((await request("/admin/settings")).status, 200);
   assert.equal((await request("/api/admin/search-index")).status, 200);
+  assert.ok(budgetCalls.has("signin") && budgetCalls.has("verify"));
+  staffSessionLive = false;
+  assert.equal((await request("/admin/settings")).location, "/admin/login");
+  assert.equal((await request("/api/admin/search-index")).status, 401);
+  staffSessionLive = true;
+  console.log("PASS staff access requires a live verified session on every request");
   jar.clear();
   assert.equal((await login()).location, "/admin/2fa");
   assert.equal((await request("/admin/settings")).location, "/admin/login");
@@ -341,6 +358,9 @@ async function checkTwoStepLogin() {
   console.log("PASS staff invitation owner checks, email draft, one use, MFA and replay denial");
   assert.equal((await request("/admin")).location, "/admin/login");
   console.log("PASS two-step setup, access restrictions, retries, repeat sign-in and logout");
+  budgetDecision = 17;
+  assert.equal((await login()).status, 429);
+  console.log("PASS shared budget throttles sign-in before the auth provider");
 }
 
 async function verifyInBrowser(page) {
@@ -355,6 +375,7 @@ async function runTests() {
     cwd: root,
     env: {
       ...process.env, RESEND_API_KEY: "", STAFF_INVITE_FROM: "", PUBLIC_SUPABASE_URL: `http://127.0.0.1:${mockPort}`,
+      CQ_BUDGET_KEY: "mock-traffic-key", VERCEL_ENV: "development",
       PUBLIC_SUPABASE_PUBLISHABLE_KEY: "mock-publishable-key", PUBLIC_BRANDFETCH_CLIENT_ID: "mock-logo-client",
     },
     stdio: ["ignore", "pipe", "pipe"],

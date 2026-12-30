@@ -5,6 +5,7 @@ import { isAdminForm } from "../../../lib/admin-request";
 import { readGeneration } from "../../../lib/admin-writer";
 import { generateDrafts, GeminiError } from "../../../lib/gemini-writer";
 import { readUrlEncodedForm, rollingLimit } from "../../../lib/request-guard";
+import { sharedLimit } from "../../../lib/traffic";
 
 const headers = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" };
 const fail = (error: string, status: number) => Response.json({ error }, { status, headers });
@@ -21,7 +22,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   if (input.field === "title" && !isAdminRole(admin.role)) return fail("Banner access required.", 403);
   const key = getSecret("GEMINI_API_KEY")?.trim();
   if (!key) return fail("Set GEMINI_API_KEY on the server and restart to enable Gemini.", 503);
-  const wait = limit(user.id);
+  const wait = limit(user.id) || await sharedLimit("writer", user.id);
   if (wait) return fail("Wait " + wait + " seconds before generating again.", 429);
   try {
     const drafts = await generateDrafts(input, key);
