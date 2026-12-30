@@ -9,7 +9,7 @@ const editorialRevision = "2026-12-29T04:35:00Z";
 
 export const pageRevisions: Readonly<Partial<Record<string, string>>> = {
   ...Object.fromEntries(Object.keys(fieldGuides).map(slug => ["/destinations/" + slug, editorialRevision])),
-  "": editorialRevision,
+  "": "2026-12-30T01:54:00Z", // Bilingual guide directory and linked trip stops
   "/about": "2026-12-23T09:43:40Z",
   "/contact": "2026-12-23T09:43:40Z",
   "/travel-budget": travelRevision,

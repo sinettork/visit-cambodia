@@ -3,12 +3,49 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import sharp from "sharp";
 import { searchMetadata } from "../src/lib/seo.ts";
+import { guideDirectory } from "../src/lib/guide-directory.ts";
+import { provinceSummaries } from "../src/data/province-summaries.ts";
 import { publicSections, siteName, siteOrigin, travelLawSlugs } from "../src/lib/site.ts";
 
 const metadata = (lang, path, options = {}) => searchMetadata({
   lang, path, canonical: siteOrigin + "/" + lang + path, ...options,
 });
 const graph = result => JSON.parse(result.jsonLd)["@graph"];
+
+test("homepage links each published guide to the proper language and province", () => {
+  const entries = [
+    { kind: "place", province: "siem-reap", slug: "angkor-wat", en: "Angkor Wat", km: "អង្គរវត្ត" },
+    { kind: "place", province: "oddar-meanchey", slug: "ta-moan-thom", en: "Temple", restricted: true },
+    { kind: "province", slug: "siem-reap", en: "Siem Reap", km: "សៀមរាប" },
+    { kind: "province", slug: "oddar-meanchey", en: "Oddar Meanchey" },
+    { kind: "province", slug: "new-region", en: "New region" },
+    { kind: "place", province: "missing", slug: "orphan", en: "Orphan" },
+    { kind: "place", province: "siem-reap", slug: "../invalid", en: "Invalid" },
+    { kind: "page", slug: "other", en: "Other" },
+  ];
+  assert.deepEqual(guideDirectory([], "en"), []);
+  for (const lang of ["en", "km"]) {
+    const regions = guideDirectory(entries, lang).flatMap(group => group.members);
+    assert.deepEqual(regions.map(r => r.href), ["siem-reap", "oddar-meanchey", "new-region"].map(slug => `/${lang}/regions/${slug}`));
+    const places = regions.flatMap(r => r.places);
+    assert.equal(places.length, 2);
+    assert.equal(places[0].href, `/${lang}/destinations/angkor-wat`);
+    assert.equal(places[0].name, entries[0][lang]);
+    assert.equal(places[1].restricted, true);
+  }
+});
+
+test("regional summaries are unique, localized and only used for the matching guide", () => {
+  for (const lang of ["km", "en"]) {
+    const descriptions = Object.entries(provinceSummaries).map(([path, copy]) => {
+      const result = metadata(lang, path, { guide: { kind: "region", name: "Region", links: [], introduction: "Generic." } });
+      assert.equal(result.pageDescription, copy[lang]);
+      assert.equal(/[\u1780-\u17ff]/.test(copy[lang]), lang === "km");
+      return copy[lang];
+    });
+    assert.equal(new Set(descriptions).size, descriptions.length);
+  }
+});
 
 test("both homepages identify the same CamboQuest publisher and full wordmark", async () => {
   for (const lang of ["en", "km"]) {
@@ -137,10 +174,13 @@ test("visitor searches lead with the subject and describe the correct destinatio
     assert.equal(destination.alternateName, alternateName);
     assert.equal(destination.containedInPlace.name, lang === "en" ? "Cambodia" : "កម្ពុជា");
     const attraction = graph(metadata(lang, "/destinations/angkor-wat", {
-      guide: { kind: "place", name: temple, introduction: "", links: [], listingType: "attraction" },
+      guide: { kind: "place", name: temple, province: name, provinceSlug: "siem-reap", introduction: "", links: [], listingType: "attraction" },
     }))[1].mainEntity;
     assert.equal(destination.containsPlace[0]["@id"], attraction["@id"]);
     assert.equal(destination.containsPlace[0].name, attraction.name);
+    assert.equal(attraction.containedInPlace["@id"], destination["@id"]);
+    assert.equal(attraction.containedInPlace.name, name);
+    assert.deepEqual(attraction.containedInPlace.containedInPlace, destination.containedInPlace);
     assert.equal(attraction.containsPlace, undefined);
   }
 });

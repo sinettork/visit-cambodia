@@ -197,6 +197,9 @@ function checkPublicUI(route, html) {
     }
   }
   if (/^\/(en|km)$/.test(route)) {
+    for (const guide of ["regions/siem-reap", "regions/mondulkiri", "destinations/angkor-wat", "destinations/yeak-laom-lake"]) {
+      if (!html.includes(`href="${route}/${guide}"`)) problems.push("missing homepage guide link " + guide);
+    }
     const head = html.split("</head>")[0];
     if (!/<link rel="icon" type="image\/png" href="\/favicon\.png" sizes="192x192"/.test(head)) {
       problems.push("missing CamboQuest search icon");

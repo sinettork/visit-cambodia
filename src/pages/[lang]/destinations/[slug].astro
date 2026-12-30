@@ -98,7 +98,7 @@ const links = [
 ---
 <SiteLayout lang={lang} variant="place" cachePage={!credits.length} guide={{
   kind: "place", listingType: place.listing_type, name, alternateName: pick(place, "name", km ? "en" : "km"),
-  links, province, restricted, introduction: about || summary,
+  links, province, provinceSlug: place.province?.slug, restricted, introduction: about || summary,
   image: photo?.src, lat: place.lat, lng: place.lng,
 }}>
   <div class="guide-navigation">

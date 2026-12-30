@@ -1,4 +1,5 @@
 import { sectionMetadata } from "../data/search-metadata.ts";
+import { provinceSummaries } from "../data/province-summaries.ts";
 import type { Lang } from "./i18n";
 import { siteName, siteOrigin } from "./site.ts";
 
@@ -15,6 +16,7 @@ export interface Guide {
   links: Crumb[];
   image?: string;
   province?: string;
+  provinceSlug?: string;
   lat?: number | null;
   lng?: number | null;
 }
@@ -55,7 +57,7 @@ function guideMetadata(guide: Guide, lang: Lang, path: string) {
   }
   if (path === "/regions/siem-reap") {
     return {
-      title: km ? "កន្លែងដើរលេងនៅសៀមរាប និងគម្រោងដំណើរ ៣ ថ្ងៃ" : "Siem Reap, Cambodia – Things to Do in 3 Days",
+      title: km ? "កន្លែងដើរលេងនៅសៀមរាប និងគម្រោងដំណើរ ៣ ថ្ងៃ" : "Siem Reap, Cambodia – Things to Do & 3-Day Itinerary",
       description: km
         ? "រៀបចំដំណើរទៅអង្គរវត្ត ប្រាសាទបាយ័ន និងតាព្រហ្ម។ បន្តទៅផ្សារចាស់ ឬកំពង់ភ្លុក ហើយរកកន្លែងស្នាក់នៅ និងកន្លែងញ៉ាំអាហារនៅសៀមរាប។"
         : "Build a 3-day Siem Reap itinerary around Angkor Wat, Bayon and Ta Prohm. Visit the Old Market or Kampong Phluk on Tonlé Sap and find places to stay.",
@@ -133,7 +135,7 @@ function guideMetadata(guide: Guide, lang: Lang, path: string) {
         : "Compare Koh Touch and Sok San on Koh Rong, check your ferry pier in Sihanoukville and estimate the cost of a return speedboat ticket.",
     };
   }
-  const summary = excerpt(introduction, lang, region);
+  const summary = (region && provinceSummaries[path]?.[lang]) || excerpt(introduction, lang, region);
   if (summary && (!km || /[\u1780-\u17ff]/.test(summary))) {
     return { title, description: summary };
   }
@@ -182,6 +184,10 @@ function absoluteImage(src?: string) {
 
 function guideEntity(guide: Guide, url: string, lang: Lang, description: string, image?: string) {
   const { name, province, lat, lng } = guide;
+  const country = { "@type": "Country", name: lang === "km" ? "កម្ពុជា" : "Cambodia" };
+  const regionUrl = province && guide.provinceSlug
+    ? siteOrigin + "/" + lang + "/regions/" + encodeURIComponent(guide.provinceSlug)
+    : undefined;
   const geo = typeof lat === "number" && Math.abs(lat) <= 90 && typeof lng === "number" && Math.abs(lng) <= 180
     ? { "@type": "GeoCoordinates", latitude: lat, longitude: lng }
     : undefined;
@@ -195,7 +201,10 @@ function guideEntity(guide: Guide, url: string, lang: Lang, description: string,
     "@type": entityType(guide), "@id": url + "#place", name, url, description, image, geo,
     alternateName: guide.alternateName && guide.alternateName !== name ? guide.alternateName : undefined,
     containsPlace: attractions,
-    containedInPlace: guide.kind === "region" ? { "@type": "Country", name: lang === "km" ? "កម្ពុជា" : "Cambodia" } : undefined,
+    containedInPlace: guide.kind === "region" ? country : regionUrl ? {
+      "@type": "TouristDestination", "@id": regionUrl + "#place",
+      name: province, url: regionUrl, containedInPlace: country,
+    } : undefined,
     address: province ? { "@type": "PostalAddress", addressRegion: province, addressCountry: "KH" } : undefined,
   };
 }

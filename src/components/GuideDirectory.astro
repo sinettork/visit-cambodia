@@ -1,0 +1,62 @@
+---
+import { guideDirectory } from "../lib/guide-directory";
+import type { Lang } from "../lib/i18n";
+import type { SearchEntry } from "../lib/search-index";
+import SectionTitle from "./ui/SectionTitle.astro";
+import ActionLink from "./ui/ActionLink.astro";
+
+interface Props { lang: Lang; entries: SearchEntry[] }
+const { lang, entries } = Astro.props;
+const groups = guideDirectory(entries, lang);
+const km = lang === "km";
+---
+{groups.length > 0 && (
+  <section class="guide-directory wrap" aria-labelledby="guide-directory-title">
+    <header>
+      <SectionTitle align="start" id="guide-directory-title">
+        {km ? "ស្វែងរកកន្លែងដើរលេងតាមរាជធានី និងខេត្ត" : "Cambodia travel guides by province"}
+      </SectionTitle>
+      <ActionLink href={`/${lang}/explore`}>{km ? "មើលគ្រប់គោលដៅ" : "Explore all places"}</ActionLink>
+    </header>
+    {groups.map(({ title, members }, i) => (
+      <details open={i === 0}>
+        <summary>{title}</summary>
+        <div class="provinces">
+          {members.map(region => (
+            <div>
+              <h3><a href={region.href}>{region.name}<span class="chevron" aria-hidden="true"></span></a></h3>
+              {region.places.length > 0 && (
+                <ul>
+                  {region.places.map(place => (
+                    <li><a href={place.href}>{place.name}{place.restricted && (
+                      <span class="advisory"> · {km ? "ការរឹតត្បិតការចូលទស្សនា" : "Access restrictions"}</span>
+                    )}</a></li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
+      </details>
+    ))}
+  </section>
+)}
+
+<style>
+  .guide-directory { padding-bottom: var(--section-space); }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+  details { border-top: 1px solid var(--line); }
+  details:last-child { border-bottom: 1px solid var(--line); }
+  summary { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-block: 20px; font-weight: 600; font-size: clamp(18px, 1.4vw, 22px); cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; font-size: 1.45em; font-weight: 400; line-height: 1; color: var(--red); }
+  details[open] summary::after { content: "−"; }
+  .provinces { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 205px), 1fr)); gap: 24px; padding-block: 6px 30px; }
+  h3 { font-size: 1.05rem; margin: 0 0 4px; }
+  .chevron { color: var(--red); margin-inline-start: 10px; }
+  ul { padding: 0; margin: 0; list-style: none; color: var(--muted); }
+  a { display: inline-block; padding-block: 5px; line-height: 1.55; }
+  a:lang(km) { line-height: 1.9; }
+  .advisory, summary:hover, a:is(:hover,:focus-visible) { color: var(--red); }
+  a:is(:hover,:focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
+</style>
