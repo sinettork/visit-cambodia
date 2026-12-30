@@ -17,7 +17,7 @@ Apply all pending migrations through `20261229070237_staff_invitations.sql` befo
 
 ## Staff access
 
-Follow the [admin host rollout](admin-host.md) before switching the public deployment. Super admins manage invitations and roles inside CamboQuest. Staff need their own email address and authenticator app. Vercel and Supabase project memberships are unnecessary.
+Follow the [admin host rollout](admin-host.md) before switching the public deployment. Super admins manage invitations and roles inside CamboQuest. Staff need their own email address and authenticator app. Staff must pass the Vercel access check for the staff deployment before signing in. They do not need Supabase project membership.
 
 Keep **Allow new users to sign up** and **Allow anonymous sign-ins** disabled in Supabase Auth. These project settings are separate from the SQL migrations. After a restore, confirm both settings and the existing email confirmation requirement. Provision the first staff identity through Supabase Auth and explicitly link its user ID to an active staff role. Public visitors do not need an account.
 
